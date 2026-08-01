@@ -695,7 +695,7 @@ def _find_reusable_scan_task_id(
     }
     with ledger.connect() as connection:
         candidates = connection.execute(
-            """SELECT task_id, scope_json
+            """SELECT task_id, scope_json, task_status, heartbeat_at, updated_at
             FROM monitor_tasks
             WHERE task_type='full_rescan'
               AND repository_id=?
@@ -705,6 +705,10 @@ def _find_reusable_scan_task_id(
         ).fetchall()
         overlapping_task_id: str | None = None
         for candidate in candidates:
+            # 只复用心跳新鲜的任务：陈旧 running（如隔天的僵死任务）
+            # 不再复用，避免"更新档案袋"复用一个永不推进的旧任务。
+            if not _task_heartbeat_fresh(candidate):
+                continue
             task_id = str(candidate["task_id"])
             scope = _parse_scope_json(candidate["scope_json"])
             candidate_mode = str(scope.get("mode") or "full")
@@ -729,6 +733,24 @@ def _find_reusable_scan_task_id(
         if overlapping_task_id is not None:
             return overlapping_task_id
     return None
+
+
+def _task_heartbeat_fresh(row) -> bool:
+    """任务心跳是否新鲜（10 分钟内）。陈旧 running 任务是僵死任务，不可复用。"""
+    from datetime import datetime, timedelta
+
+    heartbeat = row["heartbeat_at"] or row["updated_at"]
+    if not heartbeat:
+        return False
+    try:
+        parsed = datetime.fromisoformat(str(heartbeat).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if parsed.tzinfo is None:
+        # 无时区按本地时间解析
+        parsed = parsed.astimezone()
+    now = datetime.now(parsed.tzinfo)
+    return (now - parsed) <= timedelta(minutes=10)
 
 
 def _filter_retry_failed_rows(ledger: UnifiedLedger, rows: list[dict]) -> list[dict]:
