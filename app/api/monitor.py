@@ -928,9 +928,13 @@ def _official_certificate_response(
     )
 
 
-def _detail_response(detail: MonitorRecordDetail) -> MonitorRecordDetailResponse:
+def _detail_response(
+    detail: MonitorRecordDetail,
+    *,
+    product_id: str | None = None,
+) -> MonitorRecordDetailResponse:
     return MonitorRecordDetailResponse(
-        record=_record_response(detail.record),
+        record=_record_response(detail.record, product_id=product_id),
         certificates=[_certificate_response(item) for item in detail.certificates],
         related_records=[_record_response(item) for item in detail.related_records],
         events=[MonitorRecordEventResponse(**item.__dict__) for item in detail.events],
@@ -1898,7 +1902,13 @@ def monitor_record_detail(
             message="没有找到对应的资质记录。",
             status_code=status.HTTP_404_NOT_FOUND,
         )
-    return _detail_response(detail).model_copy(update={"latest": True})
+    product_ids = _product_ids_by_archive_path(paths)
+    product_id = product_ids.get(
+        str(Path(detail.record.file_path).resolve()).casefold()
+    )
+    return _detail_response(detail, product_id=product_id).model_copy(
+        update={"latest": True}
+    )
 
 
 @router.post("/records/{record_id}/confirm-date", response_model=MonitorRecordResponse)

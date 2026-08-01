@@ -25,26 +25,15 @@ LEDGER_HEADERS = (
     "检测报告单位名称",
     "公司名称匹配状态",
     "公司名称匹配说明",
-    "编号",
-    "归档批次",
     "归档日期",
     "食品证到期日",
     "食品证到期天数",
     "检测报告日期",
     "检测报告到期天数",
     "生产类别",
-    "资料库来源",
-    "文件类型",
-    "印章名称",
     "有效期状态",
     "隔离状态",
     "文件名",
-    "文件 SHA-256",
-    "归档路径",
-    "原合并母版编号",
-    "终端编号",
-    "最后更新时间",
-    "OCR/人工确认来源",
     "备注",
 )
 
@@ -119,26 +108,15 @@ class LedgerExportRow:
             self.report_party_names,
             self.company_match_status,
             self.company_match_detail,
-            self.number,
-            self.archive_batch,
             self.archive_date,
             self.food_license_expiry_date,
             self.food_license_days,
             self.report_date,
             self.report_expiry_days,
             self.food_category,
-            self.repository_source,
-            self.file_type,
-            self.stamp_name,
             self.validity_status,
             self.isolation_status,
             self.file_name,
-            self.sha256,
-            self.archive_path,
-            self.master_document_id,
-            self.terminal_id,
-            self.last_updated_at,
-            self.evidence_source,
             self.note,
         )
 
@@ -191,26 +169,15 @@ def create_ledger_excel_export(
         28,  # 检测报告单位名称
         16,  # 公司名称匹配状态
         36,  # 公司名称匹配说明
-        18,  # 编号
-        21,  # 归档批次
         13,  # 归档日期
         15,  # 食品证到期日
         15,  # 食品证到期天数
         15,  # 检测报告日期
         17,  # 检测报告到期天数
         32,  # 生产类别
-        18,  # 资料库来源
-        12,  # 文件类型
-        16,  # 印章名称
         13,  # 有效期状态
         13,  # 隔离状态
         28,  # 文件名
-        68,  # 文件 SHA-256
-        52,  # 归档路径
-        24,  # 原合并母版编号
-        18,  # 终端编号
-        21,  # 最后更新时间
-        20,  # OCR/人工确认来源
         32,  # 备注
     )
     for index, width in enumerate(widths, start=1):

@@ -3708,7 +3708,7 @@ def _ensure_monitor_schema_v6(connection: sqlite3.Connection) -> None:
                 FOREIGN KEY(seal_id) REFERENCES seal_identities(seal_id)
             );
 
-            CREATE VIEW official_formal_fields AS
+            CREATE VIEW IF NOT EXISTS official_formal_fields AS
             SELECT f.*
             FROM formal_fields f
             JOIN product_current_result_bindings b
@@ -5068,10 +5068,12 @@ def _sync_ledger_meta(connection: sqlite3.Connection, *, target_version: int) ->
 
 
 def _ensure_documented_monitor_contract_views(connection: sqlite3.Connection) -> None:
+    # 用 IF NOT EXISTS 而非 DROP+CREATE：该方法每次 ensure_schema 都会执行，
+    # 并发（HTTP 线程 + worker 线程）下 DROP 后 CREATE 存在竞态，
+    # 可能触发 "view already exists"。
     connection.executescript(
         """
-        DROP VIEW IF EXISTS monitor_product_archives;
-        CREATE VIEW monitor_product_archives AS
+        CREATE VIEW IF NOT EXISTS monitor_product_archives AS
         SELECT b.product_id,
                p.display_name AS product_name,
                p.normalized_name,
@@ -5083,8 +5085,7 @@ def _ensure_documented_monitor_contract_views(connection: sqlite3.Connection) ->
         FROM product_current_result_bindings b
         JOIN products p ON p.product_id = b.product_id;
 
-        DROP VIEW IF EXISTS monitor_result_versions;
-        CREATE VIEW monitor_result_versions AS
+        CREATE VIEW IF NOT EXISTS monitor_result_versions AS
         SELECT rp.run_product_id AS result_version_id,
                rp.processing_run_id,
                rp.product_id,
@@ -5101,8 +5102,7 @@ def _ensure_documented_monitor_contract_views(connection: sqlite3.Connection) ->
         JOIN processing_runs r ON r.processing_run_id = rp.processing_run_id
         LEFT JOIN product_current_result_bindings b ON b.run_product_id = rp.run_product_id;
 
-        DROP VIEW IF EXISTS monitor_review_items;
-        CREATE VIEW monitor_review_items AS
+        CREATE VIEW IF NOT EXISTS monitor_review_items AS
         SELECT issue_id AS review_item_id,
                product_id,
                slot_id,
@@ -5118,8 +5118,7 @@ def _ensure_documented_monitor_contract_views(connection: sqlite3.Connection) ->
                resolved_at
         FROM product_issue_records;
 
-        DROP VIEW IF EXISTS monitor_review_actions;
-        CREATE VIEW monitor_review_actions AS
+        CREATE VIEW IF NOT EXISTS monitor_review_actions AS
         SELECT review_id AS review_action_id,
                document_version_id,
                certificate_id,
