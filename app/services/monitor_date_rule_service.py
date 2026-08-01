@@ -1203,6 +1203,13 @@ def extract_certificate_company_candidates(
             if fragmented is not None:
                 value, evidence = fragmented
                 matches = [("名称", value, evidence)]
+        if not matches and certificate_type != "营业执照":
+            # T3b: 食品相关证件公司名常为裸正文（无"企业名称:"标签格式），
+            # 用组织后缀启发式提取（如"滨州高盛食品有限公司"）。
+            bare = _extract_bare_company_name(page_text)
+            if bare is not None:
+                value, evidence = bare
+                matches = [("名称", value, evidence)]
         for label, value, evidence in matches:
             role_label = (
                 "名称"
@@ -1541,7 +1548,10 @@ def _company_labels_for_certificate(certificate_type: str) -> tuple[str, ...]:
         return ("持证单位", "单位名称") + _BUSINESS_NAME_LABELS
     if certificate_type == "检测报告":
         return _REPORT_PARTY_LABELS
-    return ()
+    # T3b: 其他食品相关证件（条码/FSMS/HACCP/新类型）用配置通用标签
+    config = load_certificate_rules()
+    food_labels = config.get("company_labels", {}).get("food_related", ())
+    return tuple(food_labels)
 
 
 def _certificate_company_rule_prefix(certificate_type: str) -> str:
@@ -1585,6 +1595,27 @@ def _extract_labeled_value_matches(
                 matches.append((label, cleaned, line))
             break
     return matches
+
+
+def _extract_bare_company_name(
+    page_text: MonitorPageText,
+) -> tuple[str, str] | None:
+    """从裸正文提取公司名（无"企业名称:"标签格式，如条码证书/FSMS 证书）。
+
+    找含组织后缀（有限公司/公司/厂/合作社等）的连续片段。
+    """
+    text = page_text.text
+    for match in re.finditer(
+        r"[一-鿿A-Za-z0-9（）()]{2,40}?(?:有限公司|股份有限公司|有限责任公司|公司|合作社|厂|中心|研究院|研究所|检测站|门市部|经营部|服务部|商行|超市)",
+        text,
+    ):
+        value = match.group(0).strip()
+        if not value or len(value) < 4:
+            continue
+        if value in _INVALID_PARTY_VALUES:
+            continue
+        return value, match.group(0)
+    return None
 
 
 def _extract_fragmented_business_name(
