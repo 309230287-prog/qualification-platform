@@ -383,21 +383,27 @@ def persist_monitor_document_evidence(
                     )
                     evidence_ids.append(evidence_id)
 
-            # 根据字段候选状态自动计算人工确认需求：
-            # 关键字段（公司名/到期日/关键日期）全部 selected 且无冲突 → 无需人工；
-            # 有缺失/冲突/待确认 → needs_review；人工确认过的不覆盖。
+            # 根据字段候选状态自动计算人工确认需求（按证件类型区分关键字段）：
+            # - 检测报告：识别出报告日期/检测日期即可，单位名不叫 company_name；
+            # - 其他证件：公司名 + 关键日期（营业执照长期有效只有成立日期也正常）。
+            # 全部关键字段 selected → 无需人工；缺失/冲突 → needs_review。
             selected_types = {
                 candidate.field_type
                 for candidate in field_candidates
                 if candidate.decision_status == "selected"
             }
-            needs_review = not (
-                "company_name" in selected_types
-                and any(
-                    field in selected_types
-                    for field in ("expiry_date", "key_date")
+            if certificate_type == "检测报告":
+                needs_review = not any(
+                    field in selected_types for field in ("expiry_date", "key_date")
                 )
-            )
+            else:
+                needs_review = not (
+                    "company_name" in selected_types
+                    and any(
+                        field in selected_types
+                        for field in ("expiry_date", "key_date")
+                    )
+                )
             computed_review = "needs_review" if needs_review else "not_required"
             connection.execute(
                 """UPDATE certificate_instances
