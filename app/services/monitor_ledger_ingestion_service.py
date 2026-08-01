@@ -383,6 +383,34 @@ def persist_monitor_document_evidence(
                     )
                     evidence_ids.append(evidence_id)
 
+            # 根据字段候选状态自动计算人工确认需求：
+            # 关键字段（公司名/到期日/关键日期）全部 selected 且无冲突 → 无需人工；
+            # 有缺失/冲突/待确认 → needs_review；人工确认过的不覆盖。
+            selected_types = {
+                candidate.field_type
+                for candidate in field_candidates
+                if candidate.decision_status == "selected"
+            }
+            needs_review = not (
+                "company_name" in selected_types
+                and any(
+                    field in selected_types
+                    for field in ("expiry_date", "key_date")
+                )
+            )
+            computed_review = "needs_review" if needs_review else "not_required"
+            connection.execute(
+                """UPDATE certificate_instances
+                SET review_status=CASE
+                        WHEN review_status='manual_confirmed'
+                        THEN review_status
+                        ELSE ?
+                    END,
+                    updated_at=CURRENT_TIMESTAMP
+                WHERE certificate_id=?""",
+                (computed_review, certificate_id),
+            )
+
         _restore_missing_automatic_candidates(
             connection,
             previous_selected_candidates,
