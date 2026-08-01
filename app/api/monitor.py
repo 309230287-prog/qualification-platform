@@ -1711,7 +1711,17 @@ def _apply_legacy_filters(
             ).casefold()
         ]
     if status_filter:
-        filtered = [record for record in filtered if record.status in status_filter]
+        wanted_status = set(status_filter)
+        filtered = [
+            record
+            for record in filtered
+            if (
+                "isolated" in wanted_status
+                and record.isolation_state == "isolated"
+                or "isolated" not in wanted_status
+                and record.status in wanted_status
+            )
+        ]
     if review_status:
         allowed = set(review_status)
         filtered = [
@@ -1722,6 +1732,12 @@ def _apply_legacy_filters(
                 and record.confirmed_at is not None
                 or "needs_review" in allowed
                 and record.confirmed_at is None
+                or "partially_confirmed" in allowed
+                and _legacy_review_status(record) == "partially_confirmed"
+                or "invalidated_by_new_pdf" in allowed
+                and _legacy_review_status(record) == "invalidated_by_new_pdf"
+                or "not_required" in allowed
+                and _legacy_review_status(record) == "not_required"
             )
         ]
     if pending_reason:
@@ -1751,12 +1767,26 @@ def _apply_legacy_filters(
             )
         elif sort_field == "product_name":
             filtered.sort(key=lambda record: (record.display_name, record.record_id), reverse=reverse)
+        elif sort_field == "review_status":
+            filtered.sort(
+                key=lambda record: (_legacy_review_status(record), record.display_name),
+                reverse=reverse,
+            )
         elif sort_field == "updated_at":
             filtered.sort(
                 key=lambda record: (record.record_id,),
                 reverse=True,
             )
     return filtered
+
+
+def _legacy_review_status(record: MonitorRecord) -> str:
+    """legacy 模式人工确认状态的映射：confirmed/needs_review/not_required。"""
+    if record.confirmed_at is not None:
+        return "confirmed"
+    if record.certificate_type == "营业执照":
+        return "not_required"
+    return "needs_review"
 
 
 def _try_parse_record_id(value: str) -> int | None:

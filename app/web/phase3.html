@@ -214,15 +214,13 @@
 
     function selectedStatusValues(){
       if (state.status === 'all') return [];
-      if (state.status === 'isolated') return ['expired'];
+      if (state.status === 'isolated') return ['isolated'];
       return [state.status];
     }
 
     function filteredRecords(){
-      return state.records.filter((record) => {
-        if (state.status === 'isolated' && record.isolation_state !== 'isolated') return false;
-        return true;
-      });
+      // 筛选已由后端完成（含隔离状态），前端不再二次过滤，避免分页空洞
+      return state.records;
     }
 
     function buildRecordsParams(includeSnapshot = true){
@@ -539,7 +537,7 @@
         const checked = state.selectedIds.has(String(record.id)) ? 'checked' : '';
         const active = record.detailKey === state.selectedId ? 'active' : '';
         const rowClass = record.status === 'expired' ? 'record expired-row' : 'record';
-        const detailKey = record.product_id || record.id;
+        const detailKey = record.detailKey;
         return `<div class="${rowClass} ${active}" data-key="${escapeHtml(detailKey)}"><div><input type="checkbox" data-select="${record.id}" ${checked}></div><div class="cell-title"><strong>${escapeHtml(record.display_name)}</strong><span>${escapeHtml(record.batch_name)} · ${escapeHtml(record.file_name)}</span></div><div class="cell-muted">${escapeHtml(record.business_company_name || '待确认')}<br>${escapeHtml(summaryStatusText(record.business_license_status))}</div><div>${escapeHtml(record.food_license_expiry_date || '待确认')}<br><span class="cell-muted">${escapeHtml(summaryStatusText(record.food_license_status))}</span></div><div class="cell-muted">${escapeHtml(record.production_category || '待确认')}</div><div>${escapeHtml(record.report_date || '待确认')}<br><span class="cell-muted">${escapeHtml(record.report_company_name || '')}</span></div><div><span class="status ${statusClass(record)}">${escapeHtml(statusText(record))}</span></div><div><button class="btn small" data-open="${escapeHtml(detailKey)}" type="button">详情</button></div></div>`;
       }).join('');
       ui.selectAll.checked = records.length > 0 && records.every((record) => state.selectedIds.has(String(record.id)));
