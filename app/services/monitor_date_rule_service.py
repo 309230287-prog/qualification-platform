@@ -2374,6 +2374,40 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         scores[certificate_type] += points
         reasons[certificate_type].append(reason)
 
+    # T3: 三分类精确匹配——强信号直接判定（配置驱动）
+    config = load_certificate_rules()
+    categories = config["categories"]
+    social_code = re.search(
+        r"(?<![0-9A-Z])[0-9A-HJ-NPQRTUWXY]{18}(?![0-9A-Z])",
+        compact_text,
+        re.I,
+    )
+    registration_hits = sum(
+        marker in compact_text
+        for marker in categories["business_license"].get("registration_fields", ())
+    )
+    if (
+        social_code
+        and registration_hits >= 2
+        and any(marker in compact_text for marker in ("营业执照", "营业执", "业执照"))
+    ):
+        return MonitorPageClassification(
+            "营业执照", "high", 30, ("三分类: 营业执照强信号",)
+        )
+    report_number_hit = re.search(
+        r"(?:报告编号|报告号)[：:]?[A-Z0-9][A-Z0-9\-/]{5,}",
+        compact_text,
+        re.I,
+    )
+    report_fields_hit = sum(
+        marker in compact_text
+        for marker in categories["inspection_report"].get("report_fields", ())
+    )
+    if report_number_hit and report_fields_hit >= 2:
+        return MonitorPageClassification(
+            "检测报告", "high", 30, ("三分类: 检测报告强信号",)
+        )
+
     for certificate_type, markers in _CERTIFICATE_MARKERS:
         matched = next(
             (
@@ -2541,12 +2575,41 @@ def classify_page_text(text: str) -> MonitorPageClassification:
     ) and any(marker in compact_text for marker in ("样品名称", "同批次产品")):
         add("检测报告", 8, "具体编号报告说明 + 样品特征")
 
+    # 续页特征（续页/续表/共M页等）不触发大类兜底，保持并入当前证件
+    is_continuation_page = any(
+        marker in compact_text for marker in ("续页", "续表", "共", "页共")
+    )
     if not scores:
+        # T3: 大类兜底——细分不出但命中食品领域特征 → 食品相关证件
+        food_domain = categories["food_related"].get("domain_features", ())
+        food_markers = categories["food_related"].get("document_markers", ())
+        domain_hits = sum(marker in compact_text for marker in food_domain)
+        marker_hits = sum(marker in compact_text for marker in food_markers)
+        if domain_hits >= 1 and marker_hits >= 1 and not is_continuation_page:
+            return MonitorPageClassification(
+                "food_related",
+                "medium",
+                10,
+                ("三分类: 食品领域特征",),
+            )
         return MonitorPageClassification("待确认", "low", 0, ())
     ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
     certificate_type, score = ranked[0]
     runner_up = ranked[1][1] if len(ranked) > 1 else 0
     if score < 8 or score - runner_up < 3:
+        # T3: 细分不确定但命中食品领域特征 → 食品相关证件（不丢 unknown）；
+        # 续页保持待确认以并入当前证件。
+        food_domain = categories["food_related"].get("domain_features", ())
+        food_markers = categories["food_related"].get("document_markers", ())
+        domain_hits = sum(marker in compact_text for marker in food_domain)
+        marker_hits = sum(marker in compact_text for marker in food_markers)
+        if domain_hits >= 1 and marker_hits >= 1 and not is_continuation_page:
+            return MonitorPageClassification(
+                "food_related",
+                "medium",
+                10,
+                ("三分类: 食品领域特征",),
+            )
         return MonitorPageClassification(
             "待确认",
             "low",
@@ -3593,3 +3656,111 @@ def _build_result(
         evidence_text=evidence.line_text,
         evidence_source=_source_for_page(page_texts, evidence.page_number),
     )
+
+
+# ============ T2: 三分类规则配置加载器 ============
+
+_CERTIFICATE_RULES_CONFIG_PATH = (
+    Path(__file__).resolve().parents[2] / "config" / "certificate_rules.json"
+)
+_rules_config_cache: dict | None = None
+_rules_config_fallback = False
+
+
+def _default_rules_config() -> dict:
+    """配置缺失/损坏时的内置默认（与现有硬编码等价的三分类规则）。"""
+    return {
+        "ruleset_version": "certificate-rules-v1",
+        "categories": {
+            "business_license": {
+                "name": "营业执照",
+                "slot": "business_license",
+                "exact_features": ["统一社会信用代码", "营业执照", "营业执", "业执照"],
+                "registration_fields": ["成立日期", "法定代表人", "登记机关", "经营范围", "注册资本"],
+            },
+            "inspection_report": {
+                "name": "检测报告",
+                "slot": "inspection_report",
+                "exact_features": ["报告编号", "报告号", "检验检测报告", "检测报告", "检验报告"],
+                "report_fields": ["样品名称", "产品名称", "委托单位", "检测结果", "检验结果", "检验结论"],
+            },
+            "food_related": {
+                "name": "食品相关证件",
+                "slot": "food_related",
+                "domain_features": ["食品生产", "食品经营", "生产许可", "经营许可", "许可", "认证", "防疫", "清真", "食盐", "条码", "ISO", "HACCP", "小作坊", "备案"],
+                "document_markers": ["证", "证书", "证明", "许可", "登记", "备案"],
+            },
+            "other_materials": {
+                "name": "其他资料",
+                "slot": "other_materials",
+                "exact_features": ["授权书"],
+            },
+        },
+        "display_names": {
+            "business_license": "营业执照",
+            "inspection_report": "检测报告",
+            "food_production_license": "食品生产许可证",
+            "food_business_license": "食品经营许可证",
+            "halal_food_certificate": "清真食品生产经营证明",
+            "barcode_membership_certificate": "商品条码系统成员证书",
+            "food_safety_management_certificate": "食品安全管理体系认证证书",
+            "animal_epidemic_prevention_certificate": "动物防疫条件合格证",
+            "haccp_certificate": "HACCP体系认证证书",
+            "salt_designated_production_certificate": "食盐定点生产企业证书",
+            "small_workshop_registration": "食品生产加工小作坊登记证",
+            "authorization": "授权书",
+            "other_materials": "其他资料",
+            "unknown_document": "待确认",
+        },
+    }
+
+
+def _validate_rules_config(config: dict) -> bool:
+    """校验配置结构完整性。"""
+    if not isinstance(config, dict):
+        return False
+    if not isinstance(config.get("ruleset_version"), str) or not config["ruleset_version"]:
+        return False
+    categories = config.get("categories")
+    if not isinstance(categories, dict) or not categories:
+        return False
+    for category in categories.values():
+        if not isinstance(category, dict):
+            return False
+        if "name" not in category or "slot" not in category:
+            return False
+    return True
+
+
+def load_certificate_rules(*, force_reload: bool = False) -> dict:
+    """加载三分类规则配置；失败回退内置默认并标记 fallback。"""
+    global _rules_config_cache, _rules_config_fallback
+    if _rules_config_cache is not None and not force_reload:
+        return _rules_config_cache
+    config: dict | None = None
+    try:
+        if _CERTIFICATE_RULES_CONFIG_PATH.is_file():
+            parsed = json.loads(_CERTIFICATE_RULES_CONFIG_PATH.read_text(encoding="utf-8"))
+            if _validate_rules_config(parsed):
+                config = parsed
+    except Exception as exc:
+        logger.warning("证书规则配置加载失败，回退内置默认: %s", exc)
+    if config is None:
+        config = _default_rules_config()
+        _rules_config_fallback = True
+    else:
+        _rules_config_fallback = False
+    _rules_config_cache = config
+    return config
+
+
+def certificate_rules_fallback_active() -> bool:
+    """配置是否处于内置默认回退状态（供状态接口标记）。"""
+    return _rules_config_fallback
+
+
+def display_name_for_type(certificate_type: str) -> str:
+    """证件类型 → 显示名（配置驱动）。"""
+    config = load_certificate_rules()
+    names = config.get("display_names") or {}
+    return str(names.get(certificate_type) or certificate_type)
