@@ -117,9 +117,16 @@ class MonitorRepository:
     def __init__(self, database_path: Path) -> None:
         self.database_path = Path(database_path)
 
+    def _connect(self) -> sqlite3.Connection:
+        """打开连接并启用 WAL 与 busy_timeout，避免并发访问抛 database is locked。"""
+        connection = sqlite3.connect(self.database_path)
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("PRAGMA busy_timeout=5000")
+        return connection
+
     def ensure_schema(self) -> None:
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS monitor_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
             )
@@ -178,7 +185,11 @@ class MonitorRepository:
     def replace_snapshot(self, snapshot: MonitorSnapshot) -> str:
         indexed_at = self._now_iso()
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        connection = self._connect()
+        try:
+            # 显式事务：先获取写锁再清空重写，任一步失败整体回滚，
+            # 避免崩溃后出现半清空状态导致监控记录丢失。
+            connection.execute("BEGIN IMMEDIATE")
             connection.execute("DELETE FROM monitor_merged_documents")
             connection.execute("DELETE FROM monitor_certificate_details")
             connection.execute("DELETE FROM monitor_stamped_links")
@@ -251,13 +262,19 @@ class MonitorRepository:
                 [(record.path, record.reason, indexed_at) for record in snapshot.unresolved_paths],
             )
             self._sync_auto_isolation(connection, indexed_at=indexed_at)
+            connection.execute("COMMIT")
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
         return indexed_at
 
     def apply_archive_update(self, snapshot: MonitorSnapshot) -> str:
         """Apply newly published archive records without rebuilding historical OCR data."""
         indexed_at = self._now_iso()
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.execute("DELETE FROM monitor_stamped_links")
             connection.execute("DELETE FROM monitor_source_links")
             connection.execute("DELETE FROM monitor_unresolved_paths")
@@ -352,7 +369,7 @@ class MonitorRepository:
         self.ensure_schema()
         root = Path(completed_archive_root).resolve()
         current_keys = {str(Path(path).resolve()).casefold() for path in current_file_paths}
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             rows = connection.execute(
                 "SELECT file_path FROM monitor_merged_documents ORDER BY id"
@@ -406,7 +423,7 @@ class MonitorRepository:
         """Replace one automatic result without overwriting manual confirmation."""
         indexed_at = self._now_iso()
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             current = self._load_effective_record_by_id(connection, record_id)
             if current is None or current.confirmed_at is not None:
@@ -479,7 +496,7 @@ class MonitorRepository:
     def summary(self) -> MonitorSummary:
         self.ensure_schema()
         self.refresh_expiry_statuses()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             records = self._fetch_effective_records(connection)
             row = connection.execute(
@@ -512,7 +529,7 @@ class MonitorRepository:
             return []
         self.ensure_schema()
         self.refresh_expiry_statuses()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             return self._fetch_effective_records(connection)
 
@@ -522,7 +539,7 @@ class MonitorRepository:
         self.ensure_schema()
         self.refresh_expiry_statuses()
         wanted = set(record_ids or [])
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             return [
                 record
@@ -538,7 +555,7 @@ class MonitorRepository:
         self.ensure_schema()
         self.refresh_expiry_statuses()
         wanted = set(record_ids)
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             return [
                 record
@@ -551,7 +568,7 @@ class MonitorRepository:
             return None
         self.ensure_schema()
         self.refresh_expiry_statuses()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             records = self._fetch_effective_records(connection)
             record = next((item for item in records if item.record_id == record_id), None)
@@ -580,7 +597,7 @@ class MonitorRepository:
         if not self.database_path.is_file():
             return None
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             current = self._load_effective_record_by_id(connection, record_id)
@@ -673,7 +690,7 @@ class MonitorRepository:
         if not self.database_path.is_file():
             return None
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             current = self._load_effective_record_by_id(connection, record_id)
             if current is None or current.status == "expired":
@@ -720,7 +737,7 @@ class MonitorRepository:
         if not self.database_path.is_file():
             return None
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             current = self._load_effective_record_by_id(connection, record_id)
@@ -773,7 +790,7 @@ class MonitorRepository:
         self.ensure_schema()
         successes: list[MonitorRecord] = []
         failures: list[tuple[int, str]] = []
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             for record_id in record_ids:
@@ -851,7 +868,7 @@ class MonitorRepository:
         self, *, file_path: str | None, action: str, outcome: str, detail: str | None = None
     ) -> None:
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             self._append_event(
                 connection, file_path=file_path, action=action, outcome=outcome, detail=detail
             )
@@ -866,7 +883,7 @@ class MonitorRepository:
         sha256: str | None = None,
     ) -> str | None:
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             row = connection.execute(
                 """
                 SELECT page_text_json
@@ -903,7 +920,7 @@ class MonitorRepository:
         page_text_json: str,
     ) -> None:
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.execute(
                 """
                 INSERT INTO monitor_page_text_cache (
@@ -937,7 +954,7 @@ class MonitorRepository:
     ) -> str | None:
         """Load the latest evidence regardless of OCR environment version."""
         self.ensure_schema()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             row = connection.execute(
                 """
                 SELECT page_text_json
@@ -961,7 +978,7 @@ class MonitorRepository:
         backup_directory.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         backup_path = backup_directory / f"qualification_monitor_{safe_label}_{timestamp}.sqlite3"
-        with sqlite3.connect(self.database_path) as source, sqlite3.connect(backup_path) as target:
+        with self._connect() as source, sqlite3.connect(backup_path) as target:
             source.backup(target)
         return backup_path
 
@@ -970,7 +987,7 @@ class MonitorRepository:
         self.ensure_schema()
         updated_count = 0
         now_iso = self._now_iso()
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             rows = connection.execute(
                 """
@@ -1032,7 +1049,7 @@ class MonitorRepository:
         now_iso = self._now_iso()
         severity = {"normal": 0, "pending": 1, "warning": 2, "expired": 3}
 
-        with sqlite3.connect(self.database_path) as connection:
+        with self._connect() as connection:
             connection.row_factory = sqlite3.Row
             rule_fix_applied = self._apply_rule_fix_0_1_14(
                 connection,
