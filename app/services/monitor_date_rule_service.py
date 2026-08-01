@@ -284,6 +284,7 @@ _QUALIFICATION_CERTIFICATE_TYPES = {
     "食盐定点生产企业证书",
 }
 _FIELD_STOP_LABELS = (
+    "统一社会信用代码",
     "法定代表人",
     "负责人",
     "经营者",
@@ -1192,7 +1193,8 @@ def extract_certificate_company_candidates(
         for label, value, evidence in matches:
             role_label = (
                 "名称"
-                if certificate_type == "营业执照" and label == "称"
+                if certificate_type == "营业执照"
+                and label in ("称", "名称", "企业名称")
                 else label
             )
             identity = (
@@ -1683,8 +1685,25 @@ def _next_value_line(lines: list[str], index: int, known_labels: tuple[str, ...]
 
 
 def _cut_at_next_field(value: str, labels: tuple[str, ...]) -> str:
-    positions = [value.find(label) for label in labels if value.find(label) > 0]
-    return value[: min(positions)].strip() if positions else value.strip()
+    """在标签作为独立词出现处截断，避免误伤公司名中的标签子串。
+
+    例如"北京名称科技有限公司 统一社会信用代码"中的"名称"前后都是汉字，
+    不是独立词，不截断；"统一社会信用代码"前是空格，是独立词，正确截断。
+    """
+    best_pos = -1
+    for label in labels:
+        for match in re.finditer(re.escape(label), value):
+            start = match.start()
+            if start <= 0:
+                continue
+            prev_char = value[start - 1]
+            if prev_char.isspace() or prev_char in "：:、,，;；|（）()。·":
+                if best_pos == -1 or start < best_pos:
+                    best_pos = start
+                break
+    if best_pos > 0:
+        return value[:best_pos].strip()
+    return value.strip()
 
 
 def _clean_party_value(value: str) -> str:
@@ -1920,6 +1939,10 @@ def _analyze_business_license(
             evidence_source=_source_for_page(page_texts, evidence_page.page_number),
         )
 
+    # 全文搜索"长期"标记（处理竖排/拆分标签场景），但必须与"期限"区域关联：
+    # - 行含"至长期/至永久/营业期限长期/经营期限长期/无固定期限"等显式标记；
+    # - 或整行恰为"长期/永久/无固定期限"，且前 5 行内出现"期限"相关字样。
+    # 约束防止把经营范围等其他区域的"长期"误判为营业期限长期。
     explicit_long_term_markers = (
         "至长期",
         "至永久",
@@ -1927,21 +1950,26 @@ def _analyze_business_license(
         "经营期限长期",
         "无固定期限",
     )
-    long_term_evidence = next(
-        (
-            (page_text, line.strip())
-            for page_text in page_texts
-            for line in page_text.text.splitlines()
-            if (
-                re.sub(r"\s+", "", line) in {"长期", "永久", "无固定期限"}
-                or any(
-                    marker in re.sub(r"\s+", "", line)
-                    for marker in explicit_long_term_markers
+    long_term_evidence = None
+    for page_text in page_texts:
+        lines = page_text.text.splitlines()
+        for index, line in enumerate(lines):
+            compact = re.sub(r"\s+", "", line)
+            if any(marker in compact for marker in explicit_long_term_markers):
+                long_term_evidence = (page_text, line.strip())
+                break
+            if compact in {"长期", "永久", "无固定期限"}:
+                preceding = "".join(
+                    re.sub(r"\s+", "", item)
+                    for item in lines[max(0, index - 5) : index]
                 )
-            )
-        ),
-        None,
-    )
+                if any(
+                    label in preceding for label in ("营业期限", "经营期限", "期限")
+                ):
+                    long_term_evidence = (page_text, line.strip())
+                    break
+        if long_term_evidence is not None:
+            break
     if fallback_start is not None and long_term_evidence is not None:
         long_term_page, evidence_text = long_term_evidence
         return long_term_result(fallback_start, long_term_page, evidence_text)
@@ -1999,7 +2027,20 @@ def _analyze_business_license(
                 return expiry_result(
                     start_date, context_dates[0], evidence_page, context
                 )
-            return long_term_result(context_dates[0], evidence_page, context)
+            # 只有一个日期，无长期/至/截止标记——无法确认是否长期，进入人工确认，
+            # 避免把实际有到期日的执照误判为长期有效。
+            return MonitorDateAnalysis(
+                certificate_type="营业执照",
+                key_date=context_dates[0].isoformat(),
+                expiry_date=None,
+                status="pending",
+                days_until_expiry=None,
+                rule_code="BUSINESS_LICENSE_SINGLE_DATE_AMBIGUOUS",
+                evidence_page=evidence_page.page_number,
+                evidence_label="营业期限",
+                evidence_text="营业期限仅识别到一个日期且无长期或截止标记，需人工确认。",
+                evidence_source=_source_for_page(page_texts, evidence_page.page_number),
+            )
         if fallback_start is not None and all(marker in context for marker in ("年", "月", "日")):
             return long_term_result(fallback_start, evidence_page, context)
 
@@ -2071,10 +2112,18 @@ def _analyze_food_license(
             page_texts=page_texts,
         )
 
+    # 全局按值排除（供表格列上下文使用，见 _columnar_expiry_before_label）
     excluded_dates = {
         evidence.matched_date
         for evidence in _collect_labeled_dates(page_texts, _EXCLUDED_LABELS)
     }
+    # 按页隔离排除：某页"生产日期"标签下的日期只排除该页同值日期，
+    # 不影响其他页"有效期至"等标签下的同值日期。
+    excluded_dates_by_page: dict[int, set[date]] = {}
+    for evidence in _collect_labeled_dates(page_texts, _EXCLUDED_LABELS):
+        excluded_dates_by_page.setdefault(evidence.page_number, set()).add(
+            evidence.matched_date
+        )
     incomplete_expiry = next(
         (
             (page_text, line.strip(), label)
@@ -2142,13 +2191,19 @@ def _analyze_food_license(
         )
     dated_pages: list[tuple[date, MonitorPageText]] = []
     for page_text in page_texts:
+        page_excluded = excluded_dates_by_page.get(page_text.page_number, frozenset())
         dated_pages.extend(
             (value, page_text)
             for value in _extract_dates(page_text.text)
-            if value not in excluded_dates
+            if value not in page_excluded
         )
 
-    distinct_dates = sorted({value for value, _ in dated_pages})
+    # 过滤明显超出合理范围的日期（OCR 噪点如 2099-12-31），避免到期日虚高
+    far_future = date.today().replace(year=date.today().year + 20)
+    plausible_dates = sorted(
+        {value for value, _ in dated_pages if value <= far_future}
+    )
+    distinct_dates = plausible_dates
     has_credible_date_pair = (
         len(distinct_dates) >= 2
         and (distinct_dates[-1] - distinct_dates[0]).days >= 300

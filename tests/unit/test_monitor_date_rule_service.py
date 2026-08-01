@@ -3967,3 +3967,62 @@ def test_report_product_name_rejects_unfilled_english_header() -> None:
     )
 
     assert not any(item.field_type == "product_name" for item in candidates)
+
+
+def test_business_license_single_date_without_long_term_goes_pending() -> None:
+    """T1.1: 营业期限行只有一个日期且无长期/至/截止标记时，不再误判长期有效。"""
+    result = analyze_document_dates(
+        [
+            MonitorPageText(
+                page_number=1,
+                source="ocr",
+                text=(
+                    "营业执照\n企业名称：北京名称科技有限公司\n"
+                    "成立日期 2010年01月01日\n"
+                    "营业期限 2028年06月30日\n"
+                    "登记机关\n北京市市场监督管理局"
+                ),
+            )
+        ],
+        today=date(2026, 7, 21),
+    )
+    assert result.status == "pending"
+    assert result.rule_code == "BUSINESS_LICENSE_SINGLE_DATE_AMBIGUOUS"
+    assert result.expiry_date is None
+
+
+def test_food_license_ignores_far_future_ocr_noise_date() -> None:
+    """T1.2: 食品证最晚日期过滤 today+20年 外的 OCR 噪点日期。"""
+    result = analyze_document_dates(
+        [
+            MonitorPageText(
+                page_number=1,
+                source="ocr",
+                text=(
+                    "食品生产许可证\n生产者名称：北京名称科技有限公司\n"
+                    "发证日期 2021年05月10日\n"
+                    "有效期至 2026年05月09日\n"
+                    "2099年12月31日"
+                ),
+            )
+        ],
+        today=date(2026, 7, 21),
+    )
+    assert result.expiry_date == "2026-05-09"
+    assert result.status == "expired"
+
+
+def test_company_name_with_label_substring_not_truncated() -> None:
+    """T1.3: 公司名包含'名称'等标签子串时不被截断。"""
+    candidates = extract_certificate_company_candidates(
+        [
+            MonitorPageText(
+                page_number=1,
+                source="ocr",
+                text="营业执照\n企业名称：北京名称科技有限公司 统一社会信用代码 91110000",
+            )
+        ],
+        certificate_type="营业执照",
+    )
+    selected = [c for c in candidates if c.decision_status == "selected"]
+    assert any("北京名称科技有限公司" in c.raw_value for c in selected)
