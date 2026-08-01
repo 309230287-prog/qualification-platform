@@ -699,7 +699,7 @@ def _find_reusable_scan_task_id(
             FROM monitor_tasks
             WHERE task_type='full_rescan'
               AND repository_id=?
-              AND task_status IN ('queued', 'running', 'stopped')
+              AND task_status IN ('queued', 'running')
             ORDER BY created_at DESC, task_id DESC""",
             (repository_id,),
         ).fetchall()

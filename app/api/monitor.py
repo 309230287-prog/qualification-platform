@@ -1626,6 +1626,17 @@ def monitor_records(
         snapshot_status_date = snapshot.status_as_of_date
     else:
         records = _repository(paths, scope).list_merged_documents()
+        records = _apply_legacy_filters(
+            records,
+            keyword=keyword,
+            status_filter=status_filter,
+            review_status=review_status,
+            pending_reason=pending_reason,
+            certificate_type=certificate_type,
+            certificate_types=certificate_types,
+            sort_field=sort_field,
+            sort_direction=sort_direction,
+        )
         product_ids = _product_ids_by_archive_path(paths) if scope.mode == "standalone" else {}
     total_pages = max(1, (len(records) + page_size - 1) // page_size) if records else 1
     start = (page - 1) * page_size
@@ -1663,6 +1674,89 @@ def monitor_records(
         total_pages=total_pages,
         items=items,
     )
+
+
+def _apply_legacy_filters(
+    records: list[MonitorRecord],
+    *,
+    keyword: str | None,
+    status_filter: list[str],
+    review_status: list[str],
+    pending_reason: str | None,
+    certificate_type: str | None,
+    certificate_types: list[str],
+    sort_field: str | None,
+    sort_direction: str | None,
+) -> list[MonitorRecord]:
+    """legacy 模式列表筛选与排序（此前从未实现，筛选条件被全部忽略）。"""
+    filtered = records
+    if keyword:
+        lowered = keyword.casefold()
+        filtered = [
+            record
+            for record in filtered
+            if lowered
+            in " ".join(
+                [
+                    record.display_name or "",
+                    record.batch_name or "",
+                    record.file_name or "",
+                    record.certificate_type or "",
+                    record.rule_code or "",
+                    record.evidence_text or "",
+                    record.business_company_name or "",
+                    record.production_category or "",
+                    record.report_company_name or "",
+                ]
+            ).casefold()
+        ]
+    if status_filter:
+        filtered = [record for record in filtered if record.status in status_filter]
+    if review_status:
+        allowed = set(review_status)
+        filtered = [
+            record
+            for record in filtered
+            if (
+                "confirmed" in allowed
+                and record.confirmed_at is not None
+                or "needs_review" in allowed
+                and record.confirmed_at is None
+            )
+        ]
+    if pending_reason:
+        lowered = pending_reason.casefold()
+        filtered = [
+            record
+            for record in filtered
+            if lowered in (record.evidence_label or "").casefold()
+            or lowered in (record.rule_code or "").casefold()
+            or lowered in (record.evidence_text or "").casefold()
+        ]
+    wanted_types = set(certificate_types)
+    if certificate_type:
+        wanted_types.add(certificate_type)
+    if wanted_types:
+        filtered = [
+            record
+            for record in filtered
+            if record.certificate_type in wanted_types
+        ]
+    if sort_field:
+        reverse = sort_direction == "desc"
+        if sort_field == "earliest_expiry_date":
+            filtered.sort(
+                key=lambda record: (record.expiry_date or "9999-12-31", record.display_name),
+                reverse=reverse,
+            )
+        elif sort_field == "product_name":
+            filtered.sort(key=lambda record: (record.display_name, record.record_id), reverse=reverse)
+        elif sort_field == "updated_at":
+            filtered.sort(
+                key=lambda record: (record.record_id,),
+                reverse=True,
+            )
+    return filtered
 
 
 def _try_parse_record_id(value: str) -> int | None:
