@@ -2447,7 +2447,12 @@ async def test_monitor_ocr_runtime_endpoint_returns_runtime_status(
     assert payload["ready"] is True
     assert payload["engine"] == "RapidOCR"
     assert payload["execution_providers"] == ["CPUExecutionProvider"]
-    assert captured.runtime_root == project_root / "runtime" / "ocr" / "rapidocr-ppocrv5"
+    # 回退链：测试工作区无模型，应回退到项目内置 OCR 运行时目录
+    from app.core.resources import resource_path
+
+    assert captured.runtime_root == resource_path(
+        Path("runtime") / "ocr" / "rapidocr-ppocrv5"
+    )
 
 
 @pytest.mark.anyio

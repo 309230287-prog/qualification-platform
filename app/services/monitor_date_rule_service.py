@@ -935,6 +935,10 @@ def _page_text_quality_sufficient(text: str) -> bool:
     if _has_dominant_repeated_ocr_token(text):
         return False
     compact = re.sub(r"\s+", "", text)
+    # 有足量正常文字（≥32字符、非乱码）即视为可用，不再因缺证件编号
+    # 就把封面页/目录页/普通表格页全部送去 OCR——避免全量重扫变几小时。
+    if len(compact) >= _OCR_TEXT_THRESHOLD:
+        return True
     if "营业执照" in compact and re.search(
         r"(?<![0-9A-Z])[0-9A-HJ-NPQRTUWXY]{18}(?![0-9A-Z])",
         compact,

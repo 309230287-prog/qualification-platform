@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -1430,20 +1430,68 @@ class MonitorRepository:
         source_map: dict[str, list[sqlite3.Row]] = {}
         for row in source_rows:
             source_map.setdefault(str(row["merged_file_path"]), []).append(row)
+        certificate_rows = connection.execute(
+            "SELECT merged_file_path, certificate_type, key_date, expiry_date, status, rule_code"
+            " FROM monitor_certificate_details"
+        ).fetchall()
+        certificate_map: dict[str, list[sqlite3.Row]] = {}
+        for row in certificate_rows:
+            certificate_map.setdefault(str(row["merged_file_path"]), []).append(row)
 
-        records = [
-            self._record_from_row(
+        records: list[MonitorRecord] = []
+        for row in merged_rows:
+            record = self._record_from_row(
                 row,
                 override_rows.get(row["file_path"]),
                 stamped_map.get(row["file_path"], []),
                 source_map.get(row["file_path"], []),
             )
-            for row in merged_rows
-        ]
+            # 从证件明细聚合列表字段（食品证到期日/检测报告日期/状态），
+            # 此前这些字段从未填充，导致页面显示"-"/待确认。
+            details = certificate_map.get(row["file_path"], [])
+            if details:
+                record = replace(record, **self._aggregate_certificate_summary(details))
+            records.append(record)
         records.sort(
             key=lambda item: (item.display_name, item.batch_name, item.file_name, item.record_id)
         )
         return records
+
+    def _aggregate_certificate_summary(
+        self, details: list[sqlite3.Row]
+    ) -> dict[str, object]:
+        """把证件明细聚合成列表记录的食品证/报告字段。"""
+        food_licenses = [
+            row for row in details if row["certificate_type"] == "食品生产许可证"
+        ]
+        reports = [row for row in details if row["certificate_type"] == "检测报告"]
+        dated_reports = [
+            row
+            for row in reports
+            if row["key_date"] or row["expiry_date"]
+        ]
+        status_rank = {"normal": 0, "warning": 1, "pending": 2, "expired": 3}
+        worst_report_status = (
+            max((str(row["status"]) for row in reports), key=lambda s: status_rank.get(s, 0))
+            if reports
+            else "pending"
+        )
+        return {
+            "food_license_expiry_date": (
+                str(food_licenses[0]["expiry_date"])
+                if food_licenses and food_licenses[0]["expiry_date"]
+                else None
+            ),
+            "food_license_status": (
+                str(food_licenses[0]["status"]) if food_licenses else "pending"
+            ),
+            "report_date": (
+                str(dated_reports[0]["key_date"] or dated_reports[0]["expiry_date"])
+                if dated_reports
+                else None
+            ),
+            "report_status": worst_report_status,
+        }
 
     def _load_effective_record_by_id(
         self, connection: sqlite3.Connection, record_id: int

@@ -735,18 +735,45 @@ class UnifiedLedger:
                     now,
                 ),
             )
-            for slot_order, slot_type in enumerate(_CORE_CERTIFICATE_SLOT_TYPES, start=1):
+            # 已有槽位保持原 order 不动，缺失的新槽位追加到末尾——
+            # 避免与表上 UNIQUE(product_id, slot_order) 约束冲突
+            # （老档案袋是 4 槽位，直接按 1-5 插入会撞 order）。
+            existing_slot_types = {
+                str(row["slot_type"])
+                for row in connection.execute(
+                    "SELECT slot_type FROM product_certificate_slots WHERE product_id=?",
+                    (product_id,),
+                ).fetchall()
+            }
+            next_order = int(
+                connection.execute(
+                    """SELECT COALESCE(MAX(slot_order), 0) + 1
+                    FROM product_certificate_slots WHERE product_id=?""",
+                    (product_id,),
+                ).fetchone()[0]
+            )
+            for slot_type in _CORE_CERTIFICATE_SLOT_TYPES:
                 slot_id = _stable_id("SLOT", product_id, slot_type)
+                if slot_type in existing_slot_types:
+                    connection.execute(
+                        """INSERT INTO product_certificate_slots (
+                            slot_id, product_id, slot_type, slot_order, slot_status,
+                            created_at, updated_at
+                        ) VALUES (?, ?, ?, ?, 'missing', ?, ?)
+                        ON CONFLICT(slot_id) DO UPDATE SET
+                            updated_at=excluded.updated_at""",
+                        (slot_id, product_id, slot_type, next_order, now, now),
+                    )
+                    continue
                 connection.execute(
                     """INSERT INTO product_certificate_slots (
                         slot_id, product_id, slot_type, slot_order, slot_status,
                         created_at, updated_at
                     ) VALUES (?, ?, ?, ?, 'missing', ?, ?)
-                    ON CONFLICT(slot_id) DO UPDATE SET
-                        slot_order=excluded.slot_order,
-                        updated_at=excluded.updated_at""",
-                    (slot_id, product_id, slot_type, slot_order, now, now),
+                    ON CONFLICT(slot_id) DO NOTHING""",
+                    (slot_id, product_id, slot_type, next_order, now, now),
                 )
+                next_order += 1
         return ProductBagRegistrationResult(
             product_id=product_id,
             document_id=str(row["document_id"]),
