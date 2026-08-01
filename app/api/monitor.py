@@ -614,7 +614,21 @@ def _repository(paths: ProjectPaths, scope: ResolvedDataScope | None = None):
 
 
 def _monitor_ocr_runtime_root(paths: ProjectPaths) -> Path:
-    return paths.resolve_relative(Path("runtime") / "ocr" / "rapidocr-ppocrv5")
+    """解析监控 OCR 运行时目录，带工作区→项目内置回退链。
+
+    工作区可能随时切换（安装版模式模型随工作区部署；源码模式模型在
+    项目 runtime/ocr/）。优先用工作区内的运行时，缺失时回退项目内置，
+    保证切换工作区不影响 OCR 可用性。
+    """
+    workspace_runtime = paths.resolve_relative(
+        Path("runtime") / "ocr" / "rapidocr-ppocrv5"
+    )
+    if (workspace_runtime / "manifest.json").is_file():
+        return workspace_runtime
+    packaged_runtime = resource_path(Path("runtime") / "ocr" / "rapidocr-ppocrv5")
+    if (packaged_runtime / "manifest.json").is_file():
+        return packaged_runtime
+    return workspace_runtime
 
 
 def _monitor_ocr_trusted_manifest_path(paths: ProjectPaths) -> Path:
