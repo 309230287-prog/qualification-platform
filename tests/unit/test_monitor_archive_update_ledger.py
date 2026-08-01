@@ -70,6 +70,7 @@ def test_archive_update_refreshes_monitor_database_and_unified_product_bag_ledge
         ("business_license",),
         ("food_production_license",),
         ("food_operation_license",),
+        ("food_related",),
         ("inspection_report",),
         ("other_materials",),
     ]
