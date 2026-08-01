@@ -4030,3 +4030,69 @@ def test_company_name_with_label_substring_not_truncated() -> None:
     )
     selected = [c for c in candidates if c.decision_status == "selected"]
     assert any("北京名称科技有限公司" in c.raw_value for c in selected)
+
+
+def test_three_category_classification_food_related_fallback() -> None:
+    """T3: 细分不出的食品证件归 food_related（不丢 unknown）。"""
+    result = classify_page_text("食品添加剂生产企业备案登记 备案编号 37000012345 生产者名称 某某公司 有效期至 2028年")
+    assert result.certificate_type == "food_related"
+
+
+def test_three_category_business_license_strong_signal() -> None:
+    """T3: 营业执照强信号（信用代码+登记字段+执照字样）直接判定。"""
+    result = classify_page_text(
+        "营业执照 统一社会信用代码 91371600MA3C0AQD2Q "
+        "名称 滨州高盛食品有限公司 成立日期 2015年11月17日 法定代表人 韩茹泰"
+    )
+    assert result.certificate_type == "营业执照"
+
+
+def test_three_category_report_strong_signal() -> None:
+    """T3: 检测报告强信号（报告编号+报告字段）直接判定。"""
+    result = classify_page_text(
+        "检验报告 报告编号 FQJ09005500482 样品名称 冷冻分割鸡肉 委托单位 滨州高盛食品有限公司 检测结果 合格"
+    )
+    assert result.certificate_type == "检测报告"
+
+
+def test_bare_company_name_extraction_for_food_certificates() -> None:
+    """T3b: 食品证件裸正文公司名提取（无标签格式）。"""
+    candidates = extract_certificate_company_candidates(
+        [
+            MonitorPageText(
+                page_number=1,
+                source="ocr",
+                text="中国商品条码系统成员证书 滨州高盛食品有限公司 有效期至 2027年02月07日",
+            )
+        ],
+        certificate_type="商品条码系统成员证书",
+    )
+    selected = [c for c in candidates if c.decision_status == "selected"]
+    assert any("滨州高盛食品有限公司" in c.normalized_value for c in selected)
+
+
+def test_short_report_number_splits_different_reports() -> None:
+    """T4: 不同报告编号（短编号）不合并。"""
+    sections = segment_document_certificates(
+        [
+            MonitorPageText(page_number=1, source="text", text="检验报告\n报告编号 A001\n样品名称 苹果"),
+            MonitorPageText(page_number=2, source="text", text="检验报告\n报告编号 B002\n样品名称 梨"),
+        ]
+    )
+    assert len(sections) == 2
+
+
+def test_rules_config_loading_and_fallback() -> None:
+    """T2: 配置加载 + 回退标记。"""
+    from app.services.monitor_date_rule_service import (
+        _CERTIFICATE_RULES_CONFIG_PATH,
+        certificate_rules_fallback_active,
+        load_certificate_rules,
+    )
+
+    config = load_certificate_rules(force_reload=True)
+    assert config["ruleset_version"] == "certificate-rules-v1"
+    assert "food_related" in config["categories"]
+    assert _CERTIFICATE_RULES_CONFIG_PATH.exists()
+    # 正常加载时回退标记为 False
+    assert certificate_rules_fallback_active() is False
