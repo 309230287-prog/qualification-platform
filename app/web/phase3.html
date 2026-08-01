@@ -266,9 +266,9 @@
       }).join('');
     }
 
-    const SLOT_LABELS = { business_license:'营业执照', food_production_license:'食品生产许可证', food_operation_license:'食品经营许可证', inspection_report:'检测报告', other_materials:'其他资料' };
+    const SLOT_LABELS = { business_license:'营业执照', food_production_license:'食品生产许可证', food_operation_license:'食品经营许可证', food_related:'食品相关证件', inspection_report:'检测报告', other_materials:'其他资料' };
     const FIELD_LABELS = { company_name:'公司名称', key_date:'关键日期', expiry_date:'到期日', license_number:'许可证编号', food_category:'食品类别', production_category:'生产类别', licensed_scope:'许可范围', report_number:'报告编号', product_name:'产品/样品名称' };
-    const SLOT_FIELDS = { business_license:['company_name','key_date','expiry_date'], food_production_license:['company_name','license_number','key_date','expiry_date','food_category','production_category','licensed_scope'], food_operation_license:['company_name','license_number','key_date','expiry_date','production_category','licensed_scope'], inspection_report:['company_name','report_number','product_name','key_date','expiry_date'], other_materials:['company_name','key_date','expiry_date'] };
+    const SLOT_FIELDS = { business_license:['company_name','key_date','expiry_date'], food_production_license:['company_name','license_number','key_date','expiry_date','food_category','production_category','licensed_scope'], food_operation_license:['company_name','license_number','key_date','expiry_date','production_category','licensed_scope'], food_related:['company_name','key_date','expiry_date'], inspection_report:['company_name','report_number','product_name','key_date','expiry_date'], other_materials:['company_name','key_date','expiry_date'] };
     function renderProductBag(){
       const bag = state.productBag;
       if (!bag){ ui.productBagSummary.textContent = '当前记录尚未建立新版产品档案袋。'; ui.productBagSlots.innerHTML = '<div class="event-item">暂无档案袋数据。</div>'; return; }
