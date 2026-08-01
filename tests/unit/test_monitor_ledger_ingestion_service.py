@@ -618,6 +618,12 @@ def test_links_recognized_certificates_to_product_bag_slots(tmp_path: Path) -> N
             None,
         ),
         (
+            "food_related",
+            "missing",
+            None,
+            None,
+        ),
+        (
             "inspection_report",
             "present",
             "inspection_report",

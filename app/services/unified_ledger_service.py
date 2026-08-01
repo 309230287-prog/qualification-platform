@@ -31,6 +31,7 @@ _CORE_CERTIFICATE_SLOT_TYPES = (
     "business_license",
     "food_production_license",
     "food_operation_license",
+    "food_related",
     "inspection_report",
     "other_materials",
 )

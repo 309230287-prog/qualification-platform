@@ -6,7 +6,10 @@ from pathlib import Path
 
 from app.core.paths import ProjectPaths
 from app.services.product_name_normalizer import normalize_product_name
-from app.services.unified_ledger_service import UnifiedLedger
+from app.services.unified_ledger_service import (
+    UnifiedLedger,
+    _CORE_CERTIFICATE_SLOT_TYPES,
+)
 
 
 @dataclass(frozen=True)
@@ -77,7 +80,7 @@ def ingest_completed_archives_as_product_bags(
     return ProductBagIngestionResult(
         product_count=len(ingested_products),
         document_version_count=len(ingested_versions),
-        slot_count=len(ingested_products) * 4,
+        slot_count=len(ingested_products) * len(_CORE_CERTIFICATE_SLOT_TYPES),
         unresolved_count=len(unresolved_reasons),
         unresolved_reasons=tuple(sorted(set(unresolved_reasons))),
     )

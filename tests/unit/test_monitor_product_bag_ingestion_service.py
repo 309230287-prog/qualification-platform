@@ -35,7 +35,7 @@ def test_ingests_each_completed_pdf_as_one_product_bag_with_four_slots(
     assert repeated == result
     assert result.product_count == 2
     assert result.document_version_count == 2
-    assert result.slot_count == 8
+    assert result.slot_count == 12
     assert result.unresolved_count == 0
     with ledger.connect() as connection:
         products = connection.execute(
@@ -61,13 +61,15 @@ def test_ingests_each_completed_pdf_as_one_product_bag_with_four_slots(
         ("001白菜", "business_license", 1),
         ("001白菜", "food_production_license", 2),
         ("001白菜", "food_operation_license", 3),
-        ("001白菜", "inspection_report", 4),
-        ("001白菜", "other_materials", 5),
+        ("001白菜", "food_related", 4),
+        ("001白菜", "inspection_report", 5),
+        ("001白菜", "other_materials", 6),
         ("002萝卜", "business_license", 1),
         ("002萝卜", "food_production_license", 2),
         ("002萝卜", "food_operation_license", 3),
-        ("002萝卜", "inspection_report", 4),
-        ("002萝卜", "other_materials", 5),
+        ("002萝卜", "food_related", 4),
+        ("002萝卜", "inspection_report", 5),
+        ("002萝卜", "other_materials", 6),
     ]
 
 
@@ -91,7 +93,7 @@ def test_ingestion_keeps_same_product_and_adds_new_version_when_file_changes(
         assert connection.execute("SELECT COUNT(*) FROM document_versions").fetchone()[0] == 2
         assert (
             connection.execute("SELECT COUNT(*) FROM product_certificate_slots").fetchone()[0]
-            == 5
+            == 6
         )
 
 

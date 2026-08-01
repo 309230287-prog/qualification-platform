@@ -431,6 +431,7 @@ def test_register_product_bag_creates_fixed_certificate_slots(tmp_path: Path) ->
         "business_license",
         "food_production_license",
         "food_operation_license",
+        "food_related",
         "inspection_report",
         "other_materials",
     )
@@ -460,6 +461,7 @@ def test_register_product_bag_creates_fixed_certificate_slots(tmp_path: Path) ->
         ("business_license", "missing", None),
         ("food_production_license", "missing", None),
         ("food_operation_license", "missing", None),
+        ("food_related", "missing", None),
         ("inspection_report", "missing", None),
         ("other_materials", "missing", None),
     ]
