@@ -565,7 +565,8 @@
     async function saveWithWindowsDialog(path, method, body, fileName){ const api = window.pywebview?.api; if (!api?.save_file) return null; const result = await api.save_file(path, method, body, fileName); if (result.status === 'error') throw new Error(result.message || '保存失败'); return result; }
     async function exportLedger(){
       ui.exportLedgerButton.disabled = true;
-      if (!state.querySnapshotId) throw new Error('当前列表还没有查询快照，请先刷新监控结果。');
+      // legacy 模式不依赖查询快照，直接导出当前筛选结果；
+      // shadow_official 模式下 querySnapshotId 由列表加载时自动生成。
       const statuses = selectedStatusValues();
       const requestBody = JSON.stringify({
         query_snapshot_id: state.querySnapshotId,

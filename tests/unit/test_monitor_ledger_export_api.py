@@ -250,9 +250,10 @@ async def test_monitor_ledger_export_returns_xlsx_and_records_operation_log(
     )
     workbook = load_workbook(BytesIO(response.content), read_only=True)
     assert workbook.active["A2"].value == "大白菜"
+    # 导出跟随页面筛选：请求携带的状态筛选应传给过滤器
     assert captured_filters == [
-        monitor_api.LedgerExportFilters()
-    ], "完整台账导出不能继承页面状态筛选"
+        monitor_api.LedgerExportFilters(status=("expired",))
+    ], "导出应继承页面状态筛选"
     operation_log = (project_root / "系统数据" / "logs" / "operation.log").read_text(
         encoding="utf-8"
     )
@@ -290,7 +291,7 @@ async def test_monitor_page_uses_server_snapshot_query_and_product_detail_key() 
     assert "params.set('page'" in response.text
     assert "params.set('sort_field'" in response.text
     assert "params.set('sort_direction'" in response.text
-    assert "record.product_id || record.id" in response.text
+    assert "record.detailKey" in response.text
 
 
 @pytest.mark.anyio

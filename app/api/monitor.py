@@ -2079,9 +2079,14 @@ def monitor_export_ledger(request: MonitorLedgerExportRequest) -> FileResponse:
                 "X-Field-Mapping-Version": OFFICIAL_LEDGER_FIELD_MAPPING_VERSION,
             },
         )
-    # 这是“导出资料台账”主入口，不跟随页面列表的状态筛选，始终导出当前资料库完整台账。
-    # 后续若需要筛选导出，应另设明确的“按条件导出”接口，避免按钮语义混淆。
-    filters = LedgerExportFilters()
+    # 导出跟随页面筛选：状态、证件类型、印章、批次传入过滤器，
+    # 与页面看到的一致（此前空过滤器始终导出全部，与用户预期不符）。
+    filters = LedgerExportFilters(
+        certificate_type=request.certificate_type,
+        stamp_name=request.stamp_name,
+        archive_batch=request.archive_batch,
+        status=tuple(request.status) if request.status else (),
+    )
     settings = local_settings_store().load()
     rows = collect_ledger_export_rows(
         paths,
