@@ -461,6 +461,16 @@ def run_product_bag_scan_task(
                     failure_message=message,
                 )
                 continue
+            if message.startswith("页面文字不完整；"):
+                complete_scan_task_item(
+                    ledger,
+                    task_id=task_id,
+                    task_item_id=item.task_item_id,
+                    outcome="failed",
+                    failure_code="PAGE_TEXT_INCOMPLETE",
+                    failure_message=message,
+                )
+                continue
             complete_scan_task_item(
                 ledger,
                 task_id=task_id,

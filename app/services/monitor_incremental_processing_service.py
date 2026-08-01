@@ -159,6 +159,12 @@ def prepare_incremental_document(
         runtime_failure = _page_text_runtime_failure_message(page_texts)
         if runtime_failure is not None:
             raise RuntimeError(runtime_failure)
+        incomplete_pages = _pages_without_text_or_ocr_attempt(page_texts)
+        if incomplete_pages:
+            page_labels = "、".join(f"第{number}页" for number in incomplete_pages)
+            raise RuntimeError(
+                f"页面文字不完整；{page_labels}没有可用文字，也没有OCR运行证据。"
+            )
         result_sha256 = _digest(
             json.dumps(
                 {
@@ -695,6 +701,23 @@ def _page_text_runtime_failure_message(page_texts: list[MonitorPageText]) -> str
     if not failures:
         return None
     return "OCR运行失败；" + "；".join(dict.fromkeys(failures))
+
+
+def _pages_without_text_or_ocr_attempt(
+    page_texts: list[MonitorPageText],
+) -> tuple[int, ...]:
+    """返回既无可用文字、也无任何 OCR 运行证据的页码。
+
+    用于漏扫防护：页面若从未被 OCR 处理（无证据），说明扫描链路遗漏，
+    任务应报错而非静默标记完成。
+    """
+    ocr_sources = {"ocr", "enhanced_ocr", "structure_ocr", "rapidocr"}
+    return tuple(
+        page.page_number
+        for page in page_texts
+        if not page.text.strip()
+        and not any(evidence.source_type in ocr_sources for evidence in page.evidences)
+    )
 
 
 def _create_candidate_run_snapshot(

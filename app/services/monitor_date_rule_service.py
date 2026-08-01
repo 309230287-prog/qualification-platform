@@ -595,10 +595,11 @@ def extract_pdf_page_texts(
             selected_engine = engines[position % len(engines)]
             review_image = images[index]
             ocr_text = recognition.text.strip()
-            if ocr_text or recognition.error_message:
-                page_evidences[index].append(
-                    _recognition_evidence("ocr", recognition, selected_engine)
-                )
+            # 无论 OCR 是否有文字，都保留运行证据——上层需要区分
+            # "OCR 执行过但结果是空"与"页面根本没 OCR"，空结果证据不能丢。
+            page_evidences[index].append(
+                _recognition_evidence("ocr", recognition, selected_engine)
+            )
             if ocr_text:
                 extracted_text = page_texts[index]
                 page_texts[index] = _merge_page_text(extracted_text, ocr_text)

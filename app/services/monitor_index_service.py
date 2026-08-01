@@ -407,17 +407,15 @@ def extract_product_bag_pages(
         historical_pages = historical_page_loader(ledger, path)
     merged_pages = _merge_preferred_page_evidence(lightweight_pages, historical_pages)
 
-    decisions = plan_key_ocr_pages(merged_pages)
+    # 全页质量门禁: 所有文字质量不合格的页面都进入 OCR,
+    # 不再只依赖 plan_key_ocr_pages 的 full_ocr 分类——
+    # 续页(attach_continuation)若内嵌文字质量差, 此前被跳过导致
+    # 公司名/日期/编号丢失(漏扫)。page_text_needs_ocr 已包含
+    # 非乱码、文字量、覆盖等质量检查, 首页文字合格时仍不会浪费 OCR。
     forced_pages = {
-        item.page_number
-        for item in decisions
-        # A probe means the lightweight evidence cannot identify the page.  It is
-        # deliberately not part of the normal scan: unknown pages must not turn a
-        # key-page repair into another full-document OCR run.
-        if item.action == "full_ocr"
-        and page_text_needs_ocr(
-            next(page.text for page in merged_pages if page.page_number == item.page_number)
-        )
+        page.page_number
+        for page in merged_pages
+        if page_text_needs_ocr(page.text)
     }
     if not forced_pages:
         return merged_pages
@@ -627,7 +625,7 @@ def _merge_rescan_pages(
 
 
 class CachedMonitorPageTextProvider:
-    EXTRACTOR_VERSION = "monitor-page-text-v6-key-page-ocr"
+    EXTRACTOR_VERSION = "monitor-page-text-v7-full-page-quality-gate"
 
     def __init__(
         self,

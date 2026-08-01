@@ -467,3 +467,38 @@ def test_scan_executor_rejects_changed_snapshot_source_and_continues(tmp_path: P
         ).fetchone()
     assert failure[0] == "SOURCE_CHANGED"
     assert "快照后发生变化" in failure[1]
+
+
+def test_scan_executor_rejects_blank_page_without_ocr_attempt(tmp_path: Path) -> None:
+    """T3.4: 页面既无文字也无 OCR 证据时，任务标记 PAGE_TEXT_INCOMPLETE 而非静默成功。"""
+    paths = ProjectPaths(tmp_path / "workspace")
+    paths.initialize()
+    pdf = paths.completed_archives / "合并完成" / "批次A" / "白菜.pdf"
+    _write_pdf(pdf, b"first")
+    ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
+    snapshot = create_product_bag_scan_snapshot(paths, ledger, rule_version="rules-v4")
+
+    result = run_product_bag_scan_task(
+        paths,
+        ledger,
+        task_id=snapshot.task_id,
+        page_text_provider=lambda _path: [
+            MonitorPageText(
+                page_number=1,
+                text="营业执照\n名称 广州市测试食品有限公司\n营业期限 长期",
+            ),
+            MonitorPageText(
+                page_number=2,
+                text="",
+                evidences=(),
+            ),
+        ],
+    )
+
+    assert result.task_status == "completed_with_failures"
+    assert result.failed_items == 1
+    with ledger.connect() as connection:
+        failure = connection.execute(
+            "SELECT failure_code FROM monitor_task_items"
+        ).fetchone()
+    assert failure[0] == "PAGE_TEXT_INCOMPLETE"

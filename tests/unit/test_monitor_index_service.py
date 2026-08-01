@@ -125,7 +125,8 @@ def test_product_bag_extractor_sends_image_only_document_pages_to_ocr(
         ocr_extractor=fake_ocr,
     )
 
-    assert ocr_calls == [{1}]
+    # 全页质量门禁：两页均无文字 → 都进入 OCR（不再只扫首页）
+    assert ocr_calls == [{1, 2}]
     assert [page.source for page in pages] == ["ocr", "text"]
 
 
