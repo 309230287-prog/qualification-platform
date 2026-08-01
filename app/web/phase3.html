@@ -268,9 +268,9 @@
       }).join('');
     }
 
-    const SLOT_LABELS = { business_license:'营业执照', food_production_license:'食品生产许可证', inspection_report:'检测报告', other_materials:'其他资料' };
+    const SLOT_LABELS = { business_license:'营业执照', food_production_license:'食品生产许可证', food_operation_license:'食品经营许可证', inspection_report:'检测报告', other_materials:'其他资料' };
     const FIELD_LABELS = { company_name:'公司名称', key_date:'关键日期', expiry_date:'到期日', license_number:'许可证编号', food_category:'食品类别', production_category:'生产类别', licensed_scope:'许可范围', report_number:'报告编号', product_name:'产品/样品名称' };
-    const SLOT_FIELDS = { business_license:['company_name','key_date','expiry_date'], food_production_license:['company_name','license_number','key_date','expiry_date','food_category','production_category','licensed_scope'], inspection_report:['company_name','report_number','product_name','key_date','expiry_date'], other_materials:['company_name','key_date','expiry_date'] };
+    const SLOT_FIELDS = { business_license:['company_name','key_date','expiry_date'], food_production_license:['company_name','license_number','key_date','expiry_date','food_category','production_category','licensed_scope'], food_operation_license:['company_name','license_number','key_date','expiry_date','production_category','licensed_scope'], inspection_report:['company_name','report_number','product_name','key_date','expiry_date'], other_materials:['company_name','key_date','expiry_date'] };
     function renderProductBag(){
       const bag = state.productBag;
       if (!bag){ ui.productBagSummary.textContent = '当前记录尚未建立新版产品档案袋。'; ui.productBagSlots.innerHTML = '<div class="event-item">暂无档案袋数据。</div>'; return; }
@@ -422,8 +422,8 @@
             reviewer:'管理员',
             reason:reason.trim(),
             rule_version:'monitor-rules-current',
-            scope,
-            affected_product_ids:affectedProductIds,
+            scope:'current_product',
+            affected_product_ids:[],
           });
         } catch (error) {
           window.alert(error.message || '确认页面归属失败');
@@ -552,11 +552,15 @@
 
     async function loadRecordDetail(recordKey){
       if (!recordKey){ state.detail = null; state.productBag = null; renderDetail(); return; }
-      const query = state.querySnapshotId ? `?query_snapshot_id=${encodeURIComponent(state.querySnapshotId)}` : '';
-      const detail = await fetchJson(`/api/monitor/records/${encodeURIComponent(recordKey)}${query}`);
-      state.detail = detail;
-      state.productBag = detail?.record?.product_id ? await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(detail.record.product_id)}`) : null;
-      renderDetail();
+      try {
+        const query = state.querySnapshotId ? `?query_snapshot_id=${encodeURIComponent(state.querySnapshotId)}` : '';
+        const detail = await fetchJson(`/api/monitor/records/${encodeURIComponent(recordKey)}${query}`);
+        state.detail = detail;
+        state.productBag = detail?.record?.product_id ? await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(detail.record.product_id)}`) : null;
+        renderDetail();
+      } catch (error) {
+        window.alert(error.message || '加载记录详情失败');
+      }
     }
 
     async function openLocalPath(path){ if (!path) return; await fetchJson('/api/system/open-path', { method:'POST', body: JSON.stringify({ path }) }); }
@@ -631,7 +635,7 @@
       ui.prevPageButton.addEventListener('click', async () => { if (state.page <= 1) return; state.page -= 1; try { await loadData(); } catch (error) { state.page += 1; window.alert(error.message || '翻页失败'); } });
       ui.nextPageButton.addEventListener('click', async () => { if (state.page >= state.totalPages) return; state.page += 1; try { await loadData(); } catch (error) { state.page -= 1; window.alert(error.message || '翻页失败'); } });
       ui.refreshButton.addEventListener('click', async () => { try { await refreshMonitor(); } catch (error) { ui.refreshButton.disabled = false; updateRescanButtons(false); ui.scanLabel.textContent = error.message || '刷新监控结果失败'; window.alert(error.message || '刷新监控结果失败'); } });
-      ui.scanProductBags.addEventListener('click', async () => { try { await scanProductBags(); } catch (error) { ui.scanLabel.textContent = error.message || '更新产品档案袋失败'; window.alert(error.message || '更新产品档案袋失败'); } });
+      ui.scanProductBags.addEventListener('click', async () => { try { await scanProductBags(); } catch (error) { ui.scanLabel.textContent = error.message || '更新产品档案袋失败'; window.alert(error.message || '更新产品档案袋失败'); } finally { ui.scanProductBags.disabled = false; } });
       ui.rescanAllPending.addEventListener('click', async () => { try { await rescanPendingRecords([]); } catch (error) { ui.refreshButton.disabled = false; updateRescanButtons(false); ui.scanLabel.textContent = error.message || '重新扫描待确认失败'; window.alert(error.message || '重新扫描待确认失败'); } });
       ui.syncExpiredIsolation.addEventListener('click', async () => { try { await syncExpiredIsolation(); } catch (error) { window.alert(error.message || '执行过期隔离失败'); } });
       ui.rescanSelectedPending.addEventListener('click', async () => { const ids = selectedRecordIds(); if (!ids.length) { window.alert('请先勾选需要重新扫描的记录。'); return; } const manualCount = ids.filter((id) => state.records.find((item) => Number(item.id) === id)?.confirmed_at).length; if (manualCount && !window.confirm(`选中项中有 ${manualCount} 条人工确认记录。系统会保留人工结果并跳过这些记录，是否继续？`)) return; try { await rescanSelectedRecords(ids); state.selectedIds.clear(); } catch (error) { ui.refreshButton.disabled = false; updateRescanButtons(false); ui.scanLabel.textContent = error.message || '重新扫描选中项失败'; window.alert(error.message || '重新扫描选中项失败'); } });

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +11,8 @@ from pathlib import Path
 
 import cv2
 from pypdf import PdfReader
+
+logger = logging.getLogger(__name__)
 
 from app.services.local_ocr_service import (
     LocalOcrEngine,
@@ -533,8 +536,9 @@ def extract_pdf_page_texts(
     if reader.is_encrypted:
         try:
             reader.decrypt("")
-        except Exception:
-            pass
+        except Exception as exc:
+            # 解密失败可能是非预期原因（非"不加密"），记录供诊断
+            logger.warning("PDF空密码解密失败: %s", exc)
 
     page_texts: list[str] = []
     page_sources: list[str] = []
@@ -833,7 +837,9 @@ def _enhance_difficult_page_text(
     for profile, variant in variants[:recovery_attempts]:
         try:
             enhanced = recognize_with_details(engine, variant)
-        except Exception:
+        except Exception as exc:
+            # 单个增强变体失败不影响其他变体，但记录原因供识别质量诊断
+            logger.warning("OCR增强变体[%s]识别失败: %s", profile, exc)
             continue
         enhanced_text = enhanced.text.strip()
         if not enhanced_text:

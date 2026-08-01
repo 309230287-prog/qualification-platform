@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 from app.core.local_settings import LocalSettingsStore
 from app.core.paths import ProjectPaths
@@ -112,8 +115,9 @@ def maintenance_loop(
                     max_events=20,
                 )
                 run_daily_maintenance(paths)
-        except Exception:
-            pass
+        except Exception as exc:
+            # 维护循环失败不能静默：记录异常，循环继续，避免运维无从得知
+            logger.error("监控维护循环异常: %s", exc, exc_info=True)
         event.wait(interval_seconds)
 
 

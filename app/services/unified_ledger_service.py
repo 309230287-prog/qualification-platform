@@ -30,6 +30,7 @@ _LEDGER_BUSY_TIMEOUT_MS = 5000
 _CORE_CERTIFICATE_SLOT_TYPES = (
     "business_license",
     "food_production_license",
+    "food_operation_license",
     "inspection_report",
     "other_materials",
 )
@@ -40,6 +41,7 @@ _REQUIRED_CERTIFICATE_SLOT_LABELS = {
 }
 _COMPANY_MATCH_SLOT_LABELS = {
     "food_production_license": "食品生产许可证公司名称",
+    "food_operation_license": "食品经营许可证公司名称",
     "inspection_report": "检测报告公司名称",
 }
 _REPORT_COMPANY_ROLE_PRIORITY = (
