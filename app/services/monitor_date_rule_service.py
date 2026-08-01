@@ -2791,7 +2791,7 @@ def _key_page_identity(text: str, certificate_type: str) -> str | None:
     elif certificate_type == "检测报告":
         matched = re.search(
             r"(?:报告编号|报告号|NO\.?|№)[：:]?"
-            r"(?:[\u4e00-\u9fff]{1,8})?([A-Z0-9][A-Z0-9\-/]{5,})",
+            r"(?:[\u4e00-\u9fff]{1,8})?([A-Z0-9][A-Z0-9\-/]{3,})",
             compact,
         )
         return matched.group(1) if matched else None
