@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>资质整理平台 - 有效期监控</title>
+  <style>
+    :root{color-scheme:light;--bg:#f3f5f1;--paper:#fff;--soft:#f7f9f6;--line:#d8ddd5;--ink:#1f2420;--muted:#6f776f;--nav:#222723;--red:#c83c34;--red-soft:#fff0ef;--yellow:#a96e0d;--yellow-soft:#fff8e8;--green:#237d59;--green-soft:#edf7f1;--gray:#68716a;--gray-soft:#eef1ee;--blue:#3473aa;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif}
+    *{box-sizing:border-box}html,body{margin:0;min-width:1360px;min-height:100%;background:var(--bg);color:var(--ink)}body{font-size:14px}button,input,select,textarea{font:inherit}button{cursor:pointer}
+    .app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}.side{position:sticky;top:0;height:100vh;padding:24px 18px;background:var(--nav);color:#d8ddd8}.brand{display:flex;align-items:center;gap:12px;padding:0 10px 24px;border-bottom:1px solid #3a403b}.logo{width:42px;height:42px;display:grid;place-items:center;border-radius:7px;background:var(--red);color:#fff;font-weight:900}.brand strong{display:block;color:#fff;font-size:16px}.brand small{display:block;margin-top:4px;color:#99a39b;font-size:10px}.nav-title{margin:26px 12px 8px;color:#77837a;font-size:10px}.nav-link{display:block;width:100%;height:47px;padding:0 14px;line-height:47px;border-radius:6px;color:#cad1cb;text-decoration:none;font-size:13px}.nav-link.active{background:#393e3a;color:#fff}.nav-link span{display:inline-block;width:28px}.side-foot{position:absolute;right:28px;bottom:20px;left:28px;padding-top:14px;border-top:1px solid #3a403b;color:#849087;font-size:9px;line-height:1.8}
+    .page{padding:24px 30px 36px}.wrap{width:min(1600px,100%);margin:0 auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:12px;padding:18px 22px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}.topbar h1{margin:0;font-size:24px}.topbar p{margin:6px 0 0;color:var(--muted);font-size:12px;line-height:1.6}.top-actions,.inline-actions,.monitor-quick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.monitor-quick{margin:0 0 16px;padding:12px 16px;border:1px solid var(--line);border-radius:7px;background:#fbfcfa}.btn{min-height:36px;padding:0 14px;border:1px solid #c8cec6;border-radius:5px;background:#fff;color:var(--ink);font-size:12px;font-weight:700}.btn:hover{border-color:#9ca69c;background:#fafcf9}.btn.primary{border-color:var(--red);background:var(--red);color:#fff}.btn.primary:hover{background:#b9332b}.btn.danger{border-color:#df9d98;background:#fff8f7;color:#a72f28}.btn.danger:hover{background:#fff0ef}.btn.small{min-height:30px;padding:0 10px;font-size:11px}.btn:disabled{cursor:not-allowed;opacity:.55}
+    .overview{display:grid;grid-template-columns:1.2fr repeat(5,minmax(124px,1fr));gap:12px;margin-bottom:18px}.overview-main,.metric{min-height:112px;padding:16px 18px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}.overview-main strong{display:block;font-size:14px}.overview-main p{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.7}.scan-state{margin-top:18px}.scan-state-head{display:flex;justify-content:space-between;margin-bottom:8px;color:var(--muted);font-size:10px}.bar{height:9px;background:#dfe5de;overflow:hidden}.bar>span{display:block;width:100%;height:100%;background:var(--green);transition:width .25s ease}.metric{text-align:left}.metric .label{color:var(--muted);font-size:10px}.metric strong{display:block;margin-top:10px;font-size:28px;line-height:1}.metric small{display:block;margin-top:8px;color:var(--muted);font-size:10px}.metric.expired{border-color:#efc5c1;background:var(--red-soft)}.metric.expired strong{color:var(--red)}.metric.warning{border-color:#ecd7a2;background:var(--yellow-soft)}.metric.warning strong{color:var(--yellow)}.metric.pending{border-color:#d6dcd6;background:var(--gray-soft)}.metric.pending strong{color:var(--gray)}.metric.normal{border-color:#cbe2d5;background:var(--green-soft)}.metric.normal strong{color:var(--green)}.metric.isolated{border-color:#e4c3c1;background:#fff6f5}.metric.isolated strong{color:var(--red)}
+    .monitor{border:1px solid var(--line);border-radius:7px;background:var(--paper);overflow:hidden}.monitor-head{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 18px;border-bottom:1px solid var(--line)}.monitor-head strong{display:block;font-size:14px}.monitor-head small{display:block;margin-top:4px;color:var(--muted);font-size:10px}.segments{display:flex;padding:3px;border:1px solid var(--line);border-radius:5px;background:var(--soft)}.segment{min-width:86px;height:30px;border:0;border-radius:3px;background:transparent;color:#687168;font-size:11px;font-weight:800}.segment.active{background:#fff;color:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.12)}.toolbar{display:grid;grid-template-columns:minmax(220px,1.2fr) repeat(4,minmax(130px,1fr)) minmax(180px,1fr) minmax(250px,1.2fr);gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);background:var(--soft)}.toolbar input,.toolbar select,.form-grid input,.form-grid textarea,.log-box{width:100%;border:1px solid #cbd1c9;border-radius:5px;background:#fff;color:var(--ink);font-size:11px;outline:none}.toolbar input,.toolbar select{height:36px;padding:0 10px}.toolbar input:focus,.toolbar select:focus,.form-grid input:focus,.form-grid textarea:focus{border-color:#98a599}.toolbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .content{display:grid;grid-template-columns:minmax(760px,1fr) 410px;min-height:650px}.list-pane{min-width:0;border-right:1px solid var(--line)}.list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line)}.list-head strong{display:block;font-size:12px}.list-head span{display:block;margin-top:4px;color:var(--muted);font-size:10px}.list-tools{display:flex;align-items:center;gap:10px}.pager{display:flex;align-items:center;gap:8px}.pager span{min-width:84px;color:var(--muted);font-size:10px;text-align:center}.select-all{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px}.table-wrap{height:560px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b9c1b8 #eef2eb}.table-wrap::-webkit-scrollbar{width:10px}.table-wrap::-webkit-scrollbar-track{background:#eef2eb}.table-wrap::-webkit-scrollbar-thumb{background:#b9c1b8}.table-head,.record{display:grid;grid-template-columns:32px minmax(150px,1.2fr) minmax(130px,1fr) 112px 105px 112px 88px 64px;gap:10px;align-items:center}.table-head{position:sticky;top:0;z-index:2;min-height:38px;padding:0 16px;background:#f7f9f6;color:var(--muted);font-size:10px;font-weight:700;border-bottom:1px solid #edf0ec}.record{min-height:70px;padding:10px 16px;border-bottom:1px solid #edf0ec;background:#fff}.record:hover,.record.active{background:#f7faf6}.record.active{box-shadow:inset 3px 0 0 var(--red)}.record.expired-row{background:#fffafa}.record input[type=checkbox]{width:14px;height:14px;margin:0}.cell-title{min-width:0}.cell-title strong,.cell-title span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cell-title strong{font-size:11px}.cell-title span{margin-top:4px;color:var(--muted);font-size:10px}.cell-muted{color:var(--muted);font-size:10px;line-height:1.5}.status{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:23px;padding:0 8px;border-radius:3px;font-size:10px;font-weight:800}.status.expired{background:var(--red-soft);color:var(--red)}.status.warning{background:var(--yellow-soft);color:var(--yellow)}.status.pending{background:var(--gray-soft);color:var(--gray)}.status.normal{background:var(--green-soft);color:var(--green)}.status.isolated{background:#fff0ef;color:var(--red)}.status.cleared{background:#edf3ff;color:var(--blue)}.days{font-size:12px;font-weight:800}.days.expired{color:var(--red)}.days.warning{color:var(--yellow)}.days.normal{color:var(--green)}.days.pending,.days.none{color:var(--gray)}.source{color:var(--blue);font-size:10px;font-weight:800}.empty{display:none;padding:120px 20px;color:var(--muted);text-align:center;font-size:12px}
+    .detail-pane{padding:16px;display:grid;gap:12px}.detail-card{padding:14px;border:1px solid var(--line);border-radius:7px;background:#fff}.detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}.detail-head strong{display:block;font-size:14px}.detail-head span{display:block;margin-top:4px;color:var(--muted);font-size:10px;line-height:1.5}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;font-size:11px}.detail-grid .full-width{grid-column:1/-1}.detail-grid .section-label{margin-top:4px;padding-top:8px;border-top:1px solid #edf0ec}.detail-grid .section-label strong{color:var(--ink);font-size:11px}.field{min-width:0}.field strong{display:block;color:var(--muted);font-size:10px;font-weight:700}.field span,.field code{display:block;margin-top:5px;word-break:break-all;line-height:1.5}.detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.form-grid .full{grid-column:1/-1}.form-grid input,.form-grid textarea{padding:9px 10px}.form-grid textarea{min-height:80px;resize:vertical}.note{margin-top:8px;color:var(--muted);font-size:10px;line-height:1.6}.event-list{max-height:230px;overflow:auto;display:grid;gap:8px}.event-item{padding:10px 11px;border:1px solid #edf0ec;border-radius:5px;background:#fafcf9;font-size:11px;line-height:1.6}.event-item strong{display:block;font-size:10px}.event-item small{display:block;margin-top:4px;color:var(--muted)}.log-box{min-height:210px;max-height:280px;margin:0;padding:10px;white-space:pre-wrap;line-height:1.55;overflow:auto;background:#fbfcfa}.empty-log{color:var(--muted)}.muted{color:var(--muted)}.legacy-hidden{display:none !important}.edit-panel{padding-top:10px}.edit-panel summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;font-size:14px;font-weight:700}.edit-panel summary::-webkit-details-marker{display:none}.edit-panel summary::after{content:'展开';color:var(--muted);font-size:10px}.edit-panel[open] summary::after{content:'收起'}.edit-panel .detail-body{padding-top:10px}
+    .certificate-list{display:grid;gap:9px;margin-top:10px}.certificate-item{padding:11px;border:1px solid #e1e5df;border-left:4px solid #9ca59d;border-radius:5px;background:#fafcf9}.certificate-item.expired{border-left-color:var(--red);background:var(--red-soft)}.certificate-item.warning{border-left-color:var(--yellow);background:var(--yellow-soft)}.certificate-item.normal{border-left-color:var(--green);background:var(--green-soft)}.certificate-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.certificate-item-head strong{font-size:12px}.certificate-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:9px;color:var(--muted);font-size:10px;line-height:1.5}.certificate-evidence{grid-column:1/-1;color:var(--ink);word-break:break-all}
+    .bag-slots{display:grid;gap:9px;margin-top:10px}.bag-slot{padding:11px;border:1px solid #dfe4dd;border-radius:5px;background:#fafcf9}.bag-slot-head,.bag-slot-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}.bag-slot-actions{justify-content:flex-end}.bag-slot-head strong{font-size:12px}.bag-slot-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;margin-top:8px;color:var(--muted);font-size:10px;line-height:1.55}.bag-slot-meta .wide{grid-column:1/-1}.bag-version{margin-top:8px;padding-top:8px;border-top:1px dashed #d8ddd5;color:var(--muted);font-size:10px;line-height:1.6}.bag-history{display:grid;gap:6px;margin-top:6px}.bag-history-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 7px;border:1px solid #e5e9e3;border-radius:4px;background:#fff}.bag-history-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bag-candidate{margin-top:7px;padding:7px 8px;border-left:3px solid #b9c1b8;background:#fff;font-size:10px;line-height:1.55}.bag-candidate.locked{border-left-color:var(--green);background:var(--green-soft)}.bag-pending{padding:11px;border-top:2px solid var(--yellow);background:#fffdf4}.bag-pending-list{display:grid;gap:7px;margin-top:8px}.bag-pending-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px) auto;align-items:center;gap:8px;padding-top:7px;border-top:1px solid #ebe4c9}.bag-pending-row:first-child{padding-top:0;border-top:0}.bag-pending-text{min-width:0;font-size:10px;line-height:1.5;overflow-wrap:anywhere}.bag-pending-row select{width:100%;min-width:0}@media(max-width:760px){.bag-pending-row{grid-template-columns:1fr}.bag-pending-row .btn{width:100%}}
+    .bag-assigned{padding:11px;border-top:2px solid var(--green);background:#f6fbf6}.bag-assigned .bag-pending-row{grid-template-columns:minmax(0,1fr) auto}@media(max-width:760px){.bag-assigned .bag-pending-row{grid-template-columns:1fr}}.content{height:clamp(620px,calc(100vh - 310px),820px);min-height:620px}.list-pane{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}.table-wrap{height:auto;min-height:0}.detail-pane{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b9c1b8 #eef2eb}
+  </style>
+<link rel="stylesheet" href="/phase4-production.css">
+<script defer src="/phase4-production.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><div class="logo">资</div><div><strong>资质整理平台</strong><small>Windows 电脑端工作台</small></div></div>
+      <div class="nav-title">工作台</div>
+      <a class="nav-link" href="/"><span>⌂</span>处理工作台</a>
+      <a class="nav-link" href="/phase2"><span>⌕</span>资质搜索</a>
+      <a class="nav-link active" href="/phase3"><span>◷</span>有效期监控</a>
+      <div class="nav-title">管理</div>
+      <a class="nav-link" href="/?panel=stamp-manage"><span>▧</span>印章管理</a>
+      <a class="nav-link" href="/?panel=archive-manage"><span>▤</span>归档文件</a>
+      <div class="nav-title">系统</div>
+      <a class="nav-link" href="/?panel=init"><span>⚙</span>初始化设置</a>
+      <div class="side-foot">只显示当前工作区内已归档资质的监控结果。<br>已过期记录会自动进入隔离状态。</div>
+    </aside>
+    <main class="page"><div class="wrap">
+      <header class="topbar"><div><h1>有效期监控</h1><p>从已归档的“合并完成”文件建立监控台账，记录证件日期、隔离状态和返工日志。</p></div><div class="top-actions"><button class="btn primary" id="refreshButton" type="button">刷新监控结果</button><button class="btn" id="scanProductBags" type="button">更新产品档案袋</button><button class="btn" id="exportLedgerButton" type="button">导出资料台账</button><button class="btn" id="exportOperationLog" type="button">导出操作日志</button></div></header>
+      <div class="monitor-quick"><button class="btn" id="rescanAllPending" type="button">重新扫描全部待确认</button><button class="btn" id="syncExpiredIsolation" type="button">执行过期隔离</button><button class="btn danger" id="stopScan" type="button" disabled>停止扫描</button></div>
+      <section class="overview">
+        <div class="overview-main"><strong>归档有效期总览</strong><p>默认按检测日期推算 1 年有效期；过期前 15 天标黄，过期当天转红并进入隔离状态。</p><div class="scan-state"><div class="scan-state-head"><span id="scanLabel">等待刷新监控结果</span><strong id="scanPercent">0%</strong></div><div class="bar"><span id="scanBar" style="width:0%"></span></div></div></div>
+        <button class="metric normal" data-status="normal" type="button"><span class="label">正常</span><strong id="normalMetric">0</strong><small>可直接使用</small></button>
+        <button class="metric warning" data-status="warning" type="button"><span class="label">15 天内临期</span><strong id="warningMetric">0</strong><small>需要尽快补充</small></button>
+        <button class="metric expired" data-status="expired" type="button"><span class="label">过期隔离</span><strong id="expiredMetric">0</strong><small>可检索，不可选取</small></button>
+        <button class="metric pending" data-status="pending" type="button"><span class="label">待确认</span><strong id="pendingMetric">0</strong><small>人工确认有效期</small></button>
+        <button class="metric isolated" data-status="isolated" type="button"><span class="label">隔离中</span><strong id="isolatedMetric">0</strong><small>30 天后自动清除</small></button>
+      </section>
+      <section class="monitor">
+        <div class="monitor-head"><div><strong>监控台账</strong><small id="scanStateText">等待刷新监控结果</small></div><div class="segments" id="statusTabs"><button class="segment active" type="button" data-status="all">全部</button><button class="segment" type="button" data-status="warning">临期</button><button class="segment" type="button" data-status="expired">过期</button><button class="segment" type="button" data-status="pending">待确认</button><button class="segment" type="button" data-status="normal">正常</button><button class="segment" type="button" data-status="isolated">隔离</button></div></div>
+        <div class="toolbar"><input id="keyword" type="text" placeholder="输入产品、编号、证件或规则关键词"><select id="statusSelect"><option value="all">全部状态</option><option value="normal">正常</option><option value="warning">临期</option><option value="expired">过期</option><option value="pending">待确认</option><option value="isolated">隔离</option></select><select id="reviewStatusSelect"><option value="all">全部确认状态</option><option value="confirmed">已确认</option><option value="needs_review">待人工确认</option><option value="partially_confirmed">部分确认</option><option value="invalidated_by_new_pdf">新PDF失效</option><option value="not_required">无需确认</option></select><select id="certificateTypeSelect"><option value="all">全部证件类型</option><option value="business_license">营业执照</option><option value="food_production_license">食品生产许可证</option><option value="food_business_license">食品经营许可证</option><option value="small_workshop_registration">小作坊登记证</option><option value="inspection_report">检测报告</option></select><input id="pendingReason" type="text" placeholder="输入待确认原因关键词"><select id="sortSelect"><option value="earliest_expiry_date:asc">最早到期日 ↑</option><option value="earliest_expiry_date:desc">最早到期日 ↓</option><option value="product_name:asc">产品名称 A-Z</option><option value="product_name:desc">产品名称 Z-A</option><option value="updated_at:desc">最近更新时间</option><option value="review_status:asc">确认状态</option></select><div class="toolbar-actions"><button class="btn" id="clearFilter" type="button">清空筛选</button><button class="btn" id="rescanSelectedPending" type="button">按最新规则重新扫描选中项</button><button class="btn danger" id="retrySelected" type="button">重试选中失败文件</button></div></div>
+        <div class="content"><div class="list-pane"><div class="list-head"><div><strong id="recordCount">0 条记录</strong><span id="filterHint">当前列表来自已归档的合并完成文件。</span></div><div class="list-tools"><div class="pager"><button class="btn small" id="prevPageButton" type="button">上一页</button><span id="pageIndicator">1 / 1 页</span><button class="btn small" id="nextPageButton" type="button">下一页</button></div><label class="select-all"><input id="selectAll" type="checkbox">全选当前列表</label></div></div><div class="table-wrap"><div class="table-head"><div></div><div>产品 / 文件</div><div>营业执照公司</div><div>食品证到期日</div><div>生产类别</div><div>检测报告日期</div><div>总体状态</div><div>详情</div></div><div id="recordsBody"></div><div id="emptyState" class="empty">没有符合条件的记录</div></div></div>
+          <aside class="detail-pane">
+            <section class="detail-card">
+              <div class="detail-head"><div><strong id="detailTitle">请选择左侧记录</strong><span id="detailSub">点击某一行后查看详情。</span></div><span id="detailStatus" class="status pending">待确认</span></div>
+              <div class="detail-grid">
+                <div class="field"><strong>文件路径</strong><span id="detailPath">-</span></div>
+                <div class="field"><strong>批次名称</strong><span id="detailBatch">-</span></div>
+                <div class="field"><strong>规则代码</strong><span id="detailRule">-</span></div>
+                <div class="field"><strong>识别来源</strong><span id="detailSource">-</span></div>
+                <div class="field"><strong>营业执照公司</strong><span id="detailBusinessCompany">-</span></div>
+                <div class="field"><strong>营业执照状态</strong><span id="detailBusinessStatus">-</span></div>
+                <div class="field"><strong>食品证到期日</strong><span id="detailFoodExpiry">-</span></div>
+                <div class="field"><strong>食品证状态</strong><span id="detailFoodStatus">-</span></div>
+                <div class="field"><strong>生产类别</strong><span id="detailProductionCategory">-</span></div>
+                <div class="field"><strong>许可范围</strong><span id="detailLicensedScope">-</span></div>
+                <div class="field"><strong>检测单位</strong><span id="detailReportCompany">-</span></div>
+                <div class="field"><strong>报告日期</strong><span id="detailReportDate">-</span></div>
+                <div class="field"><strong>报告状态</strong><span id="detailReportStatus">-</span></div>
+                <div class="field"><strong>公司名称匹配</strong><span id="detailCompanyMatch">-</span></div>
+                <div class="field full-width"><strong>公司名称匹配说明</strong><span id="detailCompanyMatchDetail">-</span></div>
+                <div class="field full-width"><strong>缺失 / 待确认原因</strong><span id="detailMissingReasons">-</span></div>
+                <div class="field"><strong>隔离状态</strong><span id="detailIsolation">-</span></div>
+                <div class="field"><strong>证据页面</strong><span id="detailPage">-</span></div>
+                <div class="field"><strong>印章名称</strong><span id="detailStamp">-</span></div>
+                <div class="field"><strong>印章归档</strong><span id="detailStampPath">-</span></div>
+                <div class="field full-width"><strong>证据文本</strong><span id="detailEvidence">-</span></div>
+                <div hidden><span id="detailCertificate">-</span><span id="detailKeyDate">-</span><span id="detailExpiry">-</span><span id="detailReportParties">-</span></div>
+              </div>
+              <div class="detail-actions">
+                <button class="btn" id="mergedLink" type="button">打开合并完成</button>
+                <button class="btn" id="stampedLink" type="button">打开已盖章文件</button>
+                <button class="btn" id="sourceLink" type="button" disabled>打开源文件</button>
+              </div>
+              <div class="note" id="detailNote">这里显示当前记录的关键监控信息。</div>
+            </section>
+
+            <section class="detail-card" id="productBagPanel">
+              <strong>产品档案袋</strong>
+              <div class="note" id="productBagSummary">选择已建立档案袋的记录后，显示三证和其他资料。</div>
+              <div id="productBagSlots" class="bag-slots"><div class="event-item">暂无档案袋数据。</div></div>
+            </section>
+
+            <details class="detail-card edit-panel">
+              <summary>修改窗口</summary>
+              <div class="detail-body">
+                <div class="form-grid">
+                  <input id="confirmCertificate" type="text" placeholder="证件类型">
+                  <input id="confirmKeyDate" type="text" placeholder="检测日期，例如 2026-07-18">
+                  <input id="confirmExpiryDate" type="text" placeholder="到期日期，例如 2027-07-18">
+                  <input id="confirmBusinessCompany" type="text" placeholder="营业执照公司名称">
+                  <textarea id="confirmReportParties" class="full" placeholder="检测报告单位，多个名称可用分号或换行分隔"></textarea>
+                  <textarea id="confirmNote" class="full" placeholder="备注"></textarea>
+                </div>
+                <div class="detail-actions"><button class="btn primary" id="confirmDate" type="button">保存确认结果</button></div>
+                <div class="form-grid" style="margin-top:10px"><textarea id="clearNote" class="full" placeholder="清除隔离备注"></textarea></div>
+                <div class="detail-actions"><button class="btn" id="clearIsolated" type="button">移入回收站</button><button class="btn danger" id="retryFailedStamp" type="button">重试失败文件</button></div>
+                <section class="detail-card legacy-hidden"><strong>具体证件</strong><div id="certificateList" class="certificate-list"><div class="event-item">请选择左侧记录。</div></div></section>
+                <section class="detail-card legacy-hidden"><strong>事件记录</strong><div id="eventList" class="event-list"></div></section>
+                <div class="note">隔离文件可以检索，但不能直接被选取使用；清除后会恢复为可用状态。</div>
+              </div>
+            </details>
+
+          </aside>
+        </div>
+      </section>
+    </div></main>
+  </div>
+
+  <script>
+    const LABELS = { all:'全部', normal:'正常', warning:'临期', expired:'过期', pending:'待确认', isolated:'隔离', cleared:'已清除' };
+    const SOURCE_LABELS = {
+      text:'文本',
+      embedded_text:'文本',
+      ocr:'OCR',
+      rapidocr:'RapidOCR',
+      mixed:'文本+OCR',
+      layout_analysis:'版面分析',
+      manual:'人工',
+      unknown:'未知'
+    };
+    const MONITOR_STATE_MESSAGES = {
+      not_initialized:'尚未建立监控台账，请点击“刷新监控结果”开始扫描。',
+      scanning:'正在扫描归档并更新监控台账。',
+      empty:'扫描成功，当前没有可监控的合并归档。',
+      ready:'监控台账已就绪。',
+      failed:'监控扫描失败，请查看错误信息和操作日志。',
+    };
+    const state = { summary:null, records:[], detail:null, productBag:null, querySnapshotId:'', selectedId:'', selectedIds:new Set(), keyword:'', status:'all', reviewStatus:'all', certificateType:'all', pendingReason:'', sortField:'earliest_expiry_date', sortDirection:'asc', page:1, pageSize:50, totalPages:1, totalProducts:0, totalCertificates:0, statusAsOfDate:'', taskId:'' };
+
+    const ui = {
+      refreshButton: document.getElementById('refreshButton'), scanProductBags: document.getElementById('scanProductBags'), stopScan: document.getElementById('stopScan'), rescanAllPending: document.getElementById('rescanAllPending'), syncExpiredIsolation: document.getElementById('syncExpiredIsolation'), exportOperationLog: document.getElementById('exportOperationLog'), exportLedgerButton: document.getElementById('exportLedgerButton'), scanLabel: document.getElementById('scanLabel'), scanPercent: document.getElementById('scanPercent'), scanBar: document.getElementById('scanBar'), scanStateText: document.getElementById('scanStateText'),
+      normalMetric: document.getElementById('normalMetric'), warningMetric: document.getElementById('warningMetric'), expiredMetric: document.getElementById('expiredMetric'), pendingMetric: document.getElementById('pendingMetric'), isolatedMetric: document.getElementById('isolatedMetric'),
+      keyword: document.getElementById('keyword'), statusSelect: document.getElementById('statusSelect'), reviewStatusSelect: document.getElementById('reviewStatusSelect'), certificateTypeSelect: document.getElementById('certificateTypeSelect'), pendingReason: document.getElementById('pendingReason'), sortSelect: document.getElementById('sortSelect'), clearFilter: document.getElementById('clearFilter'), rescanSelectedPending: document.getElementById('rescanSelectedPending'), retrySelected: document.getElementById('retrySelected'), recordCount: document.getElementById('recordCount'), filterHint: document.getElementById('filterHint'), selectAll: document.getElementById('selectAll'), prevPageButton: document.getElementById('prevPageButton'), nextPageButton: document.getElementById('nextPageButton'), pageIndicator: document.getElementById('pageIndicator'), recordsBody: document.getElementById('recordsBody'), emptyState: document.getElementById('emptyState'),
+      detailTitle: document.getElementById('detailTitle'), detailSub: document.getElementById('detailSub'), detailStatus: document.getElementById('detailStatus'), detailPath: document.getElementById('detailPath'), detailBatch: document.getElementById('detailBatch'), detailCertificate: document.getElementById('detailCertificate'), detailRule: document.getElementById('detailRule'), detailKeyDate: document.getElementById('detailKeyDate'), detailExpiry: document.getElementById('detailExpiry'), detailSource: document.getElementById('detailSource'), detailIsolation: document.getElementById('detailIsolation'), detailPage: document.getElementById('detailPage'), detailEvidence: document.getElementById('detailEvidence'), detailBusinessCompany: document.getElementById('detailBusinessCompany'), detailReportParties: document.getElementById('detailReportParties'), detailCompanyMatch: document.getElementById('detailCompanyMatch'), detailCompanyMatchDetail: document.getElementById('detailCompanyMatchDetail'), detailStamp: document.getElementById('detailStamp'), detailStampPath: document.getElementById('detailStampPath'), detailBusinessStatus: document.getElementById('detailBusinessStatus'), detailFoodExpiry: document.getElementById('detailFoodExpiry'), detailFoodStatus: document.getElementById('detailFoodStatus'), detailProductionCategory: document.getElementById('detailProductionCategory'), detailLicensedScope: document.getElementById('detailLicensedScope'), detailReportCompany: document.getElementById('detailReportCompany'), detailReportDate: document.getElementById('detailReportDate'), detailReportStatus: document.getElementById('detailReportStatus'), detailMissingReasons: document.getElementById('detailMissingReasons'), detailNote: document.getElementById('detailNote'),
+      certificateList: document.getElementById('certificateList'), confirmCertificate: document.getElementById('confirmCertificate'), confirmKeyDate: document.getElementById('confirmKeyDate'), confirmExpiryDate: document.getElementById('confirmExpiryDate'), confirmBusinessCompany: document.getElementById('confirmBusinessCompany'), confirmReportParties: document.getElementById('confirmReportParties'), confirmNote: document.getElementById('confirmNote'), clearNote: document.getElementById('clearNote'), eventList: document.getElementById('eventList'),
+      productBagPanel: document.getElementById('productBagPanel'), productBagSummary: document.getElementById('productBagSummary'), productBagSlots: document.getElementById('productBagSlots'),
+      confirmDate: document.getElementById('confirmDate'), clearIsolated: document.getElementById('clearIsolated'), retryFailedStamp: document.getElementById('retryFailedStamp'), mergedLink: document.getElementById('mergedLink'), stampedLink: document.getElementById('stampedLink'), sourceLink: document.getElementById('sourceLink'),
+    };
+
+    function escapeHtml(value){ return String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+    function normalizeText(value){ return String(value ?? '').trim().toLowerCase(); }
+    function formatDays(days, status){ if (days === null || days === undefined) return '<span class="days none">-</span>'; const cls = status === 'expired' ? 'expired' : status === 'warning' ? 'warning' : status === 'normal' ? 'normal' : 'pending'; return `<span class="days ${cls}">${escapeHtml(days)}</span>`; }
+    function statusText(record){ if (record.isolation_state === 'isolated') return '隔离'; if (record.status === 'expired') return '过期'; if (record.status === 'warning') return '临期'; if (record.status === 'normal') return '正常'; if (record.isolation_state === 'cleared') return '已清除'; return '待确认'; }
+    function statusClass(record){ if (record.isolation_state === 'isolated') return 'isolated'; if (record.status === 'expired') return 'expired'; if (record.status === 'warning') return 'warning'; if (record.status === 'normal') return 'normal'; if (record.isolation_state === 'cleared') return 'cleared'; return 'pending'; }
+    function summaryStatusText(value){ return ({normal:'正常', warning:'临期', expired:'过期', pending:'待确认', missing:'缺失'})[value] || value || '待确认'; }
+    function sourceLabel(value){ return SOURCE_LABELS[(value || '').toLowerCase()] || '未知'; }
+    function toViewRecord(item){ return { ...item, id: String(item.record_id), detailKey: String(item.product_id || item.record_id), searchText: normalizeText([item.batch_name, item.display_name, item.file_name, item.certificate_type, item.rule_code, item.evidence_text, item.business_company_name, item.food_license_expiry_date, item.production_category, item.licensed_scope, item.report_company_name, item.report_date, ...(item.report_party_names || [])].join(' ')) }; }
+    function selectedRecord(){ return state.records.find((item) => item.detailKey === state.selectedId) || null; }
+    async function fetchJson(url, options = {}){ const response = await fetch(url, { headers:{'Content-Type':'application/json'}, ...options }); const text = await response.text(); let payload = null; try { payload = text ? JSON.parse(text) : null; } catch { payload = null; } if (!response.ok) throw new Error(payload?.error?.message || payload?.message || text || response.statusText || '请求失败'); return payload; }
+    function updateSummary(summary){
+      const monitorState = summary?.state || 'not_initialized';
+      const hasResult = monitorState === 'ready' || monitorState === 'empty' || (monitorState === 'scanning' && summary?.available);
+      ui.normalMetric.textContent = hasResult ? String(summary?.normal_count ?? 0) : '-';
+      ui.warningMetric.textContent = hasResult ? String(summary?.warning_count ?? 0) : '-';
+      ui.expiredMetric.textContent = hasResult ? String(summary?.expired_count ?? 0) : '-';
+      ui.pendingMetric.textContent = hasResult ? String(summary?.pending_count ?? 0) : '-';
+      ui.isolatedMetric.textContent = hasResult ? String(state.records.filter((item) => item.isolation_state === 'isolated').length) : '-';
+      ui.filterHint.textContent = monitorState === 'ready'
+        ? `快照 ${state.querySnapshotId || '未创建'} · 第 ${state.page} / ${state.totalPages} 页 · 状态日期 ${state.statusAsOfDate || '未返回'}`
+        : (MONITOR_STATE_MESSAGES[monitorState] || '监控台账状态未知。');
+      ui.emptyState.textContent = monitorState === 'not_initialized'
+        ? MONITOR_STATE_MESSAGES.not_initialized
+        : monitorState === 'scanning'
+          ? MONITOR_STATE_MESSAGES.scanning
+          : monitorState === 'failed'
+            ? `监控扫描失败：${summary?.task?.message || '请查看操作日志。'}`
+            : monitorState === 'empty'
+              ? MONITOR_STATE_MESSAGES.empty
+              : '没有符合条件的记录';
+    }
+
+    function recordNeedsRescan(record){ return !record?.confirmed_at && (record?.status === 'pending' || record?.company_match_status === 'pending'); }
+    function selectedRecordIds(){ return Array.from(state.selectedIds).map((id) => Number(id)).filter(Number.isFinite); }
+    function pendingSelectedIds(){ return selectedRecordIds().filter((id) => { const record = state.records.find((item) => Number(item.id) === id); return recordNeedsRescan(record); }); }
+    function updateRescanButtons(running = false){ const pendingCount = state.records.filter(recordNeedsRescan).length; ui.rescanAllPending.disabled = running || pendingCount === 0; ui.rescanSelectedPending.disabled = running || selectedRecordIds().length === 0; }
+
+    function updateScan(task){
+      if (!task){ const monitorState = state.summary?.state || 'not_initialized'; const finished = monitorState === 'ready' || monitorState === 'empty'; ui.scanLabel.textContent = MONITOR_STATE_MESSAGES[monitorState] || '等待刷新监控结果'; ui.scanPercent.textContent = finished ? '100%' : '0%'; ui.scanBar.style.width = finished ? '100%' : '0%'; ui.scanStateText.textContent = MONITOR_STATE_MESSAGES[monitorState] || '等待刷新监控结果'; ui.refreshButton.disabled = false; ui.stopScan.disabled = true; updateRescanButtons(false); return; }
+      ui.scanLabel.textContent = task.message || '正在更新监控台账';
+      ui.scanPercent.textContent = `${task.percent}%`;
+      ui.scanBar.style.width = `${task.percent}%`;
+      ui.refreshButton.disabled = task.running;
+      ui.stopScan.disabled = !(task.running && task.cancellable);
+      updateRescanButtons(task.running);
+      const progress = task.total ? `已完成 ${task.completed} / ${task.total}，剩余 ${Math.max(task.total - task.completed, 0)}` : '';
+      ui.scanStateText.textContent = task.running ? `${task.stage} · ${progress} · ${task.message}` : task.message;
+    }
+
+    function applySortValue(value){
+      const [field, direction] = String(value || 'earliest_expiry_date:asc').split(':');
+      state.sortField = field || 'earliest_expiry_date';
+      state.sortDirection = direction || 'asc';
+    }
+
+    function syncQueryStateFromInputs(){
+      state.keyword = ui.keyword.value.trim();
+      state.status = ui.statusSelect.value || 'all';
+      state.reviewStatus = ui.reviewStatusSelect.value || 'all';
+      state.certificateType = ui.certificateTypeSelect.value || 'all';
+      state.pendingReason = ui.pendingReason.value.trim();
+      applySortValue(ui.sortSelect.value);
+    }
+
+    function selectedStatusValues(){
+      if (state.status === 'all') return [];
+      if (state.status === 'isolated') return ['expired'];
+      return [state.status];
+    }
+
+    function filteredRecords(){
+      return state.records.filter((record) => {
+        if (state.status === 'isolated' && record.isolation_state !== 'isolated') return false;
+        return true;
+      });
+    }
+
+    function buildRecordsParams(includeSnapshot = true){
+      const params = new URLSearchParams();
+      if (includeSnapshot && state.querySnapshotId) params.set('query_snapshot_id', state.querySnapshotId);
+      if (state.keyword) params.set('keyword', state.keyword);
+      selectedStatusValues().forEach((value) => params.append('status', value));
+      if (state.reviewStatus !== 'all') params.append('review_status', state.reviewStatus);
+      if (state.pendingReason) params.set('pending_reason', state.pendingReason);
+      if (state.certificateType !== 'all') params.append('certificate_types', state.certificateType);
+      if (state.statusAsOfDate) params.set('status_as_of_date', state.statusAsOfDate);
+      params.set('sort_field', state.sortField);
+      params.set('sort_direction', state.sortDirection);
+      params.set('page', String(state.page));
+      params.set('page_size', String(state.pageSize));
+      return params;
+    }
+
+    function updatePager(){
+      ui.pageIndicator.textContent = `${state.page} / ${state.totalPages} 页`;
+      ui.prevPageButton.disabled = state.page <= 1;
+      ui.nextPageButton.disabled = state.page >= state.totalPages;
+    }
+
+    function updateStatusTabs(){
+      document.querySelectorAll('[data-status]').forEach((button) => {
+        button.classList.toggle('active', (button.dataset.status || 'all') === (state.status || 'all'));
+      });
+    }
+
+    function renderEvents(detail){
+      const events = detail?.events || [];
+      if (!events.length){ ui.eventList.innerHTML = '<div class="event-item">暂无事件记录。</div>'; return; }
+      ui.eventList.innerHTML = events.map((event) => `<div class="event-item"><strong>${escapeHtml(event.action)} · ${escapeHtml(event.outcome)}</strong><div>${escapeHtml(event.detail || '无详情')}</div><small>${escapeHtml(event.created_at)}</small></div>`).join('');
+    }
+
+    function renderCertificates(detail){
+      const certificates = detail?.certificates || [];
+      if (!certificates.length){ ui.certificateList.innerHTML = '<div class="event-item">暂无证件明细。</div>'; return; }
+      ui.certificateList.innerHTML = certificates.map((item) => {
+        const pageText = item.evidence_page ? `第 ${item.evidence_page} 页` : '未定位页面';
+        return `<div class="certificate-item ${statusClass(item)}"><div class="certificate-item-head"><strong>${escapeHtml(item.certificate_type || '待确认')}</strong><span class="status ${statusClass(item)}">${escapeHtml(statusText(item))}</span></div><div class="certificate-meta"><span>基准日期：${escapeHtml(item.key_date || '-')}</span><span>到期日期：${escapeHtml(item.expiry_date || '-')}</span><span>证据位置：${escapeHtml(pageText)}</span><span>识别来源：${escapeHtml(sourceLabel(item.evidence_source))}</span><span>规则：${escapeHtml(item.rule_code || '-')}</span><span>距离到期：${item.days_until_expiry === null || item.days_until_expiry === undefined ? '-' : `${escapeHtml(item.days_until_expiry)} 天`}</span><span class="certificate-evidence">证据：${escapeHtml(item.evidence_text || '未识别到明确日期')}</span></div></div>`;
+      }).join('');
+    }
+
+    const SLOT_LABELS = { business_license:'营业执照', food_production_license:'食品生产许可证', inspection_report:'检测报告', other_materials:'其他资料' };
+    const FIELD_LABELS = { company_name:'公司名称', key_date:'关键日期', expiry_date:'到期日', license_number:'许可证编号', food_category:'食品类别', production_category:'生产类别', licensed_scope:'许可范围', report_number:'报告编号', product_name:'产品/样品名称' };
+    const SLOT_FIELDS = { business_license:['company_name','key_date','expiry_date'], food_production_license:['company_name','license_number','key_date','expiry_date','food_category','production_category','licensed_scope'], inspection_report:['company_name','report_number','product_name','key_date','expiry_date'], other_materials:['company_name','key_date','expiry_date'] };
+    function renderProductBag(){
+      const bag = state.productBag;
+      if (!bag){ ui.productBagSummary.textContent = '当前记录尚未建立新版产品档案袋。'; ui.productBagSlots.innerHTML = '<div class="event-item">暂无档案袋数据。</div>'; return; }
+      ui.productBagSummary.textContent = `${bag.product_name} · ${bag.open_issues?.length || 0} 个待处理问题 · 文件版本 ${bag.document_version_id}`;
+      const slotHtml = (bag.slots || []).map((slot) => {
+        const fields = [
+          ['公司名称', slot.company_name], ['关键日期', slot.key_date], ['到期日', slot.expiry_date],
+          ['许可证编号', slot.license_number], ['食品类别', slot.food_category], ['生产类别', slot.production_category], ['许可范围', slot.licensed_scope],
+          ['报告编号', slot.report_number], ['产品/样品名称', slot.product_name],
+        ].filter((item) => item[1]);
+        const current = slot.current_version;
+        const history = slot.historical_versions || [];
+        const candidates = (slot.field_candidates || []).filter((item) => item.decision_status === 'selected' || item.decision_status === 'pending' || item.manual_locked);
+        const currentText = current ? `${current.certificate_type} · ${current.review_status} · ${current.validity_status}` : '无';
+        const historyHtml = history.length ? `<div class="bag-history">${history.map((item) => `<div class="bag-history-row"><span title="${escapeHtml(item.certificate_id)}">${escapeHtml(item.certificate_type)} · ${escapeHtml(item.validity_status)} · ${escapeHtml(item.certificate_id)}</span><button class="btn small" type="button" data-current-slot="${escapeHtml(slot.slot_type)}" data-current-certificate="${escapeHtml(item.certificate_id)}">设为当前版本</button></div>`).join('')}</div>` : '无';
+        const candidateHtml = candidates.map((candidate) => {
+          const confirmButton = current ? `<button class="btn small" type="button" data-confirm-field="${escapeHtml(candidate.field_type)}" data-confirm-candidate="${escapeHtml(candidate.candidate_id)}" data-confirm-certificate="${escapeHtml(current.certificate_id)}" data-confirm-document="${escapeHtml(current.document_version_id)}" data-confirm-value="${escapeHtml(candidate.normalized_value || candidate.raw_value || '')}">${candidate.manual_locked ? '修改人工确认' : '人工确认字段'}</button>` : '';
+          const revokeButton = current && candidate.manual_locked ? `<button class="btn small danger" type="button" data-revoke-field="${escapeHtml(candidate.field_type)}" data-revoke-certificate="${escapeHtml(current.certificate_id)}" data-revoke-document="${escapeHtml(current.document_version_id)}">撤销人工确认</button>` : '';
+          return `<div class="bag-candidate ${candidate.manual_locked ? 'locked' : ''}"><strong>${escapeHtml(FIELD_LABELS[candidate.field_type] || candidate.field_type)}：${escapeHtml(candidate.normalized_value || candidate.raw_value || '-')}</strong><br>${candidate.manual_locked ? '人工锁定 · ' : ''}${escapeHtml(candidate.decision_status)}${candidate.rejection_reason ? ` · ${escapeHtml(candidate.rejection_reason)}` : ''}<br>证据：${(candidate.evidences || []).map((evidence) => `第${escapeHtml(evidence.page_number)}页 ${escapeHtml(sourceLabel(evidence.source_type))} ${escapeHtml(evidence.evidence_text)}`).join('；') || '无页面证据'}${current ? `<div class="detail-actions">${confirmButton}${revokeButton}</div>` : ''}</div>`;
+        }).join('');
+        const addFieldButton = current ? `<button class="btn small" type="button" data-add-field="${escapeHtml(slot.slot_type)}" data-add-certificate="${escapeHtml(current.certificate_id)}" data-add-document="${escapeHtml(current.document_version_id)}">补录字段</button>` : '';
+        const revokeCurrentButton = current?.selection_status === 'manual_selected' ? `<button class="btn small danger" type="button" data-revoke-current-slot="${escapeHtml(slot.slot_type)}">撤销当前版本选择</button>` : '';
+        return `<div class="bag-slot"><div class="bag-slot-head"><strong>${escapeHtml(SLOT_LABELS[slot.slot_type] || slot.slot_type)}</strong><div class="bag-slot-actions"><span class="status ${slot.slot_status === 'present' ? 'normal' : 'pending'}">${slot.slot_status === 'present' ? '已识别' : '待确认'}</span>${addFieldButton}</div></div><div class="bag-slot-meta">${fields.length ? fields.map((item) => `<span class="${item[0] === '许可范围' ? 'wide' : ''}">${escapeHtml(item[0])}：${escapeHtml(item[1])}</span>`).join('') : '<span class="wide">暂无已采用字段</span>'}</div><div class="bag-version">当前版本：${escapeHtml(currentText)}${revokeCurrentButton ? `<div class="detail-actions">${revokeCurrentButton}</div>` : ''}<br>历史版本：${historyHtml}</div>${candidateHtml}</div>`;
+      }).join('');
+      const certificateOptions = (bag.slots || []).filter((slot) => slot.current_version?.document_version_id === bag.document_version_id).map((slot) => ({
+        certificate_id:slot.current_version.certificate_id,
+        label:`${SLOT_LABELS[slot.slot_type] || slot.slot_type} · ${slot.current_version.certificate_type}`,
+      }));
+      const pendingPages = bag.pending_pages || [];
+      const pendingHtml = pendingPages.length ? `<div class="bag-pending"><div class="bag-slot-head"><strong>待归类页面</strong><span class="status pending">${pendingPages.length} 项待确认</span></div><div class="bag-pending-list">${pendingPages.map((page, index) => {
+        const options = certificateOptions.length ? certificateOptions.map((item) => `<option value="${escapeHtml(item.certificate_id)}">${escapeHtml(item.label)}</option>`).join('') : '<option value="">暂无可归属证件</option>';
+        return `<div class="bag-pending-row"><div class="bag-pending-text"><strong>第 ${escapeHtml(page.page_number)} 页${page.page_region_id ? '局部区域' : '整页'}</strong><br>${escapeHtml(page.pending_reason || '分类规则无法确定归属')} · ${page.bounding_box_json ? '有区域坐标' : '无区域坐标'}</div><select data-pending-target="${index}" aria-label="第 ${escapeHtml(page.page_number)} 页目标证件" ${certificateOptions.length ? '' : 'disabled'}>${options}</select><button class="btn small" type="button" data-assign-pending="${index}" ${certificateOptions.length ? '' : 'disabled'}>确认页面归属</button></div>`;
+      }).join('')}</div></div>` : '';
+      const assignedPages = bag.assigned_pages || [];
+      const assignedHtml = assignedPages.length ? `<div class="bag-assigned"><div class="bag-slot-head"><strong>已人工归属页面</strong><span class="status normal">${assignedPages.length} 项</span></div><div class="bag-pending-list">${assignedPages.map((page, index) => `<div class="bag-pending-row"><div class="bag-pending-text"><strong>第 ${escapeHtml(page.page_number)} 页${page.page_region_id ? '局部区域' : '整页'}</strong><br>已归到：${escapeHtml(page.certificate_type)} · ${escapeHtml(page.reviewer)}确认 · ${escapeHtml(page.pending_reason)}</div><button class="btn small danger" type="button" data-revoke-page-assignment="${index}">撤销页面归属</button></div>`).join('')}</div></div>` : '';
+      const issueHtml = (bag.open_issues || []).length ? `<div class="bag-issue-list">${bag.open_issues.map((issue) => `<div class="event-item"><strong>${issue.issue_type === 'new_document_version_requires_reconfirmation' ? '新文件版本需要重新确认' : '待处理问题'}</strong><div>${escapeHtml(issue.message)}</div></div>`).join('')}</div>` : '';
+      ui.productBagSlots.innerHTML = issueHtml + slotHtml + pendingHtml + assignedHtml;
+      ui.productBagSlots.querySelectorAll('[data-current-certificate]').forEach((button) => button.addEventListener('click', async () => {
+        const slotType = button.dataset.currentSlot || '';
+        const certificateId = button.dataset.currentCertificate || '';
+        const reason = window.prompt('请输入设为当前版本的原因：', '已核对证件原件');
+        if (!reason?.trim()) return;
+        if (!window.confirm('确认将这份历史证件设为当前版本吗？')) return;
+        try {
+          await setCurrentCertificateVersion(slotType, certificateId, reason.trim());
+        } catch (error) {
+          window.alert(error.message || '设置当前证件版本失败');
+        }
+      }));
+      ui.productBagSlots.querySelectorAll('[data-confirm-field]').forEach((button) => button.addEventListener('click', async () => {
+        const fieldType = button.dataset.confirmField || '';
+        const value = window.prompt(`请输入${FIELD_LABELS[fieldType] || fieldType}：`, button.dataset.confirmValue || '');
+        if (!value?.trim()) return;
+        const reason = window.prompt('请输入人工确认原因：', '已核对证件原件');
+        if (!reason?.trim()) return;
+        try {
+          const impact = await fetchSharedCertificateImpact(
+            button.dataset.confirmCertificate || '',
+            button.dataset.confirmDocument || '',
+          );
+          let scope = 'current_product';
+          let affectedProductIds = [];
+          if (impact.is_shared) {
+            const names = impact.products.map((item) => item.product_name).join('、');
+            const updateShared = window.confirm(`这份证件被 ${impact.products.length} 个产品共同使用。\n受影响产品：${names}\n\n确定：同步修改共享证件\n取消：只修改当前产品`);
+            if (updateShared) {
+              if (!window.confirm(`再次确认：将同步修改以下受影响产品：${names}`)) return;
+              scope = 'shared_certificate';
+              affectedProductIds = impact.products.map((item) => item.product_id);
+            }
+          }
+          await confirmProductBagField({
+            document_version_id:button.dataset.confirmDocument || '',
+            certificate_id:button.dataset.confirmCertificate || '',
+            candidate_id:button.dataset.confirmCandidate || null,
+            field_type:fieldType,
+            value:value.trim(),
+            reviewer:'管理员',
+            reason:reason.trim(),
+            rule_version:'monitor-rules-current',
+          });
+        } catch (error) {
+          window.alert(error.message || '人工确认字段失败');
+        }
+      }));
+      ui.productBagSlots.querySelectorAll('[data-revoke-field]').forEach((button) => button.addEventListener('click', async () => {
+        const fieldType = button.dataset.revokeField || '';
+        const reason = window.prompt('请输入撤销人工确认的原因：', '确认信息需要重新核对');
+        if (!reason?.trim()) return;
+        if (!window.confirm(`确认撤销${FIELD_LABELS[fieldType] || fieldType}的人工确认吗？`)) return;
+        try {
+          await revokeProductBagField({
+            document_version_id:button.dataset.revokeDocument || '',
+            certificate_id:button.dataset.revokeCertificate || '',
+            field_type:fieldType,
+            reviewer:'管理员',
+            reason:reason.trim(),
+            rule_version:'monitor-rules-current',
+          });
+        } catch (error) {
+          window.alert(error.message || '撤销人工确认失败');
+        }
+      }));
+      ui.productBagSlots.querySelectorAll('[data-add-field]').forEach((button) => button.addEventListener('click', async () => {
+        const slotType = button.dataset.addField || '';
+        const allowed = SLOT_FIELDS[slotType] || [];
+        const labels = allowed.map((field) => FIELD_LABELS[field]).join('、');
+        const requested = window.prompt(`请输入要补录的字段（${labels}）：`, FIELD_LABELS[allowed[0]] || '');
+        if (!requested?.trim()) return;
+        const fieldType = allowed.find((field) => field === requested.trim() || FIELD_LABELS[field] === requested.trim());
+        if (!fieldType) { window.alert('字段名称不在当前证件允许范围内。'); return; }
+        const value = window.prompt(`请输入${FIELD_LABELS[fieldType]}：`, '');
+        if (!value?.trim()) return;
+        const reason = window.prompt('请输入人工补录原因：', '已核对证件原件');
+        if (!reason?.trim()) return;
+        try {
+          await confirmProductBagField({ document_version_id:button.dataset.addDocument || '', certificate_id:button.dataset.addCertificate || '', candidate_id:null, field_type:fieldType, value:value.trim(), reviewer:'管理员', reason:reason.trim(), rule_version:'monitor-rules-current' });
+        } catch (error) {
+          window.alert(error.message || '补录字段失败');
+        }
+      }));
+      ui.productBagSlots.querySelectorAll('[data-revoke-current-slot]').forEach((button) => button.addEventListener('click', async () => {
+        const slotType = button.dataset.revokeCurrentSlot || '';
+        const reason = window.prompt('请输入撤销当前版本选择的原因：', '当前版本选择错误');
+        if (!slotType || !reason?.trim()) return;
+        if (!window.confirm('确认撤销这次人工指定并恢复原来的当前版本吗？')) return;
+        try {
+          await revokeCurrentCertificateVersion(slotType, reason.trim());
+        } catch (error) {
+          window.alert(error.message || '撤销当前版本选择失败');
+        }
+      }));
+      ui.productBagSlots.querySelectorAll('[data-assign-pending]').forEach((button) => button.addEventListener('click', async () => {
+        const index = Number(button.dataset.assignPending);
+        const page = pendingPages[index];
+        const target = ui.productBagSlots.querySelector(`[data-pending-target="${index}"]`);
+        const certificateId = target?.value || '';
+        if (!page || !certificateId) return;
+        const reason = window.prompt('请输入确认页面归属的原因：', '已核对页面内容');
+        if (!reason?.trim()) return;
+        if (!window.confirm(`确认把第 ${page.page_number} 页归到所选证件吗？`)) return;
+        try {
+          await assignPendingPage({
+            processing_run_id:page.processing_run_id,
+            document_version_id:page.document_version_id,
+            page_number:page.page_number,
+            page_region_id:page.page_region_id || null,
+            certificate_id:certificateId,
+            reviewer:'管理员',
+            reason:reason.trim(),
+            rule_version:'monitor-rules-current',
+            scope,
+            affected_product_ids:affectedProductIds,
+          });
+        } catch (error) {
+          window.alert(error.message || '确认页面归属失败');
+        }
+      }));
+      ui.productBagSlots.querySelectorAll('[data-revoke-page-assignment]').forEach((button) => button.addEventListener('click', async () => {
+        const page = assignedPages[Number(button.dataset.revokePageAssignment)];
+        if (!page) return;
+        const reason = window.prompt('请输入撤销页面归属的原因：', '页面归属需要重新确认');
+        if (!reason?.trim()) return;
+        if (!window.confirm(`确认撤销第 ${page.page_number} 页的人工归属吗？`)) return;
+        try {
+          await revokePendingPageAssignment({
+            assignment_review_id:page.assignment_review_id,
+            reviewer:'管理员',
+            reason:reason.trim(),
+            rule_version:'monitor-rules-current',
+          });
+        } catch (error) {
+          window.alert(error.message || '撤销页面归属失败');
+        }
+      }));
+    }
+
+    async function setCurrentCertificateVersion(slotType, certificateId, reason){
+      const bag = state.productBag;
+      if (!bag?.product_id) return;
+      await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}/slots/${encodeURIComponent(slotType)}/current`, { method:'POST', body:JSON.stringify({ certificate_id:certificateId, reviewer:'管理员', reason, rule_version:'monitor-rules-current' }) });
+      state.productBag = await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}`);
+      renderProductBag();
+    }
+
+    async function confirmProductBagField(payload){
+      const bag = state.productBag;
+      if (!bag?.product_id) return;
+      await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}/fields/confirm`, { method:'POST', body:JSON.stringify(payload) });
+      state.productBag = await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}`);
+      renderProductBag();
+    }
+
+    async function revokeProductBagField(payload){
+      const bag = state.productBag;
+      if (!bag?.product_id) return;
+      await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}/fields/revoke`, { method:'POST', body:JSON.stringify(payload) });
+      state.productBag = await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}`);
+      renderProductBag();
+    }
+
+    async function fetchSharedCertificateImpact(certificateId, documentVersionId){
+      const bag = state.productBag;
+      if (!bag) throw new Error('当前产品档案袋尚未加载');
+      return fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}/certificates/${encodeURIComponent(certificateId)}/shared-impact?document_version_id=${encodeURIComponent(documentVersionId)}`);
+    }
+
+    async function revokeCurrentCertificateVersion(slotType, reason){
+      const bag = state.productBag;
+      if (!bag?.product_id) return;
+      await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}/slots/${encodeURIComponent(slotType)}/current/revoke`, { method:'POST', body:JSON.stringify({ reviewer:'管理员', reason, rule_version:'monitor-rules-current' }) });
+      state.productBag = await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}`);
+      renderProductBag();
+    }
+
+    async function assignPendingPage(payload){
+      const bag = state.productBag;
+      if (!bag?.product_id) return;
+      await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}/pending-pages/assign`, { method:'POST', body:JSON.stringify(payload) });
+      state.productBag = await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}`);
+      renderProductBag();
+    }
+
+    async function revokePendingPageAssignment(payload){
+      const bag = state.productBag;
+      if (!bag?.product_id) return;
+      await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}/pending-pages/revoke`, { method:'POST', body:JSON.stringify(payload) });
+      state.productBag = await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(bag.product_id)}`);
+      renderProductBag();
+    }
+
+    function renderDetail(){
+      const record = selectedRecord();
+      if (!record){
+        ui.detailTitle.textContent = '请选择左侧记录'; ui.detailSub.textContent = '点击某一行后查看详情。'; ui.detailStatus.className = 'status pending'; ui.detailStatus.textContent = '待确认';
+        ['detailPath','detailBatch','detailCertificate','detailRule','detailKeyDate','detailExpiry','detailSource','detailIsolation','detailPage','detailEvidence','detailBusinessCompany','detailReportParties','detailCompanyMatch','detailCompanyMatchDetail','detailStamp','detailStampPath','detailBusinessStatus','detailFoodExpiry','detailFoodStatus','detailProductionCategory','detailLicensedScope','detailReportCompany','detailReportDate','detailReportStatus','detailMissingReasons'].forEach((id) => document.getElementById(id).textContent = '-');
+        ui.detailNote.textContent = '这里显示当前记录的完整监控信息。'; ui.confirmCertificate.value = ''; ui.confirmKeyDate.value = ''; ui.confirmExpiryDate.value = ''; ui.confirmBusinessCompany.value = ''; ui.confirmReportParties.value = ''; ui.confirmNote.value = ''; ui.clearNote.value = ''; renderCertificates(null); renderProductBag(); renderEvents(null); return;
+      }
+      ui.detailTitle.textContent = record.display_name;
+      ui.detailSub.textContent = `${record.batch_name} · ${record.file_name}`;
+      ui.detailStatus.className = `status ${statusClass(record)}`;
+      ui.detailStatus.textContent = statusText(record);
+      ui.detailPath.textContent = record.file_path || '-'; ui.detailBatch.textContent = record.batch_name || '-'; ui.detailCertificate.textContent = record.certificate_type || '待确认'; ui.detailRule.textContent = record.rule_code || '-'; ui.detailKeyDate.textContent = record.key_date || '-'; ui.detailExpiry.textContent = record.expiry_date || '-'; ui.detailSource.textContent = sourceLabel(record.evidence_source); ui.detailIsolation.textContent = record.isolation_state || 'active'; ui.detailPage.textContent = record.evidence_page ? `第 ${record.evidence_page} 页` : '-'; ui.detailEvidence.textContent = record.evidence_text || '-'; ui.detailBusinessCompany.textContent = record.business_company_name || '-'; ui.detailReportParties.textContent = (record.report_party_names || []).join('；') || '-'; ui.detailCompanyMatch.textContent = ({matched:'一致', mismatch:'不一致', pending:'待确认'})[record.company_match_status] || record.company_match_status || '待确认'; ui.detailCompanyMatchDetail.textContent = record.company_match_detail || '-'; ui.detailStamp.textContent = record.primary_stamp_name || '无印章'; ui.detailStampPath.textContent = record.primary_stamped_file_path || '-'; ui.detailBusinessStatus.textContent = summaryStatusText(record.business_license_status); ui.detailFoodExpiry.textContent = record.food_license_expiry_date || '-'; ui.detailFoodStatus.textContent = summaryStatusText(record.food_license_status); ui.detailProductionCategory.textContent = record.production_category || '-'; ui.detailLicensedScope.textContent = record.licensed_scope || '-'; ui.detailReportCompany.textContent = record.report_company_name || (record.report_party_names || []).join('；') || '-'; ui.detailReportDate.textContent = record.report_date || '-'; ui.detailReportStatus.textContent = summaryStatusText(record.report_status); ui.detailMissingReasons.textContent = (record.missing_reasons || []).join('；') || '-';
+      ui.detailNote.textContent = `状态：${statusText(record)}，印章数量：${record.stamped_count || 0}。`; ui.confirmCertificate.value = record.certificate_type || ''; ui.confirmKeyDate.value = record.key_date || ''; ui.confirmExpiryDate.value = record.expiry_date || ''; ui.confirmBusinessCompany.value = record.business_company_name || ''; ui.confirmReportParties.value = (record.report_party_names || []).join('；'); ui.confirmNote.value = record.note || ''; ui.clearNote.value = record.note || '';
+      ui.mergedLink.disabled = !record.file_path; ui.stampedLink.disabled = !record.primary_stamped_file_path; ui.sourceLink.disabled = !record.primary_source_path;
+      const detailKey = String(state.detail?.record?.product_id || state.detail?.record?.record_id || '');
+      renderCertificates(detailKey === record.detailKey ? state.detail : null);
+      renderProductBag();
+      renderEvents(detailKey === record.detailKey ? state.detail : null);
+    }
+
+    function attachRowHandlers(records){
+      ui.recordsBody.querySelectorAll('[data-select]').forEach((checkbox) => {
+        checkbox.addEventListener('click', (event) => event.stopPropagation());
+        checkbox.addEventListener('change', () => { const id = String(checkbox.dataset.select || ''); if (checkbox.checked) state.selectedIds.add(id); else state.selectedIds.delete(id); renderRecords(); });
+      });
+      ui.recordsBody.querySelectorAll('[data-open]').forEach((button) => button.addEventListener('click', async (event) => { event.stopPropagation(); state.selectedId = String(button.dataset.open || ''); await loadRecordDetail(state.selectedId); }));
+      ui.recordsBody.querySelectorAll('[data-key]').forEach((row) => row.addEventListener('click', async () => { state.selectedId = String(row.dataset.key || ''); await loadRecordDetail(state.selectedId); }));
+    }
+
+    function renderRecords(){
+      const records = filteredRecords();
+      ui.recordCount.textContent = `${state.totalProducts || records.length} 条记录`;
+      ui.emptyState.style.display = records.length ? 'none' : 'block';
+      ui.recordsBody.innerHTML = records.map((record) => {
+        const checked = state.selectedIds.has(String(record.id)) ? 'checked' : '';
+        const active = record.detailKey === state.selectedId ? 'active' : '';
+        const rowClass = record.status === 'expired' ? 'record expired-row' : 'record';
+        const detailKey = record.product_id || record.id;
+        return `<div class="${rowClass} ${active}" data-key="${escapeHtml(detailKey)}"><div><input type="checkbox" data-select="${record.id}" ${checked}></div><div class="cell-title"><strong>${escapeHtml(record.display_name)}</strong><span>${escapeHtml(record.batch_name)} · ${escapeHtml(record.file_name)}</span></div><div class="cell-muted">${escapeHtml(record.business_company_name || '待确认')}<br>${escapeHtml(summaryStatusText(record.business_license_status))}</div><div>${escapeHtml(record.food_license_expiry_date || '待确认')}<br><span class="cell-muted">${escapeHtml(summaryStatusText(record.food_license_status))}</span></div><div class="cell-muted">${escapeHtml(record.production_category || '待确认')}</div><div>${escapeHtml(record.report_date || '待确认')}<br><span class="cell-muted">${escapeHtml(record.report_company_name || '')}</span></div><div><span class="status ${statusClass(record)}">${escapeHtml(statusText(record))}</span></div><div><button class="btn small" data-open="${escapeHtml(detailKey)}" type="button">详情</button></div></div>`;
+      }).join('');
+      ui.selectAll.checked = records.length > 0 && records.every((record) => state.selectedIds.has(String(record.id)));
+      attachRowHandlers(records);
+      if (!records.some((record) => record.detailKey === state.selectedId)) { const next = records[0] || state.records[0] || null; state.selectedId = next ? String(next.detailKey) : ''; }
+      updatePager();
+      updateRescanButtons(Boolean(state.summary?.task?.running));
+      renderDetail();
+    }
+
+    async function loadRecordDetail(recordKey){
+      if (!recordKey){ state.detail = null; state.productBag = null; renderDetail(); return; }
+      const query = state.querySnapshotId ? `?query_snapshot_id=${encodeURIComponent(state.querySnapshotId)}` : '';
+      const detail = await fetchJson(`/api/monitor/records/${encodeURIComponent(recordKey)}${query}`);
+      state.detail = detail;
+      state.productBag = detail?.record?.product_id ? await fetchJson(`/api/monitor/product-bags/${encodeURIComponent(detail.record.product_id)}`) : null;
+      renderDetail();
+    }
+
+    async function openLocalPath(path){ if (!path) return; await fetchJson('/api/system/open-path', { method:'POST', body: JSON.stringify({ path }) }); }
+    async function saveWithWindowsDialog(path, method, body, fileName){ const api = window.pywebview?.api; if (!api?.save_file) return null; const result = await api.save_file(path, method, body, fileName); if (result.status === 'error') throw new Error(result.message || '保存失败'); return result; }
+    async function exportLedger(){
+      ui.exportLedgerButton.disabled = true;
+      if (!state.querySnapshotId) throw new Error('当前列表还没有查询快照，请先刷新监控结果。');
+      const statuses = selectedStatusValues();
+      const requestBody = JSON.stringify({
+        query_snapshot_id: state.querySnapshotId,
+        keyword: state.keyword || null,
+        status: statuses,
+        review_status: state.reviewStatus === 'all' ? [] : [state.reviewStatus],
+        pending_reason: state.pendingReason || null,
+        certificate_types: state.certificateType === 'all' ? [] : [state.certificateType],
+        status_as_of_date: state.statusAsOfDate || null,
+        sort_field: state.sortField,
+        sort_direction: state.sortDirection,
+      });
+      const nativeResult = await saveWithWindowsDialog('/api/monitor/export-ledger', 'POST', requestBody, '资料台账.xlsx');
+      if (nativeResult !== null) return;
+      const response = await fetch('/api/monitor/export-ledger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: requestBody,
+      });
+      if (!response.ok) {
+        let message = `请求失败（${response.status}）`;
+        try { const payload = await response.json(); message = payload.detail || payload.message || message; } catch (_error) {}
+        throw new Error(message);
+      }
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+      const plainMatch = disposition.match(/filename="?([^";]+)"?/i);
+      const fileName = utf8Match ? decodeURIComponent(utf8Match[1]) : (plainMatch ? plainMatch[1] : '资料台账.xlsx');
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(downloadUrl);
+
+    }
+    async function refreshMonitor(){ ui.refreshButton.disabled = true; updateRescanButtons(true); ui.scanLabel.textContent = '正在提交增量刷新任务...'; ui.scanPercent.textContent = '0%'; ui.scanBar.style.width = '0%'; const payload = await fetchJson('/api/monitor/refresh', { method:'POST' }); await pollTask(payload.task_id); }
+    async function scanProductBags(){ ui.scanProductBags.disabled = true; try { const task = await fetchJson('/api/monitor/product-bag-tasks/start', { method:'POST' }); state.productBagTaskId = task.task_id; ui.scanLabel.textContent = `产品档案袋扫描已启动，共 ${task.total_items} 份`; await pollProductBagTask(task.task_id); } finally { ui.scanProductBags.disabled = false; } }
+    async function pollProductBagTask(taskId){ while (state.productBagTaskId === taskId) { const task = await fetchJson(`/api/monitor/product-bag-tasks/${taskId}`); ui.scanPercent.textContent = `${task.percent}%`; ui.scanBar.style.width = `${task.percent}%`; ui.scanStateText.textContent = `产品档案袋：完成 ${task.completed_items}，失败 ${task.failed_items}，剩余 ${task.remaining_items}`; if (['completed','completed_with_failures','failed','stopped'].includes(task.task_status)) { state.productBagTaskId = ''; ui.scanLabel.textContent = task.task_status === 'completed' ? '产品档案袋更新完成' : `产品档案袋任务：${task.task_status}`; await loadDataWithOptions({ resetSnapshot:true }); return; } await new Promise((resolve) => window.setTimeout(resolve, 350)); } }
+    async function syncExpiredIsolation(){ ui.syncExpiredIsolation.disabled = true; try { const result = await fetchJson('/api/monitor/isolation/sync-expired', { method:'POST' }); await loadDataWithOptions({ resetSnapshot:true }); const message = `已隔离 ${result.isolated_count} 份，修复历史状态 ${result.repaired_count} 份，失败 ${result.failure_count} 份。`; ui.scanLabel.textContent = message; window.alert(message); } finally { ui.syncExpiredIsolation.disabled = false; } }
+    async function rescanPendingRecords(recordIds){ updateRescanButtons(true); ui.refreshButton.disabled = true; ui.scanLabel.textContent = recordIds.length ? '正在提交选中待确认记录...' : '正在提交全部待确认记录...'; ui.scanPercent.textContent = '0%'; ui.scanBar.style.width = '0%'; const payload = await fetchJson('/api/monitor/rescan-pending', { method:'POST', body: JSON.stringify({ record_ids: recordIds }) }); await pollTask(payload.task_id); }
+    async function rescanSelectedRecords(recordIds){ updateRescanButtons(true); ui.refreshButton.disabled = true; ui.scanLabel.textContent = '正在提交选中记录...'; ui.scanPercent.textContent = '0%'; ui.scanBar.style.width = '0%'; const payload = await fetchJson('/api/monitor/rescan-selected', { method:'POST', body: JSON.stringify({ record_ids: recordIds }) }); await pollTask(payload.task_id); }
+    async function stopCurrentScan(){ if (!state.taskId) return; ui.stopScan.disabled = true; const task = await fetchJson(`/api/monitor/tasks/${state.taskId}/cancel`, { method:'POST' }); updateScan(task); }
+    async function fetchMonitorResultsWithRetry(maxAttempts=3){ let lastError = null; for (let attempt = 1; attempt <= maxAttempts; attempt += 1) { try { await loadDataWithOptions({ resetSnapshot:true }); return; } catch (error) { lastError = error; if (attempt < maxAttempts) await new Promise((resolve) => window.setTimeout(resolve, attempt * 400)); } } const message = '监控已完成，但结果读取暂时失败，请稍后重试'; ui.scanLabel.textContent = message; throw new Error(message); }
+    async function pollTask(taskId){ state.taskId = taskId; while (state.taskId === taskId) { const task = await fetchJson(`/api/monitor/tasks/${taskId}`); updateScan(task); if (!task.running) { state.taskId = ''; await fetchMonitorResultsWithRetry(); return; } await new Promise((resolve) => window.setTimeout(resolve, 350)); } }
+    async function loadData(){ return loadDataWithOptions(); }
+    async function loadDataWithOptions({ resetSnapshot = false } = {}){ const summary = await fetchJson('/api/monitor/status'); const params = buildRecordsParams(!resetSnapshot); const query = params.toString(); const records = await fetchJson(`/api/monitor/records${query ? `?${query}` : ''}`); state.summary = summary; state.querySnapshotId = records.query_snapshot_id || ''; state.statusAsOfDate = records.status_as_of_date || state.statusAsOfDate || ''; state.totalProducts = records.total_products || 0; state.totalCertificates = records.total_certificates || 0; state.page = records.page || 1; state.pageSize = records.page_size || state.pageSize; state.totalPages = records.total_pages || 1; state.records = (records.items || []).map(toViewRecord); updateSummary(summary); updateScan(summary.task || null); updateStatusTabs(); const visible = filteredRecords(); if (!state.selectedId || !state.records.some((item) => item.detailKey === state.selectedId)) state.selectedId = visible[0] ? String(visible[0].detailKey) : (state.records[0] ? String(state.records[0].detailKey) : ''); renderRecords(); }
+    async function reloadServerRecords({ resetPage = true } = {}){ syncQueryStateFromInputs(); if (resetPage) state.page = 1; await loadDataWithOptions({ resetSnapshot:true }); }
+    async function confirmDate(){ const record = selectedRecord(); if (!record) return; const reportPartyNames = ui.confirmReportParties.value.split(/[；;\n]+/).map((value) => value.trim()).filter(Boolean); await fetchJson(`/api/monitor/records/${record.id}/confirm-date`, { method:'POST', body: JSON.stringify({ certificate_type: ui.confirmCertificate.value.trim() || null, key_date: ui.confirmKeyDate.value.trim() || null, expiry_date: ui.confirmExpiryDate.value.trim() || null, business_company_name: ui.confirmBusinessCompany.value.trim(), report_party_names: reportPartyNames, note: ui.confirmNote.value.trim() || null }) }); await loadDataWithOptions({ resetSnapshot:true }); await loadRecordDetail(record.detailKey); }
+    async function clearIsolation(){ const record = selectedRecord(); if (!record) return; await fetchJson(`/api/monitor/isolation/${record.id}/clear`, { method:'POST', body: JSON.stringify({ note: ui.clearNote.value.trim() || null }) }); await loadDataWithOptions({ resetSnapshot:true }); await loadRecordDetail(record.detailKey); }
+    async function retryFailedFiles(){ const ids = Array.from(state.selectedIds.size ? state.selectedIds : [selectedRecord()?.id]).filter(Boolean).map((value) => Number(value)); if (!ids.length) return; await rescanSelectedRecords(ids); state.selectedIds.clear(); await loadDataWithOptions({ resetSnapshot:true }); if (state.selectedId) await loadRecordDetail(state.selectedId); }
+    function bindEvents(){
+      document.querySelectorAll('[data-status]').forEach((button) => button.addEventListener('click', async () => { try { state.status = button.dataset.status || 'all'; ui.statusSelect.value = state.status; await reloadServerRecords(); } catch (error) { window.alert(error.message || '切换状态失败'); } }));
+      ui.keyword.addEventListener('change', async () => { try { await reloadServerRecords(); } catch (error) { window.alert(error.message || '筛选失败'); } });
+      ui.statusSelect.addEventListener('change', async () => { try { await reloadServerRecords(); } catch (error) { window.alert(error.message || '筛选失败'); } });
+      ui.reviewStatusSelect.addEventListener('change', async () => { try { await reloadServerRecords(); } catch (error) { window.alert(error.message || '筛选失败'); } });
+      ui.certificateTypeSelect.addEventListener('change', async () => { try { await reloadServerRecords(); } catch (error) { window.alert(error.message || '筛选失败'); } });
+      ui.pendingReason.addEventListener('change', async () => { try { await reloadServerRecords(); } catch (error) { window.alert(error.message || '筛选失败'); } });
+      ui.sortSelect.addEventListener('change', async () => { try { await reloadServerRecords({ resetPage:false }); } catch (error) { window.alert(error.message || '排序失败'); } });
+      ui.clearFilter.addEventListener('click', async () => { ui.keyword.value = ''; ui.statusSelect.value = 'all'; ui.reviewStatusSelect.value = 'all'; ui.certificateTypeSelect.value = 'all'; ui.pendingReason.value = ''; ui.sortSelect.value = 'earliest_expiry_date:asc'; state.statusAsOfDate = ''; try { await reloadServerRecords(); } catch (error) { window.alert(error.message || '清空筛选失败'); } });
+      ui.selectAll.addEventListener('change', () => { const records = filteredRecords(); if (ui.selectAll.checked) records.forEach((record) => state.selectedIds.add(String(record.id))); else records.forEach((record) => state.selectedIds.delete(String(record.id))); renderRecords(); });
+      ui.prevPageButton.addEventListener('click', async () => { if (state.page <= 1) return; state.page -= 1; try { await loadData(); } catch (error) { state.page += 1; window.alert(error.message || '翻页失败'); } });
+      ui.nextPageButton.addEventListener('click', async () => { if (state.page >= state.totalPages) return; state.page += 1; try { await loadData(); } catch (error) { state.page -= 1; window.alert(error.message || '翻页失败'); } });
+      ui.refreshButton.addEventListener('click', async () => { try { await refreshMonitor(); } catch (error) { ui.refreshButton.disabled = false; updateRescanButtons(false); ui.scanLabel.textContent = error.message || '刷新监控结果失败'; window.alert(error.message || '刷新监控结果失败'); } });
+      ui.scanProductBags.addEventListener('click', async () => { try { await scanProductBags(); } catch (error) { ui.scanLabel.textContent = error.message || '更新产品档案袋失败'; window.alert(error.message || '更新产品档案袋失败'); } });
+      ui.rescanAllPending.addEventListener('click', async () => { try { await rescanPendingRecords([]); } catch (error) { ui.refreshButton.disabled = false; updateRescanButtons(false); ui.scanLabel.textContent = error.message || '重新扫描待确认失败'; window.alert(error.message || '重新扫描待确认失败'); } });
+      ui.syncExpiredIsolation.addEventListener('click', async () => { try { await syncExpiredIsolation(); } catch (error) { window.alert(error.message || '执行过期隔离失败'); } });
+      ui.rescanSelectedPending.addEventListener('click', async () => { const ids = selectedRecordIds(); if (!ids.length) { window.alert('请先勾选需要重新扫描的记录。'); return; } const manualCount = ids.filter((id) => state.records.find((item) => Number(item.id) === id)?.confirmed_at).length; if (manualCount && !window.confirm(`选中项中有 ${manualCount} 条人工确认记录。系统会保留人工结果并跳过这些记录，是否继续？`)) return; try { await rescanSelectedRecords(ids); state.selectedIds.clear(); } catch (error) { ui.refreshButton.disabled = false; updateRescanButtons(false); ui.scanLabel.textContent = error.message || '重新扫描选中项失败'; window.alert(error.message || '重新扫描选中项失败'); } });
+      ui.stopScan.addEventListener('click', async () => { try { await stopCurrentScan(); } catch (error) { ui.stopScan.disabled = false; window.alert(error.message || '停止扫描失败'); } });
+      ui.exportOperationLog.addEventListener('click', async () => { try { const result = await saveWithWindowsDialog('/api/system/operation-log/download', 'GET', '', '资质整理平台操作日志.log'); if (result === null) window.location.href = '/api/system/operation-log/download'; } catch (error) { window.alert(error.message || '导出操作日志失败'); } });
+      ui.exportLedgerButton.addEventListener('click', async () => { try { await exportLedger(); } catch (error) { window.alert(error.message || '导出资料台账失败'); } finally { ui.exportLedgerButton.disabled = false; } });
+      ui.confirmDate.addEventListener('click', async () => { try { await confirmDate(); } catch (error) { window.alert(error.message || '保存确认结果失败'); } });
+      ui.clearIsolated.addEventListener('click', async () => { try { await clearIsolation(); } catch (error) { window.alert(error.message || '清除隔离失败'); } });
+      ui.retryFailedStamp.addEventListener('click', async () => { try { await retryFailedFiles(); } catch (error) { window.alert(error.message || '重试失败文件失败'); } });
+      ui.mergedLink.addEventListener('click', async () => { const record = selectedRecord(); if (record?.file_path) await openLocalPath(record.file_path); });
+      ui.stampedLink.addEventListener('click', async () => { const record = selectedRecord(); if (record?.primary_stamped_file_path) await openLocalPath(record.primary_stamped_file_path); });
+      ui.sourceLink.addEventListener('click', async () => { const record = selectedRecord(); if (record?.primary_source_path) await openLocalPath(record.primary_source_path); });
+    }
+    async function initialize(){ bindEvents(); try { const summary = await fetchJson('/api/monitor/status'); state.summary = summary; updateSummary(summary); updateScan(summary.task || null); if (summary.task?.running) { renderRecords(); await pollTask(summary.task.task_id); return; } if (!summary.available) { state.records = []; renderRecords(); return; } syncQueryStateFromInputs(); await loadDataWithOptions({ resetSnapshot:true }); } catch (error) { state.summary = { state:'failed', available:false, task:{ message:error.message || '读取监控台账失败' } }; state.records = []; updateSummary(state.summary); updateScan(null); renderRecords(); ui.refreshButton.disabled = false; } }
+    initialize();
+  </script>
+</body>
+</html>

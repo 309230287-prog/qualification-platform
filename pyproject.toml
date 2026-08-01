@@ -1,0 +1,54 @@
+[project]
+name = "qualification-platform"
+version = "0.1.21"
+description = "Windows local qualification document processing platform"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "argon2-cffi>=23.1,<26.0",
+    "fastapi>=0.116,<1.0",
+    "jinja2>=3.1,<4.0",
+    "pillow>=12.3.0",
+    "rapidocr==3.9.1",
+    "onnxruntime==1.27.0",
+    "pydantic-settings>=2.10,<3.0",
+    "pypdf>=5.8,<6.0",
+    "paddleocr>=3.7,<4",
+    "paddlex[ocr]>=3.7,<4",
+    "paddlepaddle>=3.3,<4",
+    "pymupdf>=1.24,<2.0",
+    "reportlab>=5.0.0",
+    "uvicorn[standard]>=0.35,<1.0",
+    "openpyxl>=3.1,<4.0",
+    "pywebview>=5.4,<7.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<1.0",
+    "pyinstaller>=6.11,<7.0",
+    "pytest>=8.3,<9.0",
+    "pytest-cov>=6.0,<7.0",
+    "ruff>=0.12,<1.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/services/monitor_repository.py" = ["E501"]

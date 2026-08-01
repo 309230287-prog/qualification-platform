@@ -1,0 +1,22 @@
+{
+  "profile_id": "rapidocr-3.9.1_ppocrv5-ch-mobile_onnxruntime-1.27.0_cpu",
+  "rapidocr_package": "rapidocr",
+  "rapidocr_version": "3.9.1",
+  "backend_package": "onnxruntime",
+  "backend_version": "1.27.0",
+  "python_runtime": "3.11-x64",
+  "ocr_version": "PP-OCRv5",
+  "model_type": "mobile",
+  "detection_model": {
+    "path": "detection/model.onnx",
+    "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae"
+  },
+  "recognition_model": {
+    "path": "recognition/model.onnx",
+    "sha256": "5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5"
+  },
+  "dictionary": {
+    "path": "dictionary/ppocrv5_dict.txt",
+    "sha256": "d1979e9f794c464c0d2e0b70a7fe14dd978e9dc644c0e71f14158cdf8342af1b"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "qualification-platform-build-tools",
+  "private": true,
+  "version": "0.1.11",
+  "devDependencies": {
+    "html-minifier-terser": "7.2.0"
+  }
+}

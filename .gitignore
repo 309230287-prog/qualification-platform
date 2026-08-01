@@ -1,0 +1,47 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+coverage.xml
+htmlcov/
+*.db
+*.db-shm
+*.db-wal
+runtime/
+logs/
+dist/
+build/
+*.spec
+*.bak
+.superpowers/
+原始资质文档/
+合并完成/
+已盖章的/
+归档/
+报告/
+系统数据/
+查询结果/
+测试/
+最终抽样预览/
+web-demo/
+
+.playwright-cli/
+qualification-workflow.png
+merged-upload-entry.png
+
+# Local build and test artifacts
+node_modules/
+.tmp/
+.tmp_monitor_pages/
+output/
+release/
+packaging/.delivery-stage/
+*.sqlite3
+
+# Sensitive local electronic seal; never upload to source control
+app/web/检测电子章.png
+
+# Keep the formal PyInstaller build definition
+!packaging/qualification_platform.spec
+.git/

@@ -1,0 +1,102 @@
+{
+  "project_root": "D:\\Users\\weis\\Desktop\\资质整理项目-0.1.21",
+  "backup_name": "0.1.21-阶段A基线备份-20260730-114733",
+  "created_at": "2026-07-30T11:47:35+08:00",
+  "purpose": "进入T014前的阶段A源码与文档回滚基线",
+  "archive_path": "D:\\Users\\weis\\Desktop\\资质整理项目-0.1.21\\backups\\0.1.21-阶段A基线备份-20260730-114733.zip",
+  "archive_sha256": "7359319B20F7201607D84BD81EE6BA734F9938D698AB6C8DA2E3A74C990B1402",
+  "archive_size_bytes": 22903903,
+  "archive_entry_count": 498,
+  "included_targets": [
+    {
+      "path": "app",
+      "type": "directory",
+      "file_count": 208,
+      "total_bytes": 4374862
+    },
+    {
+      "path": "docs",
+      "type": "directory",
+      "file_count": 51,
+      "total_bytes": 873114
+    },
+    {
+      "path": "tests",
+      "type": "directory",
+      "file_count": 203,
+      "total_bytes": 6611810
+    },
+    {
+      "path": "scripts",
+      "type": "directory",
+      "file_count": 10,
+      "total_bytes": 54742
+    },
+    {
+      "path": "installer",
+      "type": "directory",
+      "file_count": 2,
+      "total_bytes": 5079
+    },
+    {
+      "path": "packaging",
+      "type": "directory",
+      "file_count": 9,
+      "total_bytes": 363437
+    },
+    {
+      "path": "runtime",
+      "type": "directory",
+      "file_count": 5,
+      "total_bytes": 22111385
+    },
+    {
+      "path": "README.md",
+      "type": "file",
+      "file_count": 1,
+      "total_bytes": 1005
+    },
+    {
+      "path": "pyproject.toml",
+      "type": "file",
+      "file_count": 1,
+      "total_bytes": 1186
+    },
+    {
+      "path": "uv.lock",
+      "type": "file",
+      "file_count": 1,
+      "total_bytes": 416614
+    },
+    {
+      "path": "package.json",
+      "type": "file",
+      "file_count": 1,
+      "total_bytes": 157
+    },
+    {
+      "path": "package-lock.json",
+      "type": "file",
+      "file_count": 1,
+      "total_bytes": 9821
+    },
+    {
+      "path": ".gitignore",
+      "type": "file",
+      "file_count": 1,
+      "total_bytes": 669
+    },
+    {
+      "path": "启动资质整理平台.cmd",
+      "type": "file",
+      "file_count": 1,
+      "total_bytes": 856
+    }
+  ],
+  "excluded_note": [
+    "未纳入 .venv、node_modules、build、dist、release、.tmp、.pytest_cache、.ruff_cache",
+    "未接触正式数据库、安装版工作数据、0.1.19整理版、真实归档PDF"
+  ],
+  "repo_local_db_files": [],
+  "rollback_hint": "如需回滚，先停止本项目运行中的本地服务，再将压缩包解压到独立目录核对后覆盖回项目目录。"
+}

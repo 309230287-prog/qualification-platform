@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>资质整理平台 - 资质搜索</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      background: #f3f5f1;
+      color: #20231f;
+      --bg: #f3f5f1;
+      --paper: #ffffff;
+      --soft: #f7f9f6;
+      --line: #d8ddd5;
+      --ink: #20231f;
+      --muted: #747c74;
+      --nav: #222723;
+      --red: #cf3b32;
+      --blue: #3473aa;
+      --green: #237d59;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 1320px; background: var(--bg); color: var(--ink); }
+    body { font-size: 14px; }
+    button, textarea, select, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; }
+    .side {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 18px;
+      background: var(--nav);
+      color: #d8ddd8;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 10px 24px;
+      border-bottom: 1px solid #3a403b;
+    }
+    .logo {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      background: var(--red);
+      color: #fff;
+      font-weight: 900;
+    }
+    .brand strong { display: block; color: #fff; font-size: 16px; }
+    .brand small { display: block; margin-top: 4px; color: #99a39b; font-size: 10px; }
+    .nav-title { margin: 26px 12px 8px; color: #77837a; font-size: 10px; }
+    .nav-link {
+      display: block;
+      width: 100%;
+      height: 47px;
+      padding: 0 14px;
+      line-height: 47px;
+      border-radius: 6px;
+      color: #cad1cb;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .nav-link.active { background: #393e3a; color: #fff; }
+    .nav-link span { display: inline-block; width: 28px; }
+    .side-foot {
+      position: absolute;
+      bottom: 20px;
+      left: 28px;
+      right: 28px;
+      padding-top: 14px;
+      border-top: 1px solid #3a403b;
+      color: #849087;
+      font-size: 9px;
+      line-height: 1.8;
+    }
+    .page { padding: 24px 30px 36px; }
+    .wrap { width: min(1500px, 100%); margin: 0 auto; }
+    .topbar {
+      margin-bottom: 18px;
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+    .topbar h1 { margin: 0; font-size: 24px; }
+    .topbar p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .btn {
+      min-height: 38px;
+      padding: 0 16px;
+      border: 1px solid #c8cec6;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn.primary { border-color: var(--red); background: var(--red); color: #fff; }
+    .btn:disabled { cursor: not-allowed; opacity: 0.6; }
+    .library {
+      margin-bottom: 18px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 280px;
+      gap: 14px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+    }
+    .lib-main { display: flex; gap: 12px; align-items: center; }
+    .lib-icon {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      background: #eaf2fa;
+      color: var(--blue);
+      font-weight: 800;
+    }
+    .library strong { font-size: 12px; }
+    .library small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .stat {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--soft);
+    }
+    .stat .label { color: var(--muted); font-size: 10px; }
+    .stat .value { margin-top: 6px; font-size: 24px; font-weight: 800; }
+    .progress {
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--soft);
+    }
+    .progress-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
+    .bar { height: 12px; background: #dbe3ef; overflow: hidden; }
+    .bar-fill { width: 0%; height: 100%; background: var(--red); transition: width 0.2s ease; }
+    .progress p { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .workspace {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--paper);
+      overflow: hidden;
+    }
+    .workspace-head {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    .workspace-head strong { display: block; font-size: 13px; }
+    .workspace-head span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .head-actions { display: flex; align-items: center; gap: 12px; }
+    .segments {
+      display: flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--soft);
+    }
+    .segment {
+      min-width: 112px;
+      height: 34px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: #626a63;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .segment.active { background: #fff; color: var(--red); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+    .filter { display: flex; align-items: center; gap: 8px; }
+    .filter label { color: var(--muted); font-size: 10px; }
+    .filter select {
+      height: 36px;
+      min-width: 180px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 11px;
+    }
+    .panes { display: grid; grid-template-columns: 320px minmax(0, 1fr) 340px; min-height: 680px; }
+    .pane { padding: 20px; }
+    .pane + .pane { border-left: 1px solid var(--line); }
+    .pane h2 { margin: 0; font-size: 16px; }
+    .copy { margin: 6px 0 16px; color: var(--muted); font-size: 10px; line-height: 1.7; }
+    .field-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11px; font-weight: 700; }
+    .field-head span { color: var(--muted); font-weight: 400; font-size: 10px; }
+    textarea {
+      width: 100%;
+      height: 150px;
+      padding: 12px 14px;
+      resize: none;
+      border: 1px solid #cbd1c9;
+      border-radius: 6px;
+      outline: none;
+      font-size: 12px;
+      line-height: 1.8;
+      background: #fff;
+    }
+    .input-actions { display: grid; gap: 10px; margin-top: 12px; }
+    .input-action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .input-action-buttons .btn { width: 100%; min-width: 0; padding-inline: 10px; white-space: nowrap; }
+    .hint { color: var(--muted); font-size: 10px; line-height: 1.7; }
+    .summary-card {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--soft);
+    }
+    .summary-card strong { font-size: 12px; }
+    .summary-list { margin-top: 10px; display: grid; gap: 10px; }
+    .summary-item { display: flex; justify-content: space-between; font-size: 11px; }
+    .results-toolbar,
+    .basket-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .chip { padding: 5px 9px; background: #f6ebe9; color: var(--red); border-radius: 999px; font-size: 10px; font-weight: 700; }
+    .scrollbox {
+      height: 540px;
+      padding-right: 6px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #b9c1b8 #eef2eb;
+    }
+    .scrollbox::-webkit-scrollbar { width: 10px; }
+    .scrollbox::-webkit-scrollbar-track { background: #eef2eb; }
+    .scrollbox::-webkit-scrollbar-thumb { background: #b9c1b8; }
+    .result-group {
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .result-group-head {
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--soft);
+      border-bottom: 1px solid var(--line);
+    }
+    .result-group-head strong { font-size: 12px; }
+    .result-group-head span { color: var(--muted); font-size: 10px; }
+    .candidate {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) 64px;
+      gap: 12px;
+      align-items: start;
+      padding: 12px 14px;
+      border-top: 1px solid #edf1ea;
+    }
+    .candidate:first-child { border-top: 0; }
+    .candidate input { margin-top: 3px; }
+    .candidate.blocked { background: #fff7ed; color: #7c2d12; cursor: not-allowed; }
+    .candidate.blocked strong { color: #9a3412; }
+    .candidate strong { display: block; font-size: 12px; }
+    .candidate small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .score { text-align: right; color: var(--blue); font-size: 11px; font-weight: 700; }
+    .score-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 9px; font-weight: 400; }
+    .score-value { display: block; font-size: 18px; line-height: 1; }
+    .empty {
+      padding: 18px;
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.8;
+      background: var(--soft);
+    }
+    .selected-list,
+    .missing-list { display: grid; gap: 10px; }
+    .selected-item,
+    .missing-item {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+    .selected-item-row { display: flex; justify-content: space-between; gap: 10px; }
+    .selected-item strong,
+    .missing-item strong { display: block; font-size: 12px; }
+    .selected-item small,
+    .missing-item small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .text-btn {
+      border: 0;
+      background: transparent;
+      color: var(--red);
+      font-size: 16px;
+      line-height: 1;
+      padding: 0;
+    }
+    .status-line {
+      margin-top: 16px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.7;
+      min-height: 42px;
+    }
+    .footer-note { margin-top: 10px; color: var(--muted); font-size: 10px; }
+    .endpoint { font-family: Consolas, monospace; font-size: 10px; color: #55606f; }
+    .delivery-review { border: 1px solid var(--line); border-radius: 7px; background: var(--paper); overflow: hidden; }
+    .delivery-review[hidden] { display: none; }
+    .review-head, .review-actions { padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
+    .review-head h2 { margin: 0; font-size: 17px; }
+    .review-head p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .review-summary { display: flex; gap: 8px; }
+    .review-table-wrap { max-height: 610px; overflow: auto; }
+    .review-table { width: 100%; min-width: 1320px; border-collapse: collapse; table-layout: fixed; }
+    .review-table th { position: sticky; top: 0; z-index: 1; padding: 11px 9px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #eef1ed; text-align: left; font-size: 11px; }
+    .review-table td { padding: 7px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .review-table td.warning { background: #fff7d6; }
+    .review-table td.overridden { background: #e7f5ec; }
+    .review-input { width: 100%; min-height: 36px; padding: 7px 8px; border: 1px solid #c8cec6; border-radius: 4px; background: #fff; color: var(--ink); font-size: 11px; }
+    .review-input[readonly] { border-color: transparent; background: transparent; }
+    .field-source { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .review-actions { border-top: 1px solid var(--line); border-bottom: 0; }
+    .review-actions > div { display: flex; gap: 10px; }
+    .batch-manager { margin-bottom: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
+    .batch-manager[hidden] { display: none; }
+    .batch-manager-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .batch-manager-head h2 { margin: 0; font-size: 15px; }
+    .batch-list { display: grid; gap: 8px; max-height: 320px; overflow: auto; }
+    .batch-row { display: grid; grid-template-columns: minmax(260px, 1fr) 130px 170px auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); background: var(--soft); }
+    .batch-row strong, .batch-row small { display: block; }
+    .batch-row small { margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .batch-row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .batch-row-actions .btn { min-height: 32px; padding: 0 10px; }
+  </style>
+<link rel="stylesheet" href="/phase4-production.css">
+<script defer src="/phase4-production.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <div class="logo">▣</div>
+        <div>
+          <strong>资质整理平台</strong>
+          <small>本地文件处理中心</small>
+        </div>
+      </div>
+      <div class="nav-title">工作台</div>
+      <a class="nav-link" href="/"><span>⌂</span>处理工作台</a>
+      <a class="nav-link active" href="/phase2"><span>⌕</span>资质搜索</a>
+      <a class="nav-link" href="/phase3"><span>◷</span>有效期监控</a>
+      <div class="nav-title">管理</div>
+      <a class="nav-link" href="/?panel=stamp-manage"><span>▧</span>印章管理</a>
+      <a class="nav-link" href="/?panel=archive-manage"><span>▤</span>归档文件</a>
+      <div class="nav-title">系统</div>
+      <a class="nav-link" href="/?panel=init"><span>⚙</span>初始化设置</a>
+      <div class="side-foot">
+        本地工作台<br />
+        原始文件保持不变
+      </div>
+    </aside>
+
+    <main class="page">
+      <div class="wrap">
+        <section class="topbar">
+          <div>
+            <h1>资质库搜索工作台</h1>
+            <p>先更新索引，再按产品关键字批量检索。左边输入关键字，中间勾选结果，右边确认已选和未找到项。</p>
+          </div>
+          <div class="top-actions">
+            <button class="btn" id="newBatchButton" type="button">新建交付批次</button>
+            <button class="btn" id="batchHistoryButton" type="button">历史交付批次</button>
+            <button class="btn" id="refreshButton" type="button">刷新状态</button>
+            <button class="btn primary" id="rebuildButton" type="button">更新索引</button>
+          </div>
+        </section>
+
+        <section class="batch-manager" id="batchManager" hidden>
+          <div class="batch-manager-head">
+            <h2>历史交付批次</h2>
+            <button class="btn" id="closeBatchManagerButton" type="button">关闭</button>
+          </div>
+          <div class="batch-list" id="batchList"></div>
+        </section>
+
+        <section class="library">
+          <div class="lib-main">
+            <div class="lib-icon">库</div>
+            <div>
+              <strong>当前资质库</strong>
+              <small id="statusText">正在读取当前工作区索引状态</small>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="label">文件总数</div><div class="value" id="documentCount">0</div></div>
+            <div class="stat"><div class="label">合并完成</div><div class="value" id="mergedCount">0</div></div>
+            <div class="stat"><div class="label">已盖章</div><div class="value" id="stampedCount">0</div></div>
+            <div class="stat"><div class="label">产品数</div><div class="value" id="productCount">0</div></div>
+          </div>
+          <div class="progress">
+            <div class="progress-head">
+              <strong id="taskStage">等待开始</strong>
+              <strong id="taskPercent">0%</strong>
+            </div>
+            <div class="bar"><div class="bar-fill" id="progressFill"></div></div>
+            <p id="taskMessage">当前没有运行中的索引任务。</p>
+            <p>最近更新时间：<span id="lastIndexedAt">-</span></p>
+          </div>
+        </section>
+
+        <section class="workspace" id="searchWorkspace">
+          <div class="workspace-head">
+            <div>
+              <strong>关键字搜索</strong>
+              <span>区分“已盖章的”和“已合并的”两个资质库来源，支持多个产品关键字模糊搜索。</span>
+            </div>
+            <div class="head-actions">
+              <span class="chip" id="deliveryBatchLabel">交付批次尚未建立</span>
+              <div class="segments">
+                <button class="segment active" type="button" data-source="stamped">已盖章的</button>
+                <button class="segment" type="button" data-source="merged">已合并的</button>
+              </div>
+              <div class="filter" id="stampFilterWrap">
+                <label for="stampFilter">印章</label>
+                <select id="stampFilter">
+                  <option value="">全部印章</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="panes">
+            <section class="pane">
+              <h2>输入产品关键字</h2>
+              <p class="copy">一次可输入多个产品关键字，支持换行、逗号、顿号、分号分隔。</p>
+              <div class="field-head">
+                <strong>产品关键字</strong>
+                <span id="queryCountHint">0 项待检索</span>
+              </div>
+              <textarea id="queryInput" placeholder="示例：&#10;白&#10;陈醋&#10;牛肉丸"></textarea>
+              <input id="excelInput" type="file" accept=".xlsx,.xlsm" hidden />
+              <div class="input-actions">
+                <div class="hint">可直接输入关键字，也可以导入包含名称、品牌、规格的 Excel 名单。</div>
+                <div class="input-action-buttons">
+                  <button class="btn" id="excelImportButton" type="button">导入 Excel 名单</button>
+                  <button class="btn primary" id="searchButton" type="button">开始检索</button>
+                </div>
+              </div>
+
+              <div class="summary-card">
+                <strong>本次检索概况</strong>
+                <div class="summary-list">
+                  <div class="summary-item"><span>当前来源</span><strong id="currentSourceLabel">已盖章的</strong></div>
+                  <div class="summary-item"><span>已找到产品</span><strong id="matchedCount">0</strong></div>
+                  <div class="summary-item"><span>未找到产品</span><strong id="missingCount">0</strong></div>
+                  <div class="summary-item"><span>待确认候选</span><strong id="pendingCount">0</strong></div>
+                </div>
+              </div>
+              <div class="footer-note endpoint">交付批次会保存客户名称与归档库名称的对应关系</div>
+            </section>
+
+            <section class="pane">
+              <div class="results-toolbar">
+                <div>
+                  <h2>检索结果</h2>
+                  <p class="copy">按输入关键字分组展示候选文件，先勾选，再点击“确认选择”进入右侧。</p>
+                </div>
+                <div>
+                  <span class="chip" id="resultSummary">0 组结果</span>
+                </div>
+              </div>
+              <div class="scrollbox" id="resultScroll">
+                <div class="empty" id="resultEmpty">完成搜索后，这里按产品关键字分组显示匹配到的候选资质。</div>
+                <div id="resultList"></div>
+              </div>
+              <div class="input-actions">
+                <div class="hint">勾选多个候选后，再统一确认加入右侧资质清单。</div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <button class="btn" id="selectAllButton" type="button" disabled>全选本次结果</button>
+                  <button class="btn" id="confirmButton" type="button" disabled>确认选择</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="pane">
+              <div class="basket-toolbar">
+                <div>
+                  <h2 id="selectedTitle">已选资质</h2>
+                  <p class="copy" id="selectedCopy">确认后的资质文件会出现在这里，供下一步处理或导出。</p>
+                </div>
+                <span class="chip" id="selectedCountBadge">0 份</span>
+              </div>
+              <div class="scrollbox">
+                <div class="selected-list" id="selectedList">
+                  <div class="empty">尚未选择资质文件。</div>
+                </div>
+                <div style="height: 18px;"></div>
+                <div class="basket-toolbar" style="margin-bottom: 10px;">
+                  <div>
+                    <h2>未找到的产品</h2>
+                    <p class="copy">本轮搜索没有命中的产品会在这里单独列出，方便后续补齐。</p>
+                  </div>
+                  <span class="chip" id="missingCountBadge">0 项</span>
+                </div>
+                <div class="missing-list" id="missingList">
+                  <div class="empty">完成搜索后在这里列出未找到项。</div>
+                </div>
+              </div>
+              <div class="input-actions">
+                <button class="btn" id="clearButton" type="button" disabled>清空已选</button>
+                <button class="btn primary" id="nextButton" type="button" disabled>导出已选资质</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="delivery-review" id="deliveryReview" hidden>
+          <div class="review-head">
+            <div>
+              <h2>交付清单核对</h2>
+              <p id="reviewBatchName">正在读取当前交付批次</p>
+            </div>
+            <div class="review-summary">
+              <span class="chip" id="reviewRowCount">0 行</span>
+              <span class="chip" id="reviewMissingCount">0 个空值</span>
+              <span class="chip" id="reviewUndeliveredCount">0 项未交付</span>
+              <span class="chip" id="reviewFailedCount">0 项处理失败</span>
+            </div>
+          </div>
+          <div class="review-table-wrap">
+            <table class="review-table">
+              <thead><tr id="reviewTableHead"></tr></thead>
+              <tbody id="reviewTableBody"></tbody>
+            </table>
+          </div>
+          <div class="review-actions">
+            <button class="btn" id="reviewBackButton" type="button">返回资质选择</button>
+            <div>
+              <button class="btn" id="reviewRetryButton" type="button" hidden>重试提取失败文件</button>
+              <button class="btn" id="reviewFormalButton" type="button">当前字段写回正式库</button>
+              <button class="btn" id="reviewSaveButton" type="button">保存本批次修改</button>
+              <button class="btn primary" id="reviewGenerateButton" type="button">确认并生成交付包</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="status-line" id="notice">准备就绪。</div>
+        <div class="footer-note endpoint">索引用于查找归档；交付批次用于保存对应关系、盖章和生成客户交付包。</div>
+      </div>
+    </main>
+  </div>
+
+  <script type="application/json" id="phase2LegacySource">
+    const ui = {
+      rebuildButton: document.getElementById('rebuildButton'),
+      refreshButton: document.getElementById('refreshButton'),
+      documentCount: document.getElementById('documentCount'),
+      mergedCount: document.getElementById('mergedCount'),
+      stampedCount: document.getElementById('stampedCount'),
+      productCount: document.getElementById('productCount'),
+      statusText: document.getElementById('statusText'),
+      taskStage: document.getElementById('taskStage'),
+      taskPercent: document.getElementById('taskPercent'),
+      taskMessage: document.getElementById('taskMessage'),
+      lastIndexedAt: document.getElementById('lastIndexedAt'),
+      progressFill: document.getElementById('progressFill'),
+      sourceButtons: Array.from(document.querySelectorAll('.segment')),
+      stampFilterWrap: document.getElementById('stampFilterWrap'),
+      stampFilter: document.getElementById('stampFilter'),
+      queryInput: document.getElementById('queryInput'),
+      queryCountHint: document.getElementById('queryCountHint'),
+      searchButton: document.getElementById('searchButton'),
+      resultEmpty: document.getElementById('resultEmpty'),
+      resultList: document.getElementById('resultList'),
+      resultSummary: document.getElementById('resultSummary'),
+      selectAllButton: document.getElementById('selectAllButton'),
+      confirmButton: document.getElementById('confirmButton'),
+      currentSourceLabel: document.getElementById('currentSourceLabel'),
+      matchedCount: document.getElementById('matchedCount'),
+      missingCount: document.getElementById('missingCount'),
+      pendingCount: document.getElementById('pendingCount'),
+      selectedTitle: document.getElementById('selectedTitle'),
+      selectedCopy: document.getElementById('selectedCopy'),
+      selectedList: document.getElementById('selectedList'),
+      selectedCountBadge: document.getElementById('selectedCountBadge'),
+      missingList: document.getElementById('missingList'),
+      missingCountBadge: document.getElementById('missingCountBadge'),
+      clearButton: document.getElementById('clearButton'),
+      nextButton: document.getElementById('nextButton'),
+      notice: document.getElementById('notice'),
+    };
+
+    const state = {
+      sourceType: 'stamped',
+      stampNames: [],
+      activeTaskId: null,
+      pending: new Map(),
+      selected: new Map(),
+      missing: [],
+      groups: [],
+    };
+
+    function sourceLabel() {
+      return state.sourceType === 'merged' ? '已合并的' : '已盖章的';
+    }
+
+    function parseQueries() {
+      return ui.queryInput.value
+        .split(/[\r\n,，、;；]+/)
+        .map((item) => item.trim())
+        .filter(Boolean);
+    }
+
+    function updateQueryHint() {
+      ui.queryCountHint.textContent = String(parseQueries().length) + ' 项待检索';
+    }
+
+    function setNotice(message) {
+      ui.notice.textContent = message;
+    }
+
+    function renderTask(task) {
+      const percent = task ? Number(task.percent || 0) : 0;
+      ui.taskStage.textContent = task ? task.stage : '等待开始';
+      ui.taskPercent.textContent = String(percent) + '%';
+      ui.taskMessage.textContent = task ? task.message : '当前没有运行中的索引任务。';
+      ui.progressFill.style.width = String(percent) + '%';
+      ui.rebuildButton.disabled = Boolean(task && task.running);
+    }
+
+    function renderStatus(payload) {
+      ui.documentCount.textContent = payload.document_count;
+      ui.mergedCount.textContent = payload.merged_count;
+      ui.stampedCount.textContent = payload.stamped_count;
+      ui.productCount.textContent = payload.product_count;
+      ui.lastIndexedAt.textContent = payload.last_indexed_at || '-';
+      ui.statusText.textContent = payload.available
+        ? '索引可用，可直接开始关键字搜索。'
+        : '索引尚未建立，请先点击“更新索引”。';
+      state.stampNames = Array.isArray(payload.stamp_names) ? payload.stamp_names : [];
+      renderStampOptions();
+      renderTask(payload.task);
+      if (payload.task && payload.task.running) {
+        state.activeTaskId = payload.task.task_id;
+        window.setTimeout(pollTask, 400);
+      }
+    }
+
+    function renderStampOptions() {
+      const currentValue = ui.stampFilter.value;
+      ui.stampFilter.innerHTML = '<option value="">全部印章</option>';
+      state.stampNames.forEach((name) => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        ui.stampFilter.appendChild(option);
+      });
+      if (state.stampNames.includes(currentValue)) {
+        ui.stampFilter.value = currentValue;
+      }
+    }
+
+    async function loadStatus() {
+      const response = await fetch('/api/catalog/status', { cache: 'no-store' });
+      if (!response.ok) {
+        renderTask({ stage: '未初始化', percent: 0, message: '请先完成工作区初始化。' });
+        ui.statusText.textContent = '当前还没有可用的项目工作区。';
+        setNotice('请先完成工作区初始化，再回来更新索引。');
+        return;
+      }
+      renderStatus(await response.json());
+    }
+
+    async function pollTask() {
+      if (!state.activeTaskId) return;
+      const response = await fetch('/api/catalog/tasks/' + state.activeTaskId, { cache: 'no-store' });
+      if (!response.ok) return;
+      const payload = await response.json();
+      renderTask(payload);
+      if (payload.running) {
+        window.setTimeout(pollTask, 400);
+        return;
+      }
+      state.activeTaskId = null;
+      await loadStatus();
+      setNotice(payload.message || '资质库索引更新完成。');
+    }
+
+    function clearSearchState() {
+      state.pending.clear();
+      state.selected.clear();
+      state.missing = [];
+      state.groups = [];
+      renderResults();
+      renderSelected();
+      renderMissing();
+      renderSummary();
+    }
+
+    function renderSummary() {
+      ui.currentSourceLabel.textContent = sourceLabel();
+      ui.matchedCount.textContent = String(state.groups.length);
+      ui.missingCount.textContent = String(state.missing.length);
+      ui.pendingCount.textContent = String(state.pending.size);
+    }
+
+    function updateResultActionState() {
+      const selectableCount = state.groups.reduce((total, group) => total + group.candidates.filter((candidate) => {
+        const key = [candidate.source_type, candidate.stamp_name || '', candidate.batch_name, candidate.file_name].join('||');
+        return candidate.selectable !== false && !state.selected.has(key) && !state.pending.has(key);
+      }).length, 0);
+      const pendingCount = state.pending.size;
+      ui.selectAllButton.disabled = selectableCount === 0;
+      ui.selectAllButton.textContent = pendingCount > 0
+        ? '全选本次结果（已勾选 ' + pendingCount + '）'
+        : '全选本次结果';
+      ui.confirmButton.disabled = pendingCount === 0;
+    }
+
+    function selectAllCandidates() {
+      state.groups.forEach((group) => {
+        group.candidates.forEach((candidate) => {
+          const key = [candidate.source_type, candidate.stamp_name || '', candidate.batch_name, candidate.file_name].join('||');
+          if (candidate.selectable !== false && !state.selected.has(key)) {
+            state.pending.set(key, candidate);
+          }
+        });
+      });
+      renderResults();
+      renderSummary();
+      updateResultActionState();
+      setNotice('已全选本次检索结果，请确认加入右侧资质清单。');
+    }
+
+    function renderResults() {
+      ui.resultList.innerHTML = '';
+      if (!state.groups.length) {
+        ui.resultEmpty.style.display = 'block';
+        ui.resultSummary.textContent = '0 组结果';
+        updateResultActionState();
+        return;
+      }
+
+      ui.resultEmpty.style.display = 'none';
+      ui.resultSummary.textContent = String(state.groups.length) + ' 组结果';
+      state.groups.forEach((group) => {
+        const groupNode = document.createElement('section');
+        groupNode.className = 'result-group';
+        const head = document.createElement('div');
+        head.className = 'result-group-head';
+        head.innerHTML = '<strong>' + group.query + '</strong><span>找到 ' + group.candidate_count + ' 个候选</span>';
+        groupNode.appendChild(head);
+
+        group.candidates.forEach((candidate) => {
+          const key = [candidate.source_type, candidate.stamp_name || '', candidate.batch_name, candidate.file_name].join('||');
+          const row = document.createElement('label');
+          row.className = 'candidate' + (candidate.selectable === false ? ' blocked' : '');
+          const restriction = candidate.selectable === false
+            ? '<br /><span>不可使用：' + (candidate.restriction_message || '该资质当前不可选择') + '</span>'
+            : '';
+          row.innerHTML = '' +
+            '<input type="checkbox" data-key="' + key + '" />' +
+            '<div><strong>' + candidate.display_name + '</strong><small>' +
+            (candidate.stamp_name ? ('印章：' + candidate.stamp_name + ' / ') : '') +
+            '批次：' + candidate.batch_name + '<br />' + candidate.file_name + restriction +
+            '</small></div>' +
+            '<div class="score"><span class="score-label">匹配分</span><span class="score-value">' + candidate.score + '</span></div>';
+          const checkbox = row.querySelector('input');
+          checkbox.checked = state.pending.has(key) || state.selected.has(key);
+          checkbox.disabled = candidate.selectable === false || state.selected.has(key);
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+              state.pending.set(key, candidate);
+            } else {
+              state.pending.delete(key);
+            }
+            renderSummary();
+            updateResultActionState();
+          });
+          groupNode.appendChild(row);
+        });
+        ui.resultList.appendChild(groupNode);
+      });
+      updateResultActionState();
+    }
+
+    function renderSelected() {
+      ui.selectedList.innerHTML = '';
+      if (!state.selected.size) {
+        ui.selectedList.innerHTML = '<div class="empty">尚未选择资质文件。</div>';
+      } else {
+        state.selected.forEach((candidate, key) => {
+          const item = document.createElement('div');
+          item.className = 'selected-item';
+          item.innerHTML = '' +
+            '<div class="selected-item-row">' +
+            '<div><strong>' + candidate.display_name + '</strong><small>' +
+            (candidate.stamp_name ? ('印章：' + candidate.stamp_name + ' / ') : '') +
+            '批次：' + candidate.batch_name + '<br />' + candidate.file_name +
+            '</small></div>' +
+            '<button class="text-btn" type="button" data-key="' + key + '">×</button>' +
+            '</div>';
+          item.querySelector('button').addEventListener('click', () => {
+            state.selected.delete(key);
+            renderResults();
+            renderSelected();
+            renderSummary();
+            updateActionState();
+          });
+          ui.selectedList.appendChild(item);
+        });
+      }
+      ui.selectedCountBadge.textContent = String(state.selected.size) + ' 份';
+      updateActionState();
+    }
+
+    function renderMissing() {
+      ui.missingList.innerHTML = '';
+      if (!state.missing.length) {
+        ui.missingList.innerHTML = '<div class="empty">完成搜索后在这里列出未找到项。</div>';
+      } else {
+        state.missing.forEach((name) => {
+          const item = document.createElement('div');
+          item.className = 'missing-item';
+          item.innerHTML = '<strong>' + name + '</strong><small>' + sourceLabel() + ' 资质库中未找到匹配文件。</small>';
+          ui.missingList.appendChild(item);
+        });
+      }
+      ui.missingCountBadge.textContent = String(state.missing.length) + ' 项';
+    }
+
+    function updateActionState() {
+      const hasSelection = state.selected.size > 0;
+      ui.clearButton.disabled = !hasSelection;
+      ui.nextButton.disabled = !hasSelection;
+      if (state.sourceType === 'merged') {
+        ui.selectedTitle.textContent = '待盖章资质';
+        ui.selectedCopy.textContent = '已合并文件确认后，可进入下一步选择印章。';
+        ui.nextButton.textContent = '下一步：选择印章';
+      } else {
+        ui.selectedTitle.textContent = '已选资质';
+        ui.selectedCopy.textContent = '已盖章文件确认后，可继续整理导出。';
+        ui.nextButton.textContent = '导出已选资质';
+      }
+    }
+
+    async function handleSearch() {
+      const queries = parseQueries();
+      updateQueryHint();
+      if (!queries.length) {
+        setNotice('请至少输入一个产品关键字。');
+        return;
+      }
+
+      ui.searchButton.disabled = true;
+      setNotice('正在检索 ' + queries.length + ' 个产品关键字...');
+      try {
+        const response = await fetch('/api/catalog/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source_type: state.sourceType,
+            stamp_name: state.sourceType === 'stamped' ? (ui.stampFilter.value || null) : null,
+            queries,
+          }),
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          setNotice((payload.error && payload.error.message) || '检索失败。');
+          return;
+        }
+        state.pending.clear();
+        state.selected.clear();
+        state.groups = payload.results || [];
+        state.missing = payload.missing_queries || [];
+        renderResults();
+        renderSelected();
+        renderMissing();
+        renderSummary();
+        const selectedStamp = payload.stamp_name ? '，印章：' + payload.stamp_name : '';
+        setNotice('检索完成：来源 ' + sourceLabel() + selectedStamp + '，共输入 ' + payload.query_count + ' 项，找到 ' + payload.matched_query_count + ' 项，未找到 ' + state.missing.length + ' 项。');
+      } catch (error) {
+        setNotice('检索失败，请检查当前工作区索引是否已建立。');
+      } finally {
+        ui.searchButton.disabled = false;
+      }
+    }
+
+    ui.queryInput.addEventListener('input', updateQueryHint);
+
+    ui.sourceButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        ui.sourceButtons.forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        state.sourceType = button.dataset.source;
+        ui.stampFilterWrap.style.visibility = state.sourceType === 'stamped' ? 'visible' : 'hidden';
+        clearSearchState();
+        updateActionState();
+        setNotice('已切换到“' + sourceLabel() + '”资质库，请重新检索。');
+      });
+    });
+
+    ui.stampFilter.addEventListener('change', () => {
+      clearSearchState();
+      setNotice('印章筛选已切换，请重新检索。');
+    });
+
+    ui.refreshButton.addEventListener('click', async () => {
+      await loadStatus();
+      setNotice('当前资质库状态已刷新。');
+    });
+
+    ui.rebuildButton.addEventListener('click', async () => {
+      const response = await fetch('/api/catalog/rebuild', { method: 'POST' });
+      if (!response.ok) {
+        setNotice('索引任务启动失败。');
+        return;
+      }
+      const payload = await response.json();
+      state.activeTaskId = payload.task_id;
+      renderTask({ stage: '准备中', percent: 0, message: '正在启动索引任务。', running: true });
+      setNotice('资质库索引任务已启动。');
+      window.setTimeout(pollTask, 250);
+    });
+
+    ui.searchButton.addEventListener('click', handleSearch);
+
+    ui.selectAllButton.addEventListener('click', selectAllCandidates);
+
+    ui.confirmButton.addEventListener('click', () => {
+      state.pending.forEach((candidate, key) => state.selected.set(key, candidate));
+      state.pending.clear();
+      renderResults();
+      renderSelected();
+      renderSummary();
+      setNotice('已确认加入右侧资质清单。');
+    });
+
+    ui.clearButton.addEventListener('click', () => {
+      state.pending.clear();
+      state.selected.clear();
+      renderResults();
+      renderSelected();
+      renderSummary();
+      setNotice('已清空右侧已选资质。');
+    });
+
+    ui.nextButton.addEventListener('click', async () => {
+      if (!state.selected.size) return;
+      if (state.sourceType === 'merged') {
+        const selectedFiles = Array.from(state.selected.values()).map((candidate) => candidate.file_path);
+        ui.nextButton.disabled = true;
+        setNotice('正在把已选合并文件送入盖章流程...');
+        try {
+          const response = await fetch('/api/workspace/import/merged-files', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ file_paths: selectedFiles }),
+          });
+          const payload = await response.json();
+          if (!response.ok) {
+            setNotice((payload.error && payload.error.message) || '送入盖章流程失败。');
+            return;
+          }
+          window.sessionStorage.setItem('phase2MergedSelection', JSON.stringify(payload));
+          window.location.href = '/?handoff=phase2-merged';
+          return;
+        } catch (error) {
+          setNotice('送入盖章流程失败，请稍后重试。');
+          return;
+        } finally {
+          updateActionState();
+        }
+      }
+      ui.nextButton.disabled = true;
+      setNotice('正在生成已选资质 ZIP...');
+      try {
+        const requestBody = JSON.stringify({
+          document_ids: Array.from(state.selected.values()).map((candidate) => candidate.document_id),
+        });
+        const nativeApi = window.pywebview?.api;
+        if (nativeApi?.save_file) {
+          const result = await nativeApi.save_file('/api/catalog/export', 'POST', requestBody, '已选资质.zip');
+          if (result.status === 'error') throw new Error(result.message || '导出已选资质失败。');
+          if (result.status === 'saved') setNotice('已导出 ' + state.selected.size + ' 份资质。');
+          return;
+        }
+        const response = await fetch('/api/catalog/export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: requestBody,
+        });
+        if (!response.ok) {
+          const payload = await response.json();
+          setNotice((payload.error && payload.error.message) || '导出已选资质失败。');
+          return;
+        }
+        const blob = await response.blob();
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const encodedName = disposition.match(/filename\*=utf-8''([^;]+)/i);
+        const plainName = disposition.match(/filename="?([^";]+)"?/i);
+        const fileName = encodedName
+          ? decodeURIComponent(encodedName[1])
+          : (plainName ? plainName[1] : '已选资质.zip');
+        const downloadUrl = URL.createObjectURL(blob);
+        const downloadLink = document.createElement('a');
+        downloadLink.href = downloadUrl;
+        downloadLink.download = fileName;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        setNotice('已导出 ' + state.selected.size + ' 份资质，ZIP 下载已开始。');
+      } catch (error) {
+        setNotice('导出已选资质失败，请稍后重试。');
+      } finally {
+        updateActionState();
+      }
+    });
+
+    updateQueryHint();
+    renderSummary();
+    renderResults();
+    renderSelected();
+    renderMissing();
+    updateActionState();
+    loadStatus();
+  </script>
+  <script src="/phase2-production.js"></script>
+</body>
+</html>
