@@ -459,6 +459,7 @@ def test_register_product_bag_creates_fixed_certificate_slots(tmp_path: Path) ->
     assert [tuple(row) for row in slots] == [
         ("business_license", "missing", None),
         ("food_production_license", "missing", None),
+        ("food_operation_license", "missing", None),
         ("inspection_report", "missing", None),
         ("other_materials", "missing", None),
     ]
