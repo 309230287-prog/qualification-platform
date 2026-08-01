@@ -2405,6 +2405,26 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         )
     ):
         add("食品生产许可证", 8, "生产许可明细特征")
+    # 食品经营许可证内容特征（OCR 常识别不出完整标题，
+    # 但"主体业态/食品经营者"等表格内容特征明确）
+    if any(
+        marker in compact_text
+        for marker in (
+            "主体业态",
+            "食品销售经营者",
+            "食品经营者名称",
+            "食品经营许可",
+            "预包装食品单位备案凭证",
+        )
+    ):
+        add("食品经营许可证", 10, "食品经营内容特征")
+    # 营业执照 OCR 残缺容错：标题常被识别成"营业执"等残片，
+    # 配合统一社会信用代码可确认是营业执照。
+    if (
+        "营业执" in compact_text
+        and "统一社会信用代码" in compact_text
+    ):
+        add("营业执照", 12, "营业执照残片+统一社会信用代码")
     detail_header_count = sum(
         marker in compact_text
         for marker in (
@@ -2907,7 +2927,35 @@ def extract_certificate_date_candidates(
 ) -> tuple[MonitorDateCandidate, ...]:
     """Return every traceable date candidate without changing legacy rule results."""
     if certificate_type == "待确认":
-        return ()
+        # 类型未确认的页面也提取全部日期作为候选（pending），
+        # 供人工确认类型时参考，避免"类型未知→字段全空→全要补录"。
+        effective_today = today or date.today()
+        pending_candidates: list[MonitorDateCandidate] = []
+        seen_values: set[tuple[int, date]] = set()
+        for page in page_texts:
+            for matched_date in _extract_dates(page.text):
+                identity = (page.page_number, matched_date)
+                if identity in seen_values:
+                    continue
+                seen_values.add(identity)
+                pending_candidates.append(
+                    MonitorDateCandidate(
+                        field_type="key_date",
+                        label="日期",
+                        raw_value=matched_date.isoformat(),
+                        normalized_value=matched_date.isoformat(),
+                        page_number=page.page_number,
+                        evidence_text=_line_containing_date(page.text, matched_date),
+                        source_type=page.source,
+                        source_version="",
+                        preprocessing_profile="",
+                        confidence=None,
+                        rule_code="DATE_CANDIDATE_UNCLASSIFIED",
+                        decision_status="pending",
+                        rejection_reason="证件类型未确认，日期仅作参考，需人工确认。",
+                    )
+                )
+        return tuple(pending_candidates)
     effective_today = today or date.today()
     analysis = _analyze_certificate_section(
         page_texts,
@@ -3008,6 +3056,47 @@ def extract_certificate_date_candidates(
                 rejection_reason=rejection_reason,
             )
         )
+
+    # 兜底：规则分析得出了关键日期（如营业执照成立日期/长期），
+    # 但没有命中任何标签候选（营业执照通常无"有效期至"字样）——
+    # 此时把分析结果补为候选，避免日期字段永远为空导致待确认。
+    if not candidates:
+        if analysis.key_date is not None:
+            candidates.append(
+                MonitorDateCandidate(
+                    field_type="key_date",
+                    label=analysis.evidence_label or "关键日期",
+                    raw_value=analysis.key_date,
+                    normalized_value=analysis.key_date,
+                    page_number=analysis.evidence_page or 1,
+                    evidence_text=analysis.evidence_text or "",
+                    source_type=analysis.evidence_source or "embedded_text",
+                    source_version="",
+                    preprocessing_profile="",
+                    confidence=None,
+                    rule_code=analysis.rule_code,
+                    decision_status="selected",
+                    rejection_reason=None,
+                )
+            )
+        if analysis.expiry_date is not None:
+            candidates.append(
+                MonitorDateCandidate(
+                    field_type="expiry_date",
+                    label=analysis.evidence_label or "到期日",
+                    raw_value=analysis.expiry_date,
+                    normalized_value=analysis.expiry_date,
+                    page_number=analysis.evidence_page or 1,
+                    evidence_text=analysis.evidence_text or "",
+                    source_type=analysis.evidence_source or "embedded_text",
+                    source_version="",
+                    preprocessing_profile="",
+                    confidence=None,
+                    rule_code=analysis.rule_code,
+                    decision_status="selected",
+                    rejection_reason=None,
+                )
+            )
 
     if certificate_type in _QUALIFICATION_CERTIFICATE_TYPES:
         selected_issue_date: str | None = None

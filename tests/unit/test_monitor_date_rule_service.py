@@ -3886,7 +3886,8 @@ def test_food_production_license_explicit_expiry_candidate_is_selected() -> None
     assert expiry.rejection_reason is None
 
 
-def test_unknown_document_does_not_select_date_fields() -> None:
+def test_unknown_document_extracts_pending_date_candidates_only() -> None:
+    """类型未确认页也提取日期候选（pending），供人工确认时参考，但不自动选中。"""
     candidates = extract_certificate_date_candidates(
         [
             MonitorPageText(
@@ -3898,7 +3899,10 @@ def test_unknown_document_does_not_select_date_fields() -> None:
         today=date(2026, 7, 28),
     )
 
-    assert candidates == ()
+    assert len(candidates) == 1
+    assert candidates[0].normalized_value == "2028-12-31"
+    assert candidates[0].decision_status == "pending"
+    assert all(c.decision_status != "selected" for c in candidates)
 
 
 def test_special_field_conflicts_keep_first_tentative_and_require_review() -> None:
