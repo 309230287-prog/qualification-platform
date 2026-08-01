@@ -60,12 +60,14 @@ def test_ingests_each_completed_pdf_as_one_product_bag_with_four_slots(
     assert [tuple(row) for row in slot_rows] == [
         ("001白菜", "business_license", 1),
         ("001白菜", "food_production_license", 2),
-        ("001白菜", "inspection_report", 3),
-        ("001白菜", "other_materials", 4),
+        ("001白菜", "food_operation_license", 3),
+        ("001白菜", "inspection_report", 4),
+        ("001白菜", "other_materials", 5),
         ("002萝卜", "business_license", 1),
         ("002萝卜", "food_production_license", 2),
-        ("002萝卜", "inspection_report", 3),
-        ("002萝卜", "other_materials", 4),
+        ("002萝卜", "food_operation_license", 3),
+        ("002萝卜", "inspection_report", 4),
+        ("002萝卜", "other_materials", 5),
     ]
 
 
@@ -89,7 +91,7 @@ def test_ingestion_keeps_same_product_and_adds_new_version_when_file_changes(
         assert connection.execute("SELECT COUNT(*) FROM document_versions").fetchone()[0] == 2
         assert (
             connection.execute("SELECT COUNT(*) FROM product_certificate_slots").fetchone()[0]
-            == 4
+            == 5
         )
 
 

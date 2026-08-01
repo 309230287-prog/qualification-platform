@@ -423,3 +423,11 @@ def test_mirror_rejects_pointer_escape_and_bad_hash_without_replacing_cache(
     bad_hash = refresh_local_mirror(remote_database, mirror, allow_offline=True)
     assert bad_hash.offline is True
     assert mirror.read_bytes() == original
+
+
+def test_company_match_includes_food_operation_license(tmp_path: Path) -> None:
+    """T5.2: 食品经营许可证槽位纳入厂商比对配置。"""
+    from app.services.unified_ledger_service import _COMPANY_MATCH_SLOT_LABELS
+
+    assert "food_operation_license" in _COMPANY_MATCH_SLOT_LABELS
+    assert _COMPANY_MATCH_SLOT_LABELS["food_operation_license"] == "食品经营许可证公司名称"

@@ -69,6 +69,7 @@ def test_archive_update_refreshes_monitor_database_and_unified_product_bag_ledge
     assert [tuple(row) for row in slots] == [
         ("business_license",),
         ("food_production_license",),
+        ("food_operation_license",),
         ("inspection_report",),
         ("other_materials",),
     ]

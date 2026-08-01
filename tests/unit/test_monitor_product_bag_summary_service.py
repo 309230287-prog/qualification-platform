@@ -170,6 +170,11 @@ def test_fetch_product_bag_summary_returns_company_match_results(tmp_path: Path)
             "mismatch",
             "营业执照公司名称与检测报告公司名称不一致。",
         ),
+        (
+            "食品经营许可证公司名称",
+            "pending",
+            "缺少营业执照公司名称或食品经营许可证公司名称，需人工确认。",
+        ),
     ]
 
 

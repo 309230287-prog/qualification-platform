@@ -612,6 +612,12 @@ def test_links_recognized_certificates_to_product_bag_slots(tmp_path: Path) -> N
             "自动识别为食品生产许可证。",
         ),
         (
+            "food_operation_license",
+            "missing",
+            None,
+            None,
+        ),
+        (
             "inspection_report",
             "present",
             "inspection_report",
@@ -1167,6 +1173,11 @@ def test_persists_company_match_results_between_core_certificates(
             "食品生产许可证公司名称",
             "matched",
             "营业执照公司名称与食品生产许可证公司名称一致。",
+        ),
+        (
+            "食品经营许可证公司名称",
+            "pending",
+            "缺少营业执照公司名称或食品经营许可证公司名称，需人工确认。",
         ),
     ]
 

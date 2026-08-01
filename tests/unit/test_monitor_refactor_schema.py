@@ -430,6 +430,7 @@ def test_register_product_bag_creates_fixed_certificate_slots(tmp_path: Path) ->
     assert result.slot_types == (
         "business_license",
         "food_production_license",
+        "food_operation_license",
         "inspection_report",
         "other_materials",
     )
