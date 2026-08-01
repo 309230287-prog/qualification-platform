@@ -19,6 +19,7 @@ from app.services.monitor_date_rule_service import (
     extract_certificate_company_candidates,
     extract_certificate_date_candidates,
     extract_certificate_special_field_candidates,
+    load_certificate_rules,
     segment_document_certificates,
 )
 from app.services.unified_ledger_service import UnifiedLedger
@@ -405,23 +406,28 @@ def persist_monitor_document_evidence(
             # 根据字段候选状态自动计算人工确认需求（按证件类型区分关键字段）：
             # - 检测报告：识别出报告日期/检测日期即可，单位名不叫 company_name；
             # - 其他证件：公司名 + 关键日期（营业执照长期有效只有成立日期也正常）。
-            # 全部关键字段 selected → 无需人工；缺失/冲突 → needs_review。
+            # T6: review 规则配置驱动——主体必选 + 日期任一。
+            # 配置 review_rules: 首个字段为主体(必选), 其余为日期组(任一即可)。
             selected_types = {
                 candidate.field_type
                 for candidate in field_candidates
                 if candidate.decision_status == "selected"
             }
-            if certificate_type == "检测报告":
-                needs_review = not any(
-                    field in selected_types for field in ("expiry_date", "key_date")
-                )
+            rules_config = load_certificate_rules()
+            category_key = "inspection_report" if certificate_type == "检测报告" else "food_related"
+            if certificate_type == "营业执照":
+                category_key = "business_license"
+            required_fields = tuple(
+                rules_config.get("review_rules", {}).get(category_key, ())
+            )
+            if not required_fields:
+                needs_review = True
             else:
+                subject_field = required_fields[0]
+                date_fields = required_fields[1:]
                 needs_review = not (
-                    "company_name" in selected_types
-                    and any(
-                        field in selected_types
-                        for field in ("expiry_date", "key_date")
-                    )
+                    subject_field in selected_types
+                    and any(field in selected_types for field in date_fields)
                 )
             computed_review = "needs_review" if needs_review else "not_required"
             connection.execute(
