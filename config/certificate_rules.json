@@ -196,6 +196,8 @@
     "authorization": "授权书",
     "other_materials": "其他资料",
     "unknown_document": "待确认",
-    "import_inspection_certificate": "入境货物检验检疫证明"
+    "import_inspection_certificate": "入境货物检验检疫证明",
+    "food_related": "食品相关证件",
+    "unsupported_document": "未支持证件"
   }
 }

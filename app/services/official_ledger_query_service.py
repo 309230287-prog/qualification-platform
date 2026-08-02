@@ -537,24 +537,41 @@ def official_product_status_counts(product: OfficialProductRecord) -> dict[str, 
     return counts
 
 
+_RUNTIME_FAILURE_MARKERS = (
+    "OCR运行失败",
+    "页面文字不完整",
+    "扫描失败",
+    "运行失败",
+    "任务失败",
+    "无法读取",
+)
+
+
 def official_product_processing_status(product: OfficialProductRecord) -> str:
+    """区分"运行异常"（OCR/处理真失败）与"存在待确认"（业务待确认）。
+
+    当前 issue 体系只有业务类 issue（缺证件/类型待确认/过期阻断），
+    运行失败类 issue 尚未接入，故 open_issues 不等于运行异常。
+    """
     if product.pending_new_version:
         return "待确认新版本"
-    if product.open_issues:
+    if any(
+        marker in issue
+        for issue in product.open_issues
+        for marker in _RUNTIME_FAILURE_MARKERS
+    ):
         return "运行异常"
-    if official_product_pending_reasons(product):
+    if product.open_issues or official_product_pending_reasons(product):
         return "存在待确认"
     return "当前正式结果"
 
 
 def official_product_certificate_name(certificate: OfficialCertificateRecord) -> str:
-    return {
-        "business_license": "营业执照",
-        "food_production_license": "食品生产许可证",
-        "food_business_license": "食品经营许可证",
-        "small_workshop_registration": "食品生产加工小作坊登记证",
-        "inspection_report": "检测报告",
-    }.get(certificate.certificate_type, certificate.certificate_type)
+    # 配置驱动显示名兜底（unknown_document/food_related/进口检验检疫等
+    # 新类型在此显示中文，不再直接暴露英文代码）
+    from app.services.monitor_date_rule_service import display_name_for_type
+
+    return display_name_for_type(certificate.certificate_type)
 
 
 def official_monitor_records(paths: ProjectPaths) -> list[MonitorRecord]:

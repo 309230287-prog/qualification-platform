@@ -630,7 +630,7 @@ async def test_shadow_official_detail_supports_product_id_and_returns_minimum_co
     assert record["certificate_count"] == 2
     assert record["normal_count"] == 1
     assert record["warning_count"] == 1
-    assert record["processing_status"] == "运行异常"
+    assert record["processing_status"] == "存在待确认"
     assert record["review_status"] == "partially_confirmed"
     assert "产品待复核" in record["pending_reasons"]
     assert record["result_version"] == "RULE-OFFICIAL-V2"
