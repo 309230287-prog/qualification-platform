@@ -36,6 +36,7 @@ _CERTIFICATE_TYPE_CODES = {
     "食品安全管理体系认证证书": "food_safety_management_certificate",
     "商品条码系统成员证书": "barcode_membership_certificate",
     "食品相关证件": "food_related",
+    "入境货物检验检疫证明": "import_inspection_certificate",
     "检测报告": "inspection_report",
     "授权书": "authorization",
     "待确认": "unknown_document",
@@ -64,6 +65,7 @@ _PRODUCT_SLOT_BY_CERTIFICATE_TYPE = {
     "food_safety_management_certificate": "food_production_license",
     "barcode_membership_certificate": "food_related",
     "food_related": "food_related",
+    "import_inspection_certificate": "food_related",
     "inspection_report": "inspection_report",
     "authorization": "other_materials",
     "other_materials": "other_materials",
@@ -80,6 +82,7 @@ _AUTO_SLOT_REASON = {
     "food_safety_management_certificate": "自动识别为食品安全管理体系认证证书。",
     "barcode_membership_certificate": "自动识别为商品条码系统成员证书。",
     "food_related": "自动识别为食品相关证件。",
+    "import_inspection_certificate": "自动识别为入境货物检验检疫证明。",
     "inspection_report": "自动识别为检测报告。",
     "other_materials": "自动识别为其他资料。",
 }
@@ -414,9 +417,13 @@ def persist_monitor_document_evidence(
                 if candidate.decision_status == "selected"
             }
             rules_config = load_certificate_rules()
-            category_key = "inspection_report" if certificate_type == "检测报告" else "food_related"
-            if certificate_type == "营业执照":
+            # 用英文类型代码判断（certificate_type 已转英文，此前中文比较永远 False）
+            if certificate_type == "inspection_report":
+                category_key = "inspection_report"
+            elif certificate_type == "business_license":
                 category_key = "business_license"
+            else:
+                category_key = "food_related"
             required_fields = tuple(
                 rules_config.get("review_rules", {}).get(category_key, ())
             )

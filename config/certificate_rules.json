@@ -173,7 +173,9 @@
       "名称",
       "单位名称",
       "场所名称",
-      "持证单位"
+      "持证单位",
+      "收货人",
+      "发货人"
     ]
   },
   "display_names": {
@@ -190,6 +192,7 @@
     "small_workshop_registration": "食品生产加工小作坊登记证",
     "authorization": "授权书",
     "other_materials": "其他资料",
-    "unknown_document": "待确认"
+    "unknown_document": "待确认",
+    "import_inspection_certificate": "入境货物检验检疫证明"
   }
 }

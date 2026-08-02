@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -113,6 +114,16 @@ class MonitorOcrCacheService:
             with lock_path.open("x", encoding="utf-8") as handle:
                 handle.write(writer_token)
         except FileExistsError as exc:
+            # 陈旧锁检测：锁文件超过10分钟视为崩溃残留，移除后重试
+            try:
+                age = time.time() - lock_path.stat().st_mtime
+                if age > 600:
+                    lock_path.unlink(missing_ok=True)
+                    with lock_path.open("x", encoding="utf-8") as handle:
+                        handle.write(writer_token)
+                    return
+            except OSError:
+                pass
             raise MonitorOcrCacheConflictError("监控OCR缓存写入冲突：目标缓存已被占用。") from exc
 
     def _isolate_corrupt_file(self, cache_path: Path) -> None:

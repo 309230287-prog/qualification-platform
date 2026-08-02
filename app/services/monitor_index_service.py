@@ -479,22 +479,45 @@ def _extract_monitor_ocr_pages(
                 )
             )
             continue
-        result = recognize_monitor_page_cached(
-            cache_service=cache_service,
-            runtime=runtime,
-            image=image,
-            pdf_hash=pdf_hash,
-            page_number=page_number,
-            render_dpi=200,
-            rotation=0,
-            preprocess_version="monitor-page-v1",
-            cache_profile_id=_build_monitor_ocr_cache_profile_id(
+        # 单页 OCR 失败不崩溃整体：记录错误证据后继续其他页
+        try:
+            result = recognize_monitor_page_cached(
+                cache_service=cache_service,
                 runtime=runtime,
+                image=image,
                 pdf_hash=pdf_hash,
                 page_number=page_number,
-            ),
-            writer_token=f"monitor-{page_number}",
-        )
+                render_dpi=200,
+                rotation=0,
+                preprocess_version="monitor-page-v1",
+                cache_profile_id=_build_monitor_ocr_cache_profile_id(
+                    runtime=runtime,
+                    pdf_hash=pdf_hash,
+                    page_number=page_number,
+                ),
+                writer_token=f"monitor-{page_number}",
+            )
+        except Exception as exc:
+            logger.warning(
+                "监控OCR第%d页失败，保留错误证据: %s", page_number, exc
+            )
+            pages.append(
+                MonitorPageText(
+                    page_number=page_number,
+                    text="",
+                    source="ocr",
+                    evidences=(
+                        MonitorTextEvidence(
+                            source_type="rapidocr",
+                            raw_text="",
+                            source_version=runtime.profile_id,
+                            preprocessing_profile="monitor-page-v1",
+                            error_message=str(exc)[:200],
+                        ),
+                    ),
+                )
+            )
+            continue
         text = "\n".join(
             str(item.get("text", "")).strip()
             for item in result.lines

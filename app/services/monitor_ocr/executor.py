@@ -50,7 +50,15 @@ def run_monitor_ocr_page_tasks(
     for task in tasks:
         if cancel_check():
             break
-        result = dict(processor(task))
+        # 单页失败不崩溃批次：记录错误结果并继续
+        try:
+            result = dict(processor(task))
+        except Exception as exc:  # noqa: BLE001 - 单页OCR失败不应中断整个批次
+            result = {
+                "page_number": int(task.get("page_number", 0)),
+                "error": str(exc)[:300],
+                "status": "failed",
+            }
         results.append(result)
         _write_json_atomic(
             pages_dir / f"{len(results):06d}.json",
