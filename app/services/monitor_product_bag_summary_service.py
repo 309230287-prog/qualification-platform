@@ -346,7 +346,11 @@ def fetch_product_bag_summary(
                 ),
                 pending_reason=str(row["pending_reason"]),
                 certificate_id=str(row["certificate_id"]),
-                certificate_type=str(row["certificate_type"]),
+                certificate_type=(
+                    display_name_for_type(str(row["certificate_type"]))
+                    if row["certificate_type"] is not None
+                    else None
+                ),
                 reviewer=str(row["reviewer"]),
                 reviewed_at=str(row["reviewed_at"]),
             )
@@ -394,7 +398,7 @@ def _certificate_versions_for_slot(
         ProductCertificateVersionSummary(
             certificate_id=str(row["certificate_id"]),
             document_version_id=str(row["document_version_id"]),
-            certificate_type=str(row["certificate_type"]),
+            certificate_type=display_name_for_type(str(row["certificate_type"])),
             recognition_status=str(row["recognition_status"]),
             review_status=str(row["review_status"]),
             validity_status=str(row["validity_status"]),

@@ -160,6 +160,7 @@ class MonitorStatusResponse(BaseModel):
     warning_count: int
     expired_count: int
     pending_count: int
+    isolated_count: int = 0
     last_indexed_at: str | None = None
     task: MonitorTaskResponse | None = None
 
@@ -968,6 +969,9 @@ def _summary_response(paths: ProjectPaths) -> MonitorStatusResponse:
             "warning_count": counts["warning"],
             "expired_count": counts["expired"],
             "pending_count": counts["pending"],
+            "isolated_count": sum(
+                record.isolation_state == "isolated" for record in records
+            ),
             "last_indexed_at": None,
         }
     else:
@@ -983,6 +987,7 @@ def _summary_response(paths: ProjectPaths) -> MonitorStatusResponse:
             "warning_count": summary.warning_count,
             "expired_count": summary.expired_count,
             "pending_count": summary.pending_count,
+            "isolated_count": summary.isolated_count,
             "last_indexed_at": summary.last_indexed_at,
         }
     state = str(values.pop("state"))

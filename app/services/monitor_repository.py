@@ -30,6 +30,7 @@ class MonitorSummary:
     warning_count: int
     expired_count: int
     pending_count: int
+    isolated_count: int
     last_indexed_at: str | None
 
 
@@ -531,6 +532,9 @@ class MonitorRepository:
                 warning_count=sum(1 for item in records if item.status == "warning"),
                 expired_count=sum(1 for item in records if item.status == "expired"),
                 pending_count=sum(1 for item in records if item.status == "pending"),
+                isolated_count=sum(
+                    1 for item in records if item.isolation_state == "isolated"
+                ),
                 last_indexed_at=last_indexed_at,
             )
 
