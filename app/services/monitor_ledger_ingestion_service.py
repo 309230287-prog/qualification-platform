@@ -36,6 +36,9 @@ _CERTIFICATE_TYPE_CODES = {
     "食品安全管理体系认证证书": "food_safety_management_certificate",
     "商品条码系统成员证书": "barcode_membership_certificate",
     "食品相关证件": "food_related",
+    # classify_page_text 三分类兜底直接返回英文 food_related（有测试锁定），
+    # 必须显式映射，否则认证证书/清真证等兜底页会落成 unsupported_document
+    "food_related": "food_related",
     "入境货物检验检疫证明": "import_inspection_certificate",
     "检测报告": "inspection_report",
     "授权书": "authorization",

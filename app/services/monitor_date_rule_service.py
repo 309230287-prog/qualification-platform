@@ -2548,8 +2548,11 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         compact_text,
         re.I,
     )
+    # 统一社会信用代码是所有企业证件(营业执照/QMS/FSMS/清真证/条码证书等)
+    # 的通用标识，只能作辅助分(3)，不能单独(8)触发营业执照判定——
+    # 否则认证证书页会被误判为营业执照（真实样本: 1高盛 QMS 页）。
     if "统一社会信用代码" in compact_text and social_credit_code:
-        add("营业执照", 8, "统一社会信用代码")
+        add("营业执照", 3, "统一社会信用代码(辅助)")
     registration_markers = ("法定代表人", "成立日期", "登记机关", "经营范围", "注册资本")
     registration_marker_count = sum(
         marker in compact_text for marker in registration_markers
@@ -2695,7 +2698,7 @@ def plan_key_ocr_pages(
             in {
                 "SC许可编号",
                 "JY许可编号 + 多个经营许可字段",
-                "统一社会信用代码",
+                "统一社会信用代码(辅助)",
                 "报告编号",
                 "独立中文前缀报告编号",
             }
