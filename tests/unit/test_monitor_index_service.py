@@ -683,3 +683,24 @@ def test_ledger_pending_sync_skips_documents_missing_from_snapshot(
 
     assert calls == []
     assert repository.get_meta("ledger_pending_sync") in (None, "[]")
+
+
+def test_report_party_names_found_on_continuation_page(
+    tmp_path: Path,
+) -> None:
+    """#23: 检测报告公司名出现在续页时仍应提取（不只搜第 1 页）。"""
+    paths = ProjectPaths(tmp_path / "project")
+    paths.initialize()
+    _write_chinese_pdf(
+        paths.completed_archives / "合并完成" / "批次A" / "多页报告产品.pdf",
+        [
+            ["检测报告", "报告编号 BG2026001"],
+            ["委托单位 广州示例食品有限公司", "签发日期 2025年07月20日", "第2页 共2页"],
+        ],
+    )
+
+    snapshot = build_monitor_snapshot(paths, today=date(2026, 7, 21))
+
+    record = snapshot.merged_documents[0]
+    assert record.report_party_names == ("广州示例食品有限公司",)
+    assert record.report_party_fields == ("委托单位=广州示例食品有限公司",)
