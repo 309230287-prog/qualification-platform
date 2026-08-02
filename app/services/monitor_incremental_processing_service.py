@@ -317,6 +317,7 @@ def process_incremental_archive_changes(
     operator: str = "系统增量处理",
     archive_paths: list[Path] | None = None,
     force_reprocess: bool = False,
+    progress_callback: Callable[[int, int, Path], None] | None = None,
 ) -> IncrementalBatchResult:
     """Discover completed PDFs and process only new or changed official inputs."""
     ledger = UnifiedLedger(_unified_ledger_path(paths))
@@ -333,7 +334,10 @@ def process_incremental_archive_changes(
         pdfs = sorted({Path(path).resolve() for path in archive_paths if Path(path).is_file()})
     processed = reused = activated = candidates = 0
     failures: list[str] = []
-    for pdf_path in pdfs:
+    total = len(pdfs)
+    for index, pdf_path in enumerate(pdfs, start=1):
+        if progress_callback is not None:
+            progress_callback(index, total, pdf_path)
         try:
             input_sha256 = _file_sha256(pdf_path)
             document_id = _find_or_register_archive_document(

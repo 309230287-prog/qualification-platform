@@ -1190,9 +1190,20 @@ def refresh_monitor_index_incremental(
     repository = MonitorRepository(monitor_database_path(paths))
     repository.create_online_backup("before-refresh")
     page_text_provider = CachedMonitorPageTextProvider(repository, extractor=extractor)
+
+    def report_progress(index: int, item_total: int, pdf_path: Path) -> None:
+        monitor_status_service.report(
+            task_id,
+            stage="扫描归档",
+            completed=index,
+            total=item_total,
+            message=f"已检查 {pdf_path.name}",
+        )
+
     snapshot = build_monitor_snapshot(
         paths,
         archive_pdfs=archive_pdfs,
+        progress_callback=report_progress,
         page_text_provider=page_text_provider,
     )
     repository.apply_archive_update(snapshot)

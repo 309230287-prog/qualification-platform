@@ -2246,10 +2246,36 @@ def _monitor_refresh_legacy() -> MonitorRebuildAcceptedResponse:
                     extractor=_product_bag_page_extractor(paths),
                     reuse_same_hash_across_versions=True,
                 )
+                shadow_root = paths.completed_archives / "合并完成"
+                shadow_pdfs = (
+                    sorted(path for path in shadow_root.glob("*/*.pdf") if path.is_file())
+                    if shadow_root.is_dir()
+                    else []
+                )
+                monitor_status_service.report(
+                    task_id,
+                    stage="刷新资料库",
+                    completed=0,
+                    total=len(shadow_pdfs),
+                    message=f"正在检查 {len(shadow_pdfs)} 份合并完成归档。",
+                )
+
+                def report_shadow_progress(
+                    index: int, item_total: int, pdf_path: Path
+                ) -> None:
+                    monitor_status_service.report(
+                        task_id,
+                        stage="刷新资料库",
+                        completed=index,
+                        total=item_total,
+                        message=f"已检查 {pdf_path.name}",
+                    )
+
                 result = process_incremental_archive_changes(
                     paths,
                     page_text_provider=provider,
                     auto_activate=True,
+                    progress_callback=report_shadow_progress,
                 )
                 outcome = "success" if not result.failures else "partial"
                 operation_log_service.append(

@@ -19,6 +19,7 @@ from app.services.monitor_product_bag_ingestion_service import (
     ProductBagIngestionResult,
     ingest_completed_archives_as_product_bags,
 )
+from app.services.monitor_status_service import monitor_status_service
 from app.services.official_ledger_query_service import save_formal_data_source_mode
 from app.services.unified_ledger_service import UnifiedLedger
 
@@ -386,6 +387,14 @@ def run_product_bag_scan_task(
     """Process the frozen task snapshot until complete or a stop is requested."""
     rule_version_id = ensure_published_monitor_rule_version(ledger)
     force_reprocess = _task_force_reprocess(ledger, task_id)
+    initial_progress = fetch_scan_task_progress(ledger, task_id=task_id)
+    monitor_status_service.report(
+        task_id,
+        stage="扫描产品档案袋",
+        completed=0,
+        total=initial_progress.total_items,
+        message=f"扫描任务已就绪，共 {initial_progress.total_items} 份待处理。",
+    )
     while True:
         item = start_scan_task_item(ledger, task_id=task_id)
         if item is None:
@@ -487,6 +496,25 @@ def run_product_bag_scan_task(
                 outcome="failed",
                 failure_code="SCAN_FAILED",
                 failure_message=str(exc) or "扫描处理失败。",
+            )
+        finally:
+            # 每处理完一份（成功/失败/跳过/异常）都更新界面进度
+            progress = fetch_scan_task_progress(ledger, task_id=task_id)
+            done = (
+                progress.completed_items
+                + progress.failed_items
+                + progress.skipped_items
+            )
+            monitor_status_service.report(
+                task_id,
+                stage="扫描产品档案袋",
+                completed=done,
+                total=progress.total_items,
+                message=(
+                    f"已完成 {progress.completed_items} 份，"
+                    f"失败 {progress.failed_items} 份，"
+                    f"跳过 {progress.skipped_items} 份。"
+                ),
             )
 
 
