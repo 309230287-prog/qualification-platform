@@ -274,7 +274,11 @@ class MonitorRepository:
         """Apply newly published archive records without rebuilding historical OCR data."""
         indexed_at = self._now_iso()
         self.ensure_schema()
-        with self._connect() as connection:
+        connection = self._connect()
+        try:
+            # 显式事务：先获取写锁再清空重写，任一步失败整体回滚，
+            # 避免崩溃后监控快照与 ledger 台账各成功一半。
+            connection.execute("BEGIN IMMEDIATE")
             connection.execute("DELETE FROM monitor_stamped_links")
             connection.execute("DELETE FROM monitor_source_links")
             connection.execute("DELETE FROM monitor_unresolved_paths")
@@ -354,6 +358,12 @@ class MonitorRepository:
                 ("last_indexed_at", indexed_at),
             )
             self._sync_auto_isolation(connection, indexed_at=indexed_at)
+            connection.execute("COMMIT")
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
         return indexed_at
 
     def remove_missing_completed_archive_records(
@@ -522,6 +532,26 @@ class MonitorRepository:
                 expired_count=sum(1 for item in records if item.status == "expired"),
                 pending_count=sum(1 for item in records if item.status == "pending"),
                 last_indexed_at=last_indexed_at,
+            )
+
+    def get_meta(self, key: str) -> str | None:
+        """读取 monitor_meta 单值；不存在返回 None。"""
+        self.ensure_schema()
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT value FROM monitor_meta WHERE key = ?",
+                (key,),
+            ).fetchone()
+        return str(row[0]) if row else None
+
+    def set_meta(self, key: str, value: str) -> None:
+        """写入 monitor_meta 单值，已存在则覆盖。"""
+        self.ensure_schema()
+        with self._connect() as connection:
+            connection.execute(
+                "INSERT INTO monitor_meta (key, value) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, value),
             )
 
     def list_merged_documents(self) -> list[MonitorRecord]:

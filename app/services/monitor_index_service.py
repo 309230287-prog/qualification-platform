@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -36,7 +37,7 @@ from app.services.monitor_ocr.runtime import (
     MonitorOcrRuntime,
     get_monitor_ocr_runtime,
 )
-from app.services.monitor_repository import MonitorRepository
+from app.services.monitor_repository import MonitorRecord, MonitorRepository
 from app.services.monitor_status_service import monitor_status_service
 from app.services.ocr_rescan_batch_service import (
     OcrRescanResult,
@@ -1195,18 +1196,29 @@ def refresh_monitor_index_incremental(
         page_text_provider=page_text_provider,
     )
     repository.apply_archive_update(snapshot)
+    # 先补注册上次台账更新失败的文档（监控库与台账库无法原子提交，靠幂等注册补偿）
+    _sync_pending_ledger_registrations(paths, page_text_provider)
     changed_paths = set(page_text_provider.cache_miss_paths)
     changed_documents = [
         document for document in snapshot.merged_documents
         if str(Path(document.file_path).resolve()) in changed_paths
     ]
     if changed_documents:
-        _update_unified_ledger_after_archive(
-            paths,
-            merged_documents=changed_documents,
-            page_text_provider=page_text_provider,
-            today=date.today(),
-        )
+        try:
+            _update_unified_ledger_after_archive(
+                paths,
+                merged_documents=changed_documents,
+                page_text_provider=page_text_provider,
+                today=date.today(),
+            )
+        except Exception as exc:
+            # 失败可见并记录待补偿；重跑刷新时由 _sync_pending_ledger_registrations 补上
+            _record_ledger_pending_sync(
+                paths,
+                [document.file_path for document in changed_documents],
+            )
+            logging.error("台账更新失败，已记录待补偿: %s", exc)
+            raise
     repository.remove_missing_completed_archive_records(
         current_file_paths={record.file_path for record in snapshot.merged_documents},
         completed_archive_root=paths.completed_archives,
@@ -1692,12 +1704,23 @@ def update_monitor_after_archive(
         stamped_links=stamped_links,
     )
     repository.apply_archive_update(snapshot)
-    _update_unified_ledger_after_archive(
-        paths,
-        merged_documents=merged_documents,
-        page_text_provider=page_text_provider,
-        today=date.today(),
-    )
+    # 先补注册上次台账更新失败的文档（监控库与台账库无法原子提交，靠幂等注册补偿）
+    _sync_pending_ledger_registrations(paths, page_text_provider)
+    try:
+        _update_unified_ledger_after_archive(
+            paths,
+            merged_documents=merged_documents,
+            page_text_provider=page_text_provider,
+            today=date.today(),
+        )
+    except Exception as exc:
+        # 失败可见并记录待补偿；下次刷新时由 _sync_pending_ledger_registrations 补上
+        _record_ledger_pending_sync(
+            paths,
+            [document.file_path for document in merged_documents],
+        )
+        logging.error("台账更新失败，已记录待补偿: %s", exc)
+        raise
     return snapshot
 
 
@@ -1740,6 +1763,95 @@ def _update_unified_ledger_after_archive(
             ),
             today=today,
         )
+
+
+_LEDGER_PENDING_META_KEY = "ledger_pending_sync"
+
+
+def _merged_document_from_record(record: MonitorRecord) -> MonitorMergedDocument:
+    """把监控快照记录转换为台账注册所需的合并文档结构。"""
+    return MonitorMergedDocument(
+        batch_name=record.batch_name,
+        file_name=record.file_name,
+        display_name=record.display_name,
+        normalized_name=record.normalized_name,
+        product_code=record.product_code,
+        file_path=record.file_path,
+        certificate_type=record.certificate_type,
+        key_date=record.key_date,
+        expiry_date=record.expiry_date,
+        status=record.status,
+        days_until_expiry=record.days_until_expiry,
+        rule_code=record.rule_code,
+        evidence_page=record.evidence_page,
+        evidence_label=record.evidence_label,
+        evidence_text=record.evidence_text,
+        evidence_source=record.evidence_source,
+        business_company_name=record.business_company_name,
+        report_party_names=record.report_party_names,
+        report_party_fields=record.report_party_fields,
+        company_match_status=record.company_match_status,
+        company_match_detail=record.company_match_detail,
+    )
+
+
+def _load_ledger_pending(paths: ProjectPaths) -> list[str]:
+    """读取待补偿的台账注册路径列表；元数据缺失或损坏时视为空。"""
+    repository = MonitorRepository(monitor_database_path(paths))
+    raw = repository.get_meta(_LEDGER_PENDING_META_KEY)
+    if not raw:
+        return []
+    try:
+        values = json.loads(raw)
+        return [str(value) for value in values if isinstance(value, str)]
+    except (TypeError, ValueError):
+        logging.warning("台账待补偿元数据损坏，忽略: %s", raw[:200])
+        return []
+
+
+def _save_ledger_pending(paths: ProjectPaths, file_paths: list[str]) -> None:
+    repository = MonitorRepository(monitor_database_path(paths))
+    repository.set_meta(_LEDGER_PENDING_META_KEY, json.dumps(file_paths, ensure_ascii=False))
+
+
+def _record_ledger_pending_sync(paths: ProjectPaths, file_paths: list[str]) -> None:
+    """台账注册失败时记录待补偿路径，与既有列表合并去重。"""
+    pending = _load_ledger_pending(paths)
+    merged = list(dict.fromkeys([*pending, *file_paths]))
+    _save_ledger_pending(paths, merged)
+
+
+def _sync_pending_ledger_registrations(
+    paths: ProjectPaths,
+    page_text_provider: Callable[[Path], list[MonitorPageText]],
+) -> None:
+    """补注册上次台账更新失败的文档；成功移除，失败保留并警告。
+
+    监控库与台账库是两个数据库，无法原子提交，只能靠幂等注册（稳定ID +
+    INSERT OR IGNORE）在此补偿，保证重跑刷新后两边一致。
+    """
+    pending = _load_ledger_pending(paths)
+    if not pending:
+        return
+    repository = MonitorRepository(monitor_database_path(paths))
+    records = {record.file_path: record for record in repository.list_merged_documents()}
+    remaining: list[str] = []
+    for file_path in pending:
+        record = records.get(file_path)
+        if record is None:
+            # 文档已不在监控快照（可能已被移除），无需补注册
+            continue
+        try:
+            _update_unified_ledger_after_archive(
+                paths,
+                merged_documents=[_merged_document_from_record(record)],
+                page_text_provider=page_text_provider,
+                today=date.today(),
+            )
+        except Exception as exc:
+            logging.warning("台账补注册失败，保留待重试: %s %s", file_path, exc)
+            remaining.append(file_path)
+    _save_ledger_pending(paths, remaining)
 
 
 def _sha256(path: Path) -> str:

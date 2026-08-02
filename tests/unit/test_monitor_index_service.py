@@ -1,7 +1,9 @@
 import hashlib
+import json
 from datetime import date
 from pathlib import Path
 
+import pytest
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen import canvas
@@ -11,15 +13,20 @@ from app.services.monitor_date_rule_service import MonitorPageText, MonitorTextE
 from app.services.monitor_index_service import (
     CachedMonitorPageTextProvider,
     MonitorCertificatePageHint,
+    MonitorMergedDocument,
+    MonitorSnapshot,
     _load_ledger_rescan_evidence,
     build_monitor_snapshot,
     extract_pdf_text_layer,
     extract_product_bag_pages,
+    monitor_database_path,
     plan_monitor_key_page_rescan,
     plan_monitor_report_date_probe,
+    refresh_monitor_index_incremental,
+    update_monitor_after_archive,
 )
 from app.services.monitor_repository import MonitorRepository
-from app.services.unified_ledger_service import UnifiedLedger
+from app.services.unified_ledger_service import UnifiedLedger, unified_ledger_path
 
 pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
 
@@ -526,3 +533,153 @@ def test_build_monitor_snapshot_keeps_business_and_report_party_names(tmp_path: 
     )
     assert record.company_match_status == "matched"
     assert "公司名称一致" in record.company_match_detail
+
+
+def _simple_merged_document(path: Path, *, display_name: str) -> MonitorMergedDocument:
+    return MonitorMergedDocument(
+        batch_name="批次A",
+        file_name=path.name,
+        display_name=display_name,
+        normalized_name=display_name,
+        product_code=None,
+        file_path=str(path.resolve()),
+        certificate_type="business_license",
+        key_date=None,
+        expiry_date=None,
+        status="normal",
+        days_until_expiry=None,
+        rule_code="TEST",
+        evidence_page=None,
+        evidence_label=None,
+        evidence_text=None,
+        evidence_source="text",
+    )
+
+
+def test_apply_archive_update_rolls_back_all_tables_on_failure(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from app.services import monitor_index_service
+
+    paths = ProjectPaths(tmp_path / "project")
+    paths.initialize()
+    repository = MonitorRepository(monitor_database_path(paths))
+
+    first_merged = paths.completed_archives / "合并完成" / "批次A" / "旧产品.pdf"
+    first_merged.parent.mkdir(parents=True, exist_ok=True)
+    first_merged.write_bytes(b"old")
+    repository.apply_archive_update(
+        MonitorSnapshot(
+            merged_documents=[
+                _simple_merged_document(first_merged, display_name="旧产品")
+            ]
+        )
+    )
+    assert [record.display_name for record in repository.list_merged_documents()] == ["旧产品"]
+
+    # _sync_auto_isolation 失败 → 整个事务必须回滚，不允许半清空
+    real_sync = repository._sync_auto_isolation
+
+    def _boom(*_args, **_kwargs):
+        raise RuntimeError("simulated failure")
+
+    monkeypatch.setattr(repository, "_sync_auto_isolation", _boom)
+
+    second_merged = paths.completed_archives / "合并完成" / "批次B" / "新产品.pdf"
+    second_merged.parent.mkdir(parents=True, exist_ok=True)
+    second_merged.write_bytes(b"new")
+    with pytest.raises(RuntimeError):
+        repository.apply_archive_update(
+            MonitorSnapshot(
+                merged_documents=[
+                    _simple_merged_document(second_merged, display_name="新产品")
+                ]
+            )
+        )
+
+    # 恢复后再验证：回滚后旧数据完整保留，且没有插入任何新记录
+    monkeypatch.setattr(repository, "_sync_auto_isolation", real_sync)
+    records = repository.list_merged_documents()
+    assert [record.display_name for record in records] == ["旧产品"]
+
+
+def test_ledger_update_failure_records_pending_and_recovers_on_rerun(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from app.services import monitor_index_service
+
+    paths = ProjectPaths(tmp_path / "project")
+    paths.initialize()
+    batch_dir = paths.completed_archives / "合并完成" / "20260802_批次"
+    pdf_path = batch_dir / "882.pdf"
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    pdf_path.write_bytes(b"fake-pdf-payload")
+
+    monkeypatch.setattr(
+        monitor_index_service.CachedMonitorPageTextProvider,
+        "__call__",
+        lambda self, path: [
+            monitor_index_service.MonitorPageText(
+                page_number=1,
+                text="营业执照\n名称 广州示例食品有限公司\n统一社会信用代码 914401010000000000",
+            ),
+        ],
+    )
+
+    # 第一次：台账更新失败 → 任务抛异常，路径进入待补偿列表
+    real_update = monitor_index_service._update_unified_ledger_after_archive
+
+    def _fail(*_args, **_kwargs):
+        raise RuntimeError("ledger down")
+
+    monkeypatch.setattr(
+        monitor_index_service, "_update_unified_ledger_after_archive", _fail
+    )
+    with pytest.raises(RuntimeError):
+        update_monitor_after_archive(paths, merged_archive_dir=batch_dir)
+
+    repository = MonitorRepository(monitor_database_path(paths))
+    pending = json.loads(repository.get_meta("ledger_pending_sync") or "[]")
+    assert pending == [str(pdf_path.resolve())]
+    ledger = UnifiedLedger(unified_ledger_path(paths))
+    ledger.ensure_schema()
+    with ledger.connect() as connection:
+        assert connection.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 0
+
+    # 第二次：台账恢复，重跑时由 _sync_pending_ledger_registrations 补注册，
+    # 保证台账不因上次失败而永久缺记录
+    monkeypatch.setattr(
+        monitor_index_service, "_update_unified_ledger_after_archive", real_update
+    )
+    update_monitor_after_archive(paths, merged_archive_dir=batch_dir)
+
+    assert repository.get_meta("ledger_pending_sync") in (None, "[]")
+    with ledger.connect() as connection:
+        products = connection.execute("SELECT display_name FROM products").fetchall()
+    assert [tuple(row) for row in products] == [("882",)]
+
+
+def test_ledger_pending_sync_skips_documents_missing_from_snapshot(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from app.services import monitor_index_service
+
+    paths = ProjectPaths(tmp_path / "project")
+    paths.initialize()
+    repository = MonitorRepository(monitor_database_path(paths))
+    ghost = str((paths.completed_archives / "已消失.pdf").resolve())
+    repository.set_meta("ledger_pending_sync", json.dumps([ghost]))
+
+    calls: list[object] = []
+    monkeypatch.setattr(
+        monitor_index_service,
+        "_update_unified_ledger_after_archive",
+        lambda *args, **kwargs: calls.append(args),
+    )
+    monitor_index_service._sync_pending_ledger_registrations(
+        paths,
+        lambda path: [],
+    )
+
+    assert calls == []
+    assert repository.get_meta("ledger_pending_sync") in (None, "[]")
