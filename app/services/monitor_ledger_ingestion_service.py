@@ -157,6 +157,8 @@ def persist_monitor_document_evidence(
         stale_slot_types = _retire_automatic_document_results(
             connection,
             document_version_id=document_version_id,
+            # 工作版本不退休正式结果；正式发布时才退休（50号文档原子发布契约）
+            retire_formal=activate_current_versions,
         )
 
         for page in normalized_page_texts:
@@ -543,8 +545,15 @@ def _retire_automatic_document_results(
     connection,
     *,
     document_version_id: str,
+    retire_formal: bool,
 ) -> set[str]:
-    """Retire the prior machine interpretation while preserving source OCR and locks."""
+    """Retire the prior machine interpretation while preserving source OCR and locks.
+
+    retire_formal=False（写工作版本）：只重建分段/字段候选，不动正式结果；
+    retire_formal=True（正式发布）：同时退休旧正式结果（occurrences/slots/
+    instances），保证"工作版本不破坏正式结果"（50号文档原子发布契约——
+    真实样本：rescan 后 candidate 未激活导致 18 个产品 0 本当前证件）。
+    """
     stale_slot_types = {
         str(row["slot_type"])
         for row in connection.execute(
@@ -592,71 +601,72 @@ def _retire_automatic_document_results(
               )""",
         (document_version_id,),
     )
-    connection.execute(
-        """UPDATE product_certificate_occurrences
-        SET is_current=0, selection_status='superseded',
-            selection_reason='被新规则版本替代。',
-            updated_at=CURRENT_TIMESTAMP
-        WHERE certificate_id IN (
-                  SELECT c.certificate_id FROM certificate_instances c
-                  WHERE c.document_version_id=?
-                        AND NOT EXISTS (
-                            SELECT 1 FROM manual_field_locks f
-                            WHERE f.certificate_id=c.certificate_id
-                                  AND f.lock_status='active'
-                        )
-                        AND NOT EXISTS (
-                            SELECT 1 FROM manual_certificate_version_locks v
-                            WHERE v.certificate_id=c.certificate_id
-                                  AND v.lock_status='active'
-                        )
-              )""",
-        (document_version_id,),
-    )
-    connection.execute(
-        """UPDATE product_certificate_slots
-        SET slot_status='missing', current_occurrence_id=NULL,
-            updated_at=CURRENT_TIMESTAMP
-        WHERE current_occurrence_id IN (
-            SELECT o.occurrence_id
-            FROM product_certificate_occurrences o
-            JOIN certificate_instances c ON c.certificate_id=o.certificate_id
+    if retire_formal:
+        connection.execute(
+            """UPDATE product_certificate_occurrences
+            SET is_current=0, selection_status='superseded',
+                selection_reason='被新规则版本替代。',
+                updated_at=CURRENT_TIMESTAMP
+            WHERE certificate_id IN (
+                      SELECT c.certificate_id FROM certificate_instances c
+                      WHERE c.document_version_id=?
+                            AND NOT EXISTS (
+                                SELECT 1 FROM manual_field_locks f
+                                WHERE f.certificate_id=c.certificate_id
+                                      AND f.lock_status='active'
+                            )
+                            AND NOT EXISTS (
+                                SELECT 1 FROM manual_certificate_version_locks v
+                                WHERE v.certificate_id=c.certificate_id
+                                      AND v.lock_status='active'
+                            )
+                  )""",
+            (document_version_id,),
+        )
+        connection.execute(
+            """UPDATE product_certificate_slots
+            SET slot_status='missing', current_occurrence_id=NULL,
+                updated_at=CURRENT_TIMESTAMP
+            WHERE current_occurrence_id IN (
+                SELECT o.occurrence_id
+                FROM product_certificate_occurrences o
+                JOIN certificate_instances c ON c.certificate_id=o.certificate_id
+                WHERE c.document_version_id=?
+                      AND o.selection_status='superseded'
+            )""",
+            (document_version_id,),
+        )
+        # 先把旧负数 sequence 推到不冲突区间（-1000000 段），
+        # 避免后续正数变号与已存在的负数碰撞（UNIQUE(document_version_id, sequence)）。
+        connection.execute(
+            """UPDATE certificate_instances
+            SET sequence = -1000000 - ABS(sequence)
+            WHERE document_version_id=?
+                  AND sequence < 0""",
+            (document_version_id,),
+        )
+        connection.execute(
+            """UPDATE certificate_instances AS c
+            SET processing_status='superseded', is_current=0,
+                current_reason=NULL,
+                sequence=CASE
+                    WHEN c.sequence > 0 THEN -c.sequence
+                    ELSE c.sequence
+                END,
+                updated_at=CURRENT_TIMESTAMP
             WHERE c.document_version_id=?
-                  AND o.selection_status='superseded'
-        )""",
-        (document_version_id,),
-    )
-    # 先把旧负数 sequence 推到不冲突区间（-1000000 段），
-    # 避免后续正数变号与已存在的负数碰撞（UNIQUE(document_version_id, sequence)）。
-    connection.execute(
-        """UPDATE certificate_instances
-        SET sequence = -1000000 - ABS(sequence)
-        WHERE document_version_id=?
-              AND sequence < 0""",
-        (document_version_id,),
-    )
-    connection.execute(
-        """UPDATE certificate_instances AS c
-        SET processing_status='superseded', is_current=0,
-            current_reason=NULL,
-            sequence=CASE
-                WHEN c.sequence > 0 THEN -c.sequence
-                ELSE c.sequence
-            END,
-            updated_at=CURRENT_TIMESTAMP
-        WHERE c.document_version_id=?
-              AND NOT EXISTS (
-                  SELECT 1 FROM manual_field_locks f
-                  WHERE f.certificate_id=c.certificate_id
-                        AND f.lock_status='active'
-              )
-              AND NOT EXISTS (
-                  SELECT 1 FROM manual_certificate_version_locks v
-                  WHERE v.certificate_id=c.certificate_id
-                        AND v.lock_status='active'
-              )""",
-        (document_version_id,),
-    )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM manual_field_locks f
+                      WHERE f.certificate_id=c.certificate_id
+                            AND f.lock_status='active'
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM manual_certificate_version_locks v
+                      WHERE v.certificate_id=c.certificate_id
+                            AND v.lock_status='active'
+                  )""",
+            (document_version_id,),
+        )
     return stale_slot_types
 
 
