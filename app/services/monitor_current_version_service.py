@@ -64,6 +64,9 @@ def refresh_current_certificate_version(
     """Select the current certificate without overriding an active manual lock."""
     ledger.ensure_schema()
     with ledger.connect() as connection:
+        # 显式写锁：读-选-写（_apply_selection 跨4表）在并发下原子化，
+        # 防止两个刷新互相读到旧状态后覆盖（lost update）。
+        connection.execute("BEGIN IMMEDIATE")
         slot_id = _slot_id(connection, product_id=product_id, slot_type=slot_type)
         candidates = _candidates(connection, slot_id=slot_id)
         if not candidates:
@@ -178,6 +181,8 @@ def confirm_current_certificate_version(
 
     ledger.ensure_schema()
     with ledger.connect() as connection:
+        # 显式写锁：行版本校验与锁/审计/_apply_selection 跨表更新并发下原子化
+        connection.execute("BEGIN IMMEDIATE")
         current_result_version, current_result_row_version = _advance_current_result_row_version(
             connection,
             product_id=product_id,
@@ -290,6 +295,8 @@ def revoke_current_certificate_version(
 
     ledger.ensure_schema()
     with ledger.connect() as connection:
+        # 显式写锁：行版本校验与锁释放/审计/_apply_selection 跨表更新并发下原子化
+        connection.execute("BEGIN IMMEDIATE")
         current_result_version, current_result_row_version = _advance_current_result_row_version(
             connection,
             product_id=product_id,

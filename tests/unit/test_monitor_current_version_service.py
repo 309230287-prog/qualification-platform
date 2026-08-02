@@ -306,3 +306,73 @@ def test_latest_business_date_wins_over_older_field_review_status(tmp_path: Path
 
     assert result.certificate_id == newer
     assert result.certificate_id != older
+
+
+def test_confirm_failure_rolls_back_all_version_tables(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from app.services import monitor_current_version_service as version_service
+
+    ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
+    product_id, version_id = _new_bag(ledger)
+    older = _report(ledger, product_id, version_id, expiry_date="2026-07-01")
+    newer = _report(ledger, product_id, version_id, expiry_date="2027-07-01")
+    refresh_current_certificate_version(
+        ledger,
+        product_id=product_id,
+        slot_type="inspection_report",
+        rule_version="current-v1",
+    )
+
+    # 人工确认在写入锁与审计记录后、_apply_selection 时崩溃
+    def _boom(*_args, **_kwargs):
+        raise RuntimeError("simulated crash")
+
+    monkeypatch.setattr(version_service, "_apply_selection", _boom)
+    try:
+        confirm_current_certificate_version(
+            ledger,
+            product_id=product_id,
+            slot_type="inspection_report",
+            certificate_id=older,
+            reviewer="测试员",
+            reason="人工指定旧版本",
+            rule_version="current-v1",
+        )
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("confirm 应抛出模拟崩溃异常")
+
+    with ledger.connect() as connection:
+        locks = connection.execute(
+            "SELECT lock_id FROM manual_certificate_version_locks WHERE product_id=?",
+            (product_id,),
+        ).fetchall()
+        reviews = connection.execute(
+            "SELECT COUNT(*) FROM manual_reviews WHERE action='select_current_version'"
+        ).fetchone()[0]
+        occurrences = {
+            row[0]: (row[1], row[2])
+            for row in connection.execute(
+                """SELECT certificate_id, is_current, selection_status
+                FROM product_certificate_occurrences WHERE product_id=?""",
+                (product_id,),
+            ).fetchall()
+        }
+        instances = {
+            row[0]: row[1]
+            for row in connection.execute(
+                """SELECT certificate_id, is_current
+                FROM certificate_instances WHERE certificate_id IN (?, ?)""",
+                (older, newer),
+            ).fetchall()
+        }
+
+    # 4 张表全部回滚到刷新结果：无锁、无审计、当前版本仍是最新证书
+    assert locks == []
+    assert reviews == 0
+    assert occurrences[older] == (0, "history")
+    assert occurrences[newer] == (1, "selected")
+    assert instances[older] == 0
+    assert instances[newer] == 1
