@@ -599,6 +599,15 @@ def _retire_automatic_document_results(
         )""",
         (document_version_id,),
     )
+    # 先把旧负数 sequence 推到不冲突区间（-1000000 段），
+    # 避免后续正数变号与已存在的负数碰撞（UNIQUE(document_version_id, sequence)）。
+    connection.execute(
+        """UPDATE certificate_instances
+        SET sequence = -1000000 - ABS(sequence)
+        WHERE document_version_id=?
+              AND sequence < 0""",
+        (document_version_id,),
+    )
     connection.execute(
         """UPDATE certificate_instances AS c
         SET processing_status='superseded', is_current=0,
