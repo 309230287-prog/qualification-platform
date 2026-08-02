@@ -1904,7 +1904,7 @@ wheels = [
 
 [[package]]
 name = "qualification-platform"
-version = "0.1.21"
+version = "0.1.22"
 source = { editable = "." }
 dependencies = [
     { name = "argon2-cffi" },
