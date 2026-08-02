@@ -2406,7 +2406,9 @@ def _certificate_type_for_text(text: str) -> str:
 
 
 def classify_page_text(text: str) -> MonitorPageClassification:
-    compact_text = re.sub(r"\s+", "", text)
+    # 真实样本：PDF 文字层常夹杂零字节控制字符（如 SC 编号逐字符间插
+    # NULL），只清空白会让编号正则全失配。空白与 NULL 一起清除。
+    compact_text = re.sub(r"[\s\x00]+", "", text)
     scores: dict[str, int] = defaultdict(int)
     reasons: dict[str, list[str]] = defaultdict(list)
 
@@ -2468,9 +2470,11 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         if matched is not None:
             add(certificate_type, 100, f"完整标题：{matched}")
 
+    # 真实样本里 SC 编号逐字符间插 NULL/空格（如 S C 1 1 1...），
+    # 用原始文本匹配并允许控制字符间隔；编号后常为空格+年份，
+    # 后瞻不跳过空格（区分"SC+14位 空格 2031"与流水号"SC+14位 连数字"）
     if re.search(
-        r"(?<![0-9A-Z])S[ \t]*C[ \t]*[0-9A-Z](?:[ \t]*[0-9A-Z]){13}"
-        r"(?![ \t]*[0-9A-Z])",
+        r"S[ \t\x00]*C[ \t\x00]*[0-9A-Z](?:[ \t\x00]*[0-9A-Z]){13}(?![0-9A-Z])",
         text,
         re.I,
     ):
@@ -2522,8 +2526,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
             add("食品生产许可证", 2, f"许可字段：{marker}")
 
     jy_number = re.search(
-        r"(?<![0-9A-Z])J[ \t]*Y[ \t]*[0-9A-Z](?:[ \t]*[0-9A-Z]){13}"
-        r"(?![ \t]*[0-9A-Z])",
+        r"J[ \t\x00]*Y[ \t\x00]*[0-9A-Z](?:[ \t\x00]*[0-9A-Z]){13}(?![0-9A-Z])",
         text,
         re.I,
     )
@@ -2637,7 +2640,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         marker_hits = sum(marker in compact_text for marker in food_markers)
         if other_hit:
             return MonitorPageClassification(
-                "授权书", "medium", 8, ("三分类: 其他资料特征",)
+                "其他资料", "medium", 8, ("三分类: 其他资料特征",)
             )
         if domain_hits >= 1 and marker_hits >= 1 and not is_continuation_page:
             return MonitorPageClassification(
@@ -2652,6 +2655,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
     runner_up = ranked[1][1] if len(ranked) > 1 else 0
     if score < 8 or score - runner_up < 3:
         # T3: 细分不确定但命中食品领域特征 → 食品相关证件（不丢 unknown）；
+        # 其他资料特征（授权书/公司关系证明/承诺达标合格证等，配置驱动）→ 其他资料；
         # 续页保持待确认以并入当前证件。
         food_domain = categories["food_related"].get("domain_features", ())
         food_markers = categories["food_related"].get("document_markers", ())
@@ -2663,6 +2667,10 @@ def classify_page_text(text: str) -> MonitorPageClassification:
                 "medium",
                 10,
                 ("三分类: 食品领域特征",),
+            )
+        if other_hit:
+            return MonitorPageClassification(
+                "其他资料", "medium", 8, ("三分类: 其他资料特征",)
             )
         return MonitorPageClassification(
             "待确认",

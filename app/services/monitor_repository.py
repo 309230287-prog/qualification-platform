@@ -558,6 +558,51 @@ class MonitorRepository:
                 (key, value),
             )
 
+    def insert_merged_document(self, record: MonitorMergedDocument) -> int:
+        """插入单条监控快照记录（用于官方记录无法映射到旧快照时补齐）。
+
+        返回新记录的 record_id，使旧重扫链路与新台账链路都能定位该记录。
+        """
+        self.ensure_schema()
+        indexed_at = self._now_iso()
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """INSERT INTO monitor_merged_documents (
+                    batch_name,file_name,display_name,normalized_name,product_code,
+                    file_path,certificate_type,key_date,expiry_date,status,
+                    days_until_expiry,rule_code,evidence_page,evidence_label,
+                    evidence_text,evidence_source,business_company_name,
+                    report_party_names,report_party_fields,company_match_status,
+                    company_match_detail,indexed_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    record.batch_name,
+                    record.file_name,
+                    record.display_name,
+                    record.normalized_name,
+                    record.product_code,
+                    record.file_path,
+                    record.certificate_type,
+                    record.key_date,
+                    record.expiry_date,
+                    record.status,
+                    record.days_until_expiry,
+                    record.rule_code,
+                    record.evidence_page,
+                    record.evidence_label,
+                    record.evidence_text,
+                    record.evidence_source,
+                    record.business_company_name,
+                    json.dumps(record.report_party_names, ensure_ascii=False),
+                    json.dumps(record.report_party_fields, ensure_ascii=False),
+                    record.company_match_status,
+                    record.company_match_detail,
+                    indexed_at,
+                ),
+            )
+            record_id = int(cursor.lastrowid)
+        return record_id
+
     def list_merged_documents(self) -> list[MonitorRecord]:
         if not self.database_path.is_file():
             return []

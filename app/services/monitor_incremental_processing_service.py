@@ -301,6 +301,16 @@ def activate_incremental_result(
               AND issue_status='open'""",
             (product_id, document_version_id),
         )
+    # 50号文档契约：发布新版本时关闭已解决事项、复制仍有效事项。
+    # 规则版本未变化的 reused 文档不会重新 persist，旧"类型待确认"
+    # 事项会残留 open（真实样本：备案凭证页已识别仍显示待确认），
+    # 必须在发布时按当前分段重算：关闭旧的，仍待确认的分段重新生成。
+    _resync_certificate_type_confirmation_issues(
+        ledger,
+        product_id=product_id,
+        document_version_id=document_version_id,
+        rule_version=rule_version_id,
+    )
     return IncrementalActivationResult(
         processing_run_id=processing_run_id,
         product_id=product_id,
@@ -385,6 +395,64 @@ def process_incremental_archive_changes(
         failure_count=len(failures),
         failures=tuple(failures),
     )
+
+
+def _resync_certificate_type_confirmation_issues(
+    ledger: UnifiedLedger,
+    *,
+    product_id: str,
+    document_version_id: str,
+    rule_version: str | None,
+) -> None:
+    """按当前分段重算"类型待确认"事项：关闭已解决，重建仍待确认。
+
+    关闭该产品所有 open 的类型待确认，再按当前证件分段重新生成：
+    - 当前证件为 unknown/pending 的分段
+    - 提取了页面文字但无当前证件归属的页面（乱码/未分类页，
+      如真实样本 1高盛 页1-3），不得静默消失
+    """
+    with ledger.connect() as issue_connection:
+        issue_connection.execute(
+            """UPDATE product_issue_records
+            SET issue_status='resolved', resolved_at=CURRENT_TIMESTAMP
+            WHERE product_id=? AND issue_type='certificate_type_confirmation_required'
+                  AND issue_status='open'""",
+            (product_id,),
+        )
+        pending_rows = issue_connection.execute(
+            """SELECT DISTINCT s.page_number
+            FROM certificate_page_segments s
+            JOIN certificate_instances c ON c.certificate_id=s.certificate_id
+            WHERE c.document_version_id=? AND c.is_current=1
+                  AND (c.certificate_type='unknown_document'
+                       OR c.recognition_status LIKE '%pending%')
+            UNION
+            SELECT page_number FROM page_extractions
+            WHERE document_version_id=?
+            EXCEPT
+            SELECT DISTINCT s.page_number
+            FROM certificate_page_segments s
+            JOIN certificate_instances c ON c.certificate_id=s.certificate_id
+            WHERE c.is_current=1 AND c.document_version_id=?
+            ORDER BY page_number""",
+            (document_version_id, document_version_id, document_version_id),
+        ).fetchall()
+    if pending_rows:
+        pages = [int(row[0]) for row in pending_rows]
+        if len(pages) == 1:
+            issue_message = f"第{pages[0]}页证件类型无法自动确认，需要人工检查。"
+        else:
+            issue_message = (
+                f"第{pages[0]}-{pages[-1]}页证件类型无法自动确认，需要人工检查。"
+            )
+        ledger.add_product_issue_record(
+            product_id,
+            issue_type="certificate_type_confirmation_required",
+            message=issue_message,
+            document_version_id=document_version_id,
+            severity="warning",
+            rule_version=rule_version,
+        )
 
 
 def ensure_published_monitor_rule_version(ledger: UnifiedLedger) -> str:

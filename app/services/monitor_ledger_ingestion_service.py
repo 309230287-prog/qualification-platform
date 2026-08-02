@@ -42,6 +42,9 @@ _CERTIFICATE_TYPE_CODES = {
     "入境货物检验检疫证明": "import_inspection_certificate",
     "检测报告": "inspection_report",
     "授权书": "authorization",
+    # classify 其他资料特征统一返回"其他资料"（授权书/公司关系证明/
+    # 承诺达标合格证等），映射到 other_materials 槽位
+    "其他资料": "other_materials",
     "待确认": "unknown_document",
 }
 _VALIDITY_STATUS_CODES = {
@@ -482,6 +485,20 @@ def persist_monitor_document_evidence(
                         slot_type=slot_type,
                         rule_version=rule_version,
                     )
+        if activate_current_versions:
+            # 先关闭本文档版本旧的"类型待确认"事项：已重新分类的页面
+            # （备案凭证/认证证书等）不应残留 open；仍待确认的由下方
+            # add_product_issue_record 重新 upsert 为 open（50号文档：
+            # 发布新版本时关闭已解决事项、复制仍有效事项）
+            with ledger.connect() as issue_connection:
+                issue_connection.execute(
+                    """UPDATE product_issue_records
+                    SET issue_status='resolved', resolved_at=CURRENT_TIMESTAMP
+                    WHERE product_id=? AND document_version_id=?
+                          AND issue_type='certificate_type_confirmation_required'
+                          AND issue_status='open'""",
+                    (product_id, document_version_id),
+                )
         for issue_type, message in review_issues:
             ledger.add_product_issue_record(
                 product_id,

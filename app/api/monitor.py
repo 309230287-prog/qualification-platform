@@ -50,6 +50,7 @@ from app.services.monitor_incremental_processing_service import (
 )
 from app.services.monitor_index_service import (
     CachedMonitorPageTextProvider,
+    _merged_document_from_record,
     extract_product_bag_pages,
     monitor_database_path,
     refresh_monitor_index_incremental,
@@ -661,16 +662,27 @@ def _legacy_records_for_official_selection(
                 if item.file_name == official.file_name
                 and item.display_name == official.display_name
             ]
-        if len(matches) != 1:
+        if len(matches) == 1:
+            selected.append(matches[0])
+            continue
+        if len(matches) > 1:
             raise AppError(
                 code="MONITOR_RESCAN_SOURCE_NOT_UNIQUE",
                 message=(
-                    f"{official.file_name} 无法唯一对应到 OCR 扫描记录，"
+                    f"{official.file_name} 对应多条 OCR 扫描记录，"
                     "请先刷新资料库后再试。"
                 ),
                 status_code=status.HTTP_409_CONFLICT,
             )
-        selected.append(matches[0])
+        # 新流程（shadow_official）不维护旧监控快照：官方记录在快照中
+        # 找不到时，把官方记录补齐到快照（返回的 record_id 供新旧两条
+        # 重扫链路定位），不再报"无法唯一对应"（真实样本：1003海天苹果醋）。
+        repository = _repository(paths)
+        snapshot_id = repository.insert_merged_document(
+            _merged_document_from_record(official)
+        )
+        detail = repository.get_record_detail(snapshot_id)
+        selected.append(detail.record if detail is not None else official)
     return selected
 
 

@@ -10,6 +10,7 @@ from typing import Literal
 from app.core.paths import ProjectPaths
 from app.services.monitor_date_rule_service import MonitorPageText
 from app.services.monitor_incremental_processing_service import (
+    _resync_certificate_type_confirmation_issues,
     activate_incremental_result,
     ensure_published_monitor_rule_version,
     prepare_incremental_document,
@@ -430,6 +431,14 @@ def run_product_bag_scan_task(
                 force_reprocess=force_reprocess,
             )
             if result.reused:
+                # 结果未变化不重新发布，但待确认事项须与当前分段一致：
+                # 关闭已解决（如备案凭证页），保留仍待确认（如乱码页）
+                _resync_certificate_type_confirmation_issues(
+                    ledger,
+                    product_id=result.product_id,
+                    document_version_id=str(snapshot["document_version_id"]),
+                    rule_version=rule_version_id,
+                )
                 complete_scan_task_item(
                     ledger,
                     task_id=task_id,
