@@ -3786,7 +3786,31 @@ def load_certificate_rules(*, force_reload: bool = False) -> dict:
     else:
         _rules_config_fallback = False
     _rules_config_cache = config
+    _apply_date_labels_from_config(config)
     return config
+
+
+_DATE_LABEL_CONSTANTS = {
+    "explicit_expiry": "_EXPLICIT_EXPIRY_LABELS",
+    "certificate_issue": "_CERTIFICATE_ISSUE_DATE_LABELS",
+    "issue_date": "_ISSUE_DATE_LABELS",
+    "approval_date": "_APPROVAL_DATE_LABELS",
+    "verification_date": "_VERIFICATION_DATE_LABELS",
+    "completion_date": "_COMPLETION_DATE_LABELS",
+    "report_date": "_REPORT_DATE_LABELS",
+    "inspection_dates": "_INSPECTION_LABELS",
+    "excluded": "_EXCLUDED_LABELS",
+}
+
+
+def _apply_date_labels_from_config(config: dict) -> None:
+    """配置 date_labels 覆盖全局日期标签常量（配置优先，硬编码作 fallback）。"""
+    labels = config.get("date_labels") or {}
+    for config_key, constant_name in _DATE_LABEL_CONSTANTS.items():
+        values = labels.get(config_key)
+        if not values:
+            continue
+        globals()[constant_name] = tuple(str(item) for item in values)
 
 
 def certificate_rules_fallback_active() -> bool:
