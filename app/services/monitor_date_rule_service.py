@@ -2623,12 +2623,19 @@ def classify_page_text(text: str) -> MonitorPageClassification:
     is_continuation_page = any(
         marker in compact_text for marker in ("续页", "续表", "共", "页共")
     )
+    # 其他资料精确特征（授权书等，配置驱动）
+    other_exact = categories["other_materials"].get("exact_features", ())
+    other_hit = any(marker in compact_text for marker in other_exact)
     if not scores:
         # T3: 大类兜底——细分不出但命中食品领域特征 → 食品相关证件
         food_domain = categories["food_related"].get("domain_features", ())
         food_markers = categories["food_related"].get("document_markers", ())
         domain_hits = sum(marker in compact_text for marker in food_domain)
         marker_hits = sum(marker in compact_text for marker in food_markers)
+        if other_hit:
+            return MonitorPageClassification(
+                "授权书", "medium", 8, ("三分类: 其他资料特征",)
+            )
         if domain_hits >= 1 and marker_hits >= 1 and not is_continuation_page:
             return MonitorPageClassification(
                 "food_related",
