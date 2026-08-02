@@ -165,7 +165,7 @@ def start_scan_task_item(
             return None
         attempt_count = int(item["attempt_count"]) + 1
         now = _now_iso()
-        lease_expires_at = _shift_seconds(now, 60)
+        lease_expires_at = _shift_seconds(now, 600)
         connection.execute(
             """UPDATE monitor_task_items
             SET item_status='processing', processing_stage='ocr',
@@ -669,6 +669,13 @@ def _mark_task_interrupted_if_lease_expired(connection, task_id: str) -> None:
     )
     if processing_count <= 0:
         return
+    # #6: 中断时把 processing 项重置为 queued，可被重新拾取（此前永久卡 processing）
+    connection.execute(
+        """UPDATE monitor_task_items
+        SET item_status='queued', processing_stage=NULL, started_at=NULL
+        WHERE task_id=? AND item_status='processing'""",
+        (task_id,),
+    )
     connection.execute(
         """UPDATE monitor_tasks
         SET task_status='interrupted',
