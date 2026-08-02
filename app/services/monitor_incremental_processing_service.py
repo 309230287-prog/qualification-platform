@@ -95,7 +95,8 @@ def prepare_incremental_document(
                     (changed.document_version_id,),
                 ).fetchone()
                 stored_ruleset = row[0] if row is not None else None
-            if stored_ruleset and stored_ruleset != current_ruleset:
+            # NULL(旧文档未记录规则版本) 或版本不一致 → 强制重处理
+            if (stored_ruleset or "") != current_ruleset:
                 force_reprocess = True
         except Exception:
             force_reprocess = False
