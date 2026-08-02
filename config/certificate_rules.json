@@ -4,47 +4,176 @@
     "business_license": {
       "name": "营业执照",
       "slot": "business_license",
-      "exact_features": ["统一社会信用代码", "营业执照", "营业执", "业执照"],
-      "registration_fields": ["成立日期", "法定代表人", "登记机关", "经营范围", "注册资本"]
+      "exact_features": [
+        "统一社会信用代码",
+        "营业执照",
+        "营业执",
+        "业执照"
+      ],
+      "registration_fields": [
+        "成立日期",
+        "法定代表人",
+        "登记机关",
+        "经营范围",
+        "注册资本"
+      ]
     },
     "inspection_report": {
       "name": "检测报告",
       "slot": "inspection_report",
-      "exact_features": ["报告编号", "报告号", "检验检测报告", "检测报告", "检验报告"],
-      "report_fields": ["样品名称", "产品名称", "委托单位", "检验类别", "检测结果", "检验结果", "检验结论", "签发日期"]
+      "exact_features": [
+        "报告编号",
+        "报告号",
+        "检验检测报告",
+        "检测报告",
+        "检验报告"
+      ],
+      "report_fields": [
+        "样品名称",
+        "产品名称",
+        "委托单位",
+        "检验类别",
+        "检测结果",
+        "检验结果",
+        "检验结论",
+        "签发日期"
+      ]
     },
     "food_related": {
       "name": "食品相关证件",
       "slot": "food_related",
-      "domain_features": ["食品生产", "食品经营", "生产许可", "经营许可", "许可", "认证", "防疫", "清真", "食盐", "条码", "ISO", "HACCP", "小作坊", "备案"],
-      "document_markers": ["证", "证书", "证明", "许可", "登记", "备案"]
+      "domain_features": [
+        "食品生产",
+        "食品经营",
+        "生产许可",
+        "经营许可",
+        "许可",
+        "认证",
+        "防疫",
+        "清真",
+        "食盐",
+        "条码",
+        "ISO",
+        "HACCP",
+        "小作坊",
+        "备案"
+      ],
+      "document_markers": [
+        "证",
+        "证书",
+        "证明",
+        "许可",
+        "登记",
+        "备案"
+      ]
     },
     "other_materials": {
       "name": "其他资料",
       "slot": "other_materials",
-      "exact_features": ["授权书"]
+      "exact_features": [
+        "授权书"
+      ]
     }
   },
   "date_labels": {
-    "explicit_expiry": ["登记有效期至", "有效截止日期", "有效期截止", "有效日期至", "有效期至", "有效截止"],
-    "certificate_issue": ["发证日期", "颁发日期", "签发日期"],
-    "issue_date": ["报告签发日期", "签发日期", "签发且期", "签发风期", "签发早期", "签发日"],
-    "approval_date": ["批准日期"],
-    "verification_date": ["验讫日期"],
-    "completion_date": ["完成日期"],
-    "report_date": ["报告日期"],
-    "inspection_dates": ["样品检测日期", "检测日期", "检验日期", "检测周期", "检验周期"],
-    "excluded": ["生产日期", "抽送样日期", "抽样日期", "送样日期", "委托日期", "样品接收日期", "收样日期", "接样日期", "受理日期", "打印日期"]
+    "explicit_expiry": [
+      "登记有效期至",
+      "有效截止日期",
+      "有效期截止",
+      "有效日期至",
+      "有效期至",
+      "有效截止"
+    ],
+    "certificate_issue": [
+      "发证日期",
+      "颁发日期",
+      "签发日期"
+    ],
+    "issue_date": [
+      "报告签发日期",
+      "签发日期",
+      "签发且期",
+      "签发风期",
+      "签发早期",
+      "签发日"
+    ],
+    "approval_date": [
+      "批准日期"
+    ],
+    "verification_date": [
+      "验讫日期"
+    ],
+    "completion_date": [
+      "完成日期"
+    ],
+    "report_date": [
+      "报告日期"
+    ],
+    "inspection_dates": [
+      "样品检测日期",
+      "检测日期",
+      "检验日期",
+      "检测周期",
+      "检验周期"
+    ],
+    "excluded": [
+      "生产日期",
+      "抽送样日期",
+      "抽样日期",
+      "送样日期",
+      "委托日期",
+      "样品接收日期",
+      "收样日期",
+      "接样日期",
+      "受理日期",
+      "打印日期"
+    ]
   },
   "review_rules": {
-    "business_license": ["company_name", "key_date"],
-    "inspection_report": ["key_date", "expiry_date"],
-    "food_related": ["company_name", "key_date"]
+    "business_license": [
+      "company_name",
+      "key_date"
+    ],
+    "inspection_report": [
+      "key_date",
+      "expiry_date"
+    ],
+    "food_related": [
+      "company_name",
+      "key_date"
+    ]
   },
   "company_labels": {
-    "business_license": ["企业名称", "公司名称", "名称"],
-    "inspection_report": ["样品提供单位", "标称生产单位", "生产单位", "生产企业", "委托单位", "送样单位", "送检单位", "受检单位", "报检单位", "客户名称", "委托方", "委托人"],
-    "food_related": ["生产者名称", "食品经营者名称", "经营者名称", "企业名称", "公司名称", "名称"]
+    "business_license": [
+      "企业名称",
+      "公司名称",
+      "名称"
+    ],
+    "inspection_report": [
+      "样品提供单位",
+      "标称生产单位",
+      "生产单位",
+      "生产企业",
+      "委托单位",
+      "送样单位",
+      "送检单位",
+      "受检单位",
+      "报检单位",
+      "客户名称",
+      "委托方",
+      "委托人"
+    ],
+    "food_related": [
+      "生产者名称",
+      "食品经营者名称",
+      "经营者名称",
+      "企业名称",
+      "公司名称",
+      "名称",
+      "单位名称",
+      "场所名称",
+      "持证单位"
+    ]
   },
   "display_names": {
     "business_license": "营业执照",

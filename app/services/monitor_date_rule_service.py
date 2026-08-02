@@ -1533,25 +1533,34 @@ def _normalize_special_field_value(field_type: str, value: str) -> str:
 
 
 def _company_labels_for_certificate(certificate_type: str) -> tuple[str, ...]:
+    # 配置优先：company_labels 三组配置覆盖执照/报告/食品相关；
+    # 具体细分类型（食品生产/清真等）按映射归属大类取配置。
+    config = load_certificate_rules()
+    company_labels = config.get("company_labels", {})
     if certificate_type == "营业执照":
-        return _BUSINESS_NAME_LABELS + ("称",)
-    if certificate_type in {"食品生产许可证", "食品生产加工小作坊登记证"}:
-        return _REGULATED_OPERATOR_LABELS + _BUSINESS_NAME_LABELS
-    if certificate_type == "食品经营许可证":
-        return _REGULATED_OPERATOR_LABELS + _BUSINESS_NAME_LABELS
-    if certificate_type == "动物防疫条件合格证":
-        return ("单位名称", "场所名称") + _BUSINESS_NAME_LABELS
+        labels = company_labels.get("business_license") or _BUSINESS_NAME_LABELS
+        return tuple(labels) + ("称",)
+    if certificate_type == "检测报告":
+        labels = company_labels.get("inspection_report") or _REPORT_PARTY_LABELS
+        return tuple(labels)
     if certificate_type in {
+        "食品生产许可证",
+        "食品生产加工小作坊登记证",
+        "食品经营许可证",
+        "动物防疫条件合格证",
         "清真食品生产经营证明",
         "食盐定点生产企业证书",
+        "HACCP体系认证证书",
+        "食品安全管理体系认证证书",
+        "商品条码系统成员证书",
+        "food_related",
     }:
-        return ("持证单位", "单位名称") + _BUSINESS_NAME_LABELS
-    if certificate_type == "检测报告":
-        return _REPORT_PARTY_LABELS
-    # T3b: 其他食品相关证件（条码/FSMS/HACCP/新类型）用配置通用标签
-    config = load_certificate_rules()
-    food_labels = config.get("company_labels", {}).get("food_related", ())
-    return tuple(food_labels)
+        # 食品相关大类通用标签（配置优先，硬编码作 fallback）
+        food_labels = company_labels.get("food_related") or (
+            _REGULATED_OPERATOR_LABELS + _BUSINESS_NAME_LABELS
+        )
+        return tuple(food_labels)
+    return ()
 
 
 def _certificate_company_rule_prefix(certificate_type: str) -> str:
