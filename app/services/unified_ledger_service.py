@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 # The change-package protocol remains at v1. Database schema migrations evolve independently.
 LEDGER_SCHEMA_VERSION = 1
-DATABASE_SCHEMA_VERSION = 13
+DATABASE_SCHEMA_VERSION = 14
 RESULT_SCHEMA_VERSION = 1
 CERTIFICATES_SCHEMA_VERSION = 1
 _LEDGER_BUSY_TIMEOUT_MS = 5000
@@ -398,6 +398,14 @@ class UnifiedLedger:
                         version, applied_at, source
                     ) VALUES (?, ?, ?)""",
                     (13, _now_iso(), "monitor-result-binding-row-version-v13"),
+                )
+            if target_version >= 14:
+                _ensure_monitor_schema_v14(connection)
+                connection.execute(
+                    """INSERT OR IGNORE INTO schema_migrations(
+                        version, applied_at, source
+                    ) VALUES (?, ?, ?)""",
+                    (14, _now_iso(), "certificate-ruleset-version-v14"),
                 )
             if target_version >= 6:
                 _ensure_documented_monitor_contract_views(connection)
@@ -3994,6 +4002,18 @@ def _ensure_monitor_schema_v13(connection: sqlite3.Connection) -> None:
     if "row_version" not in columns:
         connection.execute(
             "ALTER TABLE product_current_result_bindings ADD COLUMN row_version INTEGER NOT NULL DEFAULT 1"
+        )
+
+
+def _ensure_monitor_schema_v14(connection: sqlite3.Connection) -> None:
+    """v14: document_versions 记录处理时的三分类规则版本，供规则变更后增量重扫。"""
+    columns = {
+        str(row[1])
+        for row in connection.execute("PRAGMA table_info(document_versions)")
+    }
+    if "certificate_ruleset_version" not in columns:
+        connection.execute(
+            "ALTER TABLE document_versions ADD COLUMN certificate_ruleset_version TEXT"
         )
 
 

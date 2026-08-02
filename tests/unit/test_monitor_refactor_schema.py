@@ -86,7 +86,7 @@ def test_latest_schema_upgrade_preserves_v1_rows(tmp_path: Path) -> None:
                 "SELECT version FROM schema_migrations ORDER BY version"
             ).fetchall()
         ]
-    assert versions == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    assert versions == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
 
 def test_latest_schema_preserves_ocr_runtime_errors(tmp_path: Path) -> None:
@@ -120,7 +120,7 @@ def test_latest_schema_preserves_company_roles_for_field_candidates(tmp_path: Pa
         ]
 
     assert "company_role" in columns
-    assert versions == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    assert versions == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 
 
 def test_latest_schema_enables_wal_busy_timeout_and_runtime_meta(tmp_path: Path) -> None:
@@ -156,7 +156,7 @@ def test_latest_schema_enables_wal_busy_timeout_and_runtime_meta(tmp_path: Path)
     assert "row_version" in binding_columns
     assert meta == {
         "certificates_schema_version": "1",
-        "database_schema_version": "13",
+        "database_schema_version": "14",
         "result_schema_version": "1",
     }
 

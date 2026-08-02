@@ -2408,6 +2408,8 @@ def classify_page_text(text: str) -> MonitorPageClassification:
     # T3: 三分类精确匹配——强信号直接判定（配置驱动）
     config = load_certificate_rules()
     categories = config["categories"]
+    # 配置驱动: exact_features 提供标题/编号特征
+    business_exact = categories["business_license"].get("exact_features", ())
     social_code = re.search(
         r"(?<![0-9A-Z])[0-9A-HJ-NPQRTUWXY]{18}(?![0-9A-Z])",
         compact_text,
@@ -2420,21 +2422,23 @@ def classify_page_text(text: str) -> MonitorPageClassification:
     if (
         social_code
         and registration_hits >= 2
-        and any(marker in compact_text for marker in ("营业执照", "营业执", "业执照"))
+        and any(marker in compact_text for marker in business_exact)
     ):
         return MonitorPageClassification(
             "营业执照", "high", 30, ("三分类: 营业执照强信号",)
         )
+    report_exact = categories["inspection_report"].get("exact_features", ())
     report_number_hit = re.search(
-        r"(?:报告编号|报告号)[：:]?[A-Z0-9][A-Z0-9\-/]{5,}",
+        r"(?:报告编号|报告号)[：:]?[A-Z0-9][A-Z0-9\-/]{3,}",
         compact_text,
         re.I,
     )
+    report_title_hit = any(marker in compact_text for marker in report_exact)
     report_fields_hit = sum(
         marker in compact_text
         for marker in categories["inspection_report"].get("report_fields", ())
     )
-    if report_number_hit and report_fields_hit >= 2:
+    if report_number_hit and report_title_hit and report_fields_hit >= 2:
         return MonitorPageClassification(
             "检测报告", "high", 30, ("三分类: 检测报告强信号",)
         )

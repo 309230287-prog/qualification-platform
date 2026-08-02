@@ -492,6 +492,16 @@ def persist_monitor_document_evidence(
                 rule_version=rule_version,
             )
 
+    # 记录处理时使用的三分类规则版本（供规则变更后增量重扫比较）
+    current_ruleset = load_certificate_rules()["ruleset_version"]
+    with ledger.connect() as version_connection:
+        version_connection.execute(
+            """UPDATE document_versions
+            SET certificate_ruleset_version=?, updated_at=CURRENT_TIMESTAMP
+            WHERE document_version_id=?""",
+            (current_ruleset, document_version_id),
+        )
+
     return MonitorLedgerIngestionResult(
         document_version_id=document_version_id,
         extraction_ids=tuple(extraction_ids),

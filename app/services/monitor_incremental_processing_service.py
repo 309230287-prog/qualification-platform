@@ -84,6 +84,22 @@ def prepare_incremental_document(
         rule_version=rule_version_id,
     )
     if not force_reprocess:
+        # 三分类规则版本过期 → 强制重新处理（配置变更后增量重扫）
+        try:
+            from app.services.monitor_date_rule_service import load_certificate_rules
+
+            current_ruleset = load_certificate_rules()["ruleset_version"]
+            with ledger.connect() as conn:
+                row = conn.execute(
+                    "SELECT certificate_ruleset_version FROM document_versions WHERE document_version_id=?",
+                    (changed.document_version_id,),
+                ).fetchone()
+                stored_ruleset = row[0] if row is not None else None
+            if stored_ruleset and stored_ruleset != current_ruleset:
+                force_reprocess = True
+        except Exception:
+            force_reprocess = False
+    if not force_reprocess:
         current = _find_current_binding_for_input(
             ledger,
             product_id=changed.product_id,

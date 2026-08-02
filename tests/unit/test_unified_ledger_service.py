@@ -172,7 +172,7 @@ def test_migrate_legacy_catalog_and_monitor_into_unified_schema(tmp_path: Path) 
     assert report["destination"]["path"] == str(result.database_path)
     assert report["destination"]["document_count"] == 1
     assert report["destination"]["certificate_count"] == 1
-    assert report["destination"]["database_schema_version"] == 13
+    assert report["destination"]["database_schema_version"] == 14
     assert report["sources"]["catalog"]["path"] == str(catalog)
     assert report["sources"]["catalog"]["sha256"]
     assert report["sources"]["catalog"]["record_counts"]["catalog_documents"] == 1

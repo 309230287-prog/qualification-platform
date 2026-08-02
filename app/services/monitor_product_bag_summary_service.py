@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.services.monitor_date_rule_service import display_name_for_type
 from app.services.unified_ledger_service import UnifiedLedger
 
 
@@ -176,7 +177,9 @@ def fetch_product_bag_summary(
                     slot_status=str(row["slot_status"]),
                     certificate_id=None if certificate_id is None else str(certificate_id),
                     certificate_type=(
-                        None if row["certificate_type"] is None else str(row["certificate_type"])
+                        None
+                        if row["certificate_type"] is None
+                        else display_name_for_type(str(row["certificate_type"]))
                     ),
                     validity_status=(
                         None if row["validity_status"] is None else str(row["validity_status"])
