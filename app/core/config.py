@@ -14,7 +14,8 @@ def _packaged_install_directory() -> Path | None:
 
 def default_bind_port() -> int:
     install_directory = _packaged_install_directory()
-    return 8775 if install_directory is not None else 8773
+    # 0.1.22 正式版端口 8776（与源码验证约定一致；0.1.21 OCR 验证版曾用 8775）
+    return 8776 if install_directory is not None else 8773
 
 
 def default_machine_config_path() -> Path:

@@ -1,6 +1,6 @@
 [project]
 name = "qualification-platform"
-version = "0.1.21"
+version = "0.1.22"
 description = "Windows local qualification document processing platform"
 requires-python = ">=3.11,<3.13"
 dependencies = [

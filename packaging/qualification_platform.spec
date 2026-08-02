@@ -52,40 +52,12 @@ for required_path in required_monitor_assets:
     if not required_path.is_file():
         raise FileNotFoundError(f"Monitor OCR runtime is incomplete: {required_path}")
 
-configured_ocr_root = os.environ.get("QUALIFICATION_OCR_MODEL_ROOT", "").strip()
-ocr_model_root = (
-    Path(configured_ocr_root)
-    if configured_ocr_root
-    else Path.home() / ".paddlex" / "official_models"
-)
-
-
-def resolve_ocr_model(canonical_relative, downloaded_name):
-    canonical = ocr_model_root / canonical_relative
-    downloaded = ocr_model_root / downloaded_name
-    model_dir = canonical if canonical.is_dir() else downloaded
-    for required_name in ("inference.json", "inference.pdiparams"):
-        required_path = model_dir / required_name
-        if not required_path.is_file():
-            raise FileNotFoundError(f"OCR model is incomplete: {required_path}")
-    return model_dir
-
-
-ocr_detection_model = resolve_ocr_model(Path("ppocrv5") / "detection", "PP-OCRv5_mobile_det")
-ocr_recognition_model = resolve_ocr_model(Path("ppocrv5") / "recognition", "PP-OCRv5_mobile_rec")
-structure_layout_model = resolve_ocr_model(
-    Path("ppstructurev3") / "layout_detection",
-    "PP-DocLayout_plus-L",
-)
-
-paddleocr_datas, paddleocr_binaries, paddleocr_hidden = collect_all("paddleocr")
-paddlex_datas, paddlex_binaries, paddlex_hidden = collect_all("paddlex")
 rapidocr_datas, rapidocr_binaries, rapidocr_hidden = collect_all("rapidocr")
-paddle_binaries = collect_dynamic_libs("paddle")
 onnxruntime_binaries = collect_dynamic_libs("onnxruntime")
-paddle_metadata = copy_metadata("paddlepaddle")
 rapidocr_metadata = copy_metadata("rapidocr")
 onnxruntime_metadata = copy_metadata("onnxruntime")
+# RapidOCR 及通用图像依赖元数据（paddleocr/paddlex/paddle 旧引擎已废弃，
+# 0.1.22 只打 RapidOCR + PP-OCRv5 监控组合，见 50 号文档 2.1）
 ocr_core_metadata = [
     *copy_metadata("imagesize"),
     *copy_metadata("opencv-contrib-python"),
@@ -99,28 +71,19 @@ a = Analysis(
     [str(launcher_script)],
     pathex=[str(project_root)],
     binaries=[
-        *paddleocr_binaries,
-        *paddlex_binaries,
         *rapidocr_binaries,
-        *paddle_binaries,
         *onnxruntime_binaries,
     ],
     datas=[
         (str(web_dir), "app/web"),
         (str(poppler_root), "native/poppler"),
-        (str(ocr_detection_model), "native/ocr/ppocrv5/detection"),
-        (str(ocr_recognition_model), "native/ocr/ppocrv5/recognition"),
         (str(monitor_ocr_root / "detection"), "native/ocr/rapidocr-ppocrv5/detection"),
         (str(monitor_ocr_root / "recognition"), "native/ocr/rapidocr-ppocrv5/recognition"),
         (str(monitor_ocr_root / "classification"), "native/ocr/rapidocr-ppocrv5/classification"),
         (str(monitor_ocr_root / "dictionary"), "native/ocr/rapidocr-ppocrv5/dictionary"),
         (str(monitor_ocr_root / "manifest.json"), "native/ocr/rapidocr-ppocrv5"),
         (str(trusted_manifest_path), "app/services/monitor_ocr"),
-        (str(structure_layout_model), "native/ocr/ppstructurev3/layout_detection"),
-        *paddleocr_datas,
-        *paddlex_datas,
         *rapidocr_datas,
-        *paddle_metadata,
         *rapidocr_metadata,
         *onnxruntime_metadata,
         *ocr_core_metadata,
@@ -131,14 +94,14 @@ a = Analysis(
         "uvicorn.protocols.http.auto",
         "uvicorn.protocols.websockets.auto",
         "webview.platforms.winforms",
-        *paddleocr_hidden,
-        *paddlex_hidden,
         *rapidocr_hidden,
     ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter", "_tkinter"],
+    # 旧 PaddleOCR 引擎（paddleocr/paddlex/paddle/paddlepaddle）已废弃，
+    # 0.1.22 不再打包（避免把 ~/.paddlex 的 935MB 旧模型和 paddle 依赖打进安装包）
+    excludes=["tkinter", "_tkinter", "paddleocr", "paddlex", "paddle", "paddlepaddle", "ppstructure"],
     noarchive=False,
     optimize=1,
 )

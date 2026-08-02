@@ -27,8 +27,8 @@ $Version = (uv run python -c "from app.core.version import APP_VERSION; print(AP
 if (-not $Version) {
     throw "Application version could not be determined."
 }
-$PreviewVersion = "$Version-ocr-preview.1"
-$ExpectedInstaller = Join-Path $ProjectRoot "release\资质整理平台-0.1.21-OCR验证版-Setup-$PreviewVersion.exe"
+$PreviewVersion = "$Version-candidate.1"
+$ExpectedInstaller = Join-Path $ProjectRoot "release\资质整理平台-$Version-Setup-$PreviewVersion.exe"
 if (Test-Path -LiteralPath $ExpectedInstaller) {
     throw "Release already exists and will not be overwritten: $ExpectedInstaller"
 }
@@ -99,7 +99,7 @@ if (-not (Test-Path -LiteralPath $ExpectedInstaller -PathType Leaf)) {
 
 $Hash = Get-FileHash -Algorithm SHA256 -LiteralPath $ExpectedInstaller
 $Hash.Hash | Set-Content -Encoding ASCII -LiteralPath "$ExpectedInstaller.sha256"
-$ReleaseManifest = Join-Path $ProjectRoot "release\资质整理平台-0.1.21-OCR验证版-Setup-$PreviewVersion.manifest.json"
+$ReleaseManifest = Join-Path $ProjectRoot "release\资质整理平台-$Version-Setup-$PreviewVersion.manifest.json"
 uv run python scripts\create_release_manifest.py `
     --version $PreviewVersion `
     --installer $ExpectedInstaller `

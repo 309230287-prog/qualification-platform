@@ -1,17 +1,17 @@
-#define MyAppName "资质整理平台 0.1.21 OCR验证版"
-#define MyAppVersion "0.1.21"
-#define MyPreviewVersion "0.1.21-ocr-preview.1"
+#define MyAppName "资质整理平台 0.1.22"
+#define MyAppVersion "0.1.22"
+#define MyPreviewVersion "0.1.22-candidate.1"
 #define MyAppExeName "QualificationPlatform.exe"
 
 [Setup]
-AppId={{67F9D0C5-4184-4C8F-9A6B-7B51E9B63C5C}
-AppName=资质整理平台 0.1.21 OCR验证版
+AppId={{12493801-85CD-4364-AE0E-16FDCE422BD7}
+AppName=资质整理平台 0.1.22
 AppVersion={#MyPreviewVersion}
 AppPublisher=资质整理平台
-DefaultDirName=D:\资质整理平台-0.1.21-OCR验证版
+DefaultDirName=D:\资质整理平台-0.1.22
 DefaultGroupName={#MyAppName}
 OutputDir=..\release
-OutputBaseFilename=资质整理平台-0.1.21-OCR验证版-Setup-{#MyPreviewVersion}
+OutputBaseFilename=资质整理平台-0.1.22-Setup-{#MyPreviewVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -27,11 +27,11 @@ Name: "{app}\工作区"; Flags: uninsneveruninstall
 Source: "..\dist\QualificationPlatform\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsNotCDrive
 
 [Icons]
-Name: "{commondesktop}\资质整理平台 0.1.21 OCR验证版"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Check: IsNotCDrive
-Name: "{group}\资质整理平台 0.1.21 OCR验证版"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Check: IsNotCDrive
+Name: "{commondesktop}\资质整理平台 0.1.22"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Check: IsNotCDrive
+Name: "{group}\资质整理平台 0.1.22"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Check: IsNotCDrive
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "启动资质整理平台 0.1.21 OCR验证版"; Flags: nowait postinstall skipifsilent; Check: IsNotCDrive
+Filename: "{app}\{#MyAppExeName}"; Description: "启动资质整理平台 0.1.22"; Flags: nowait postinstall skipifsilent; Check: IsNotCDrive
 
 [Code]
 function IsNotCDrive: Boolean;
