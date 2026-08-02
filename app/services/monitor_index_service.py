@@ -1155,6 +1155,14 @@ def refresh_monitor_index_incremental(
     finish_status: bool = True,
 ) -> MonitorRefreshResult:
     archive_pdfs = _iter_archive_pdfs(paths)
+    # 先报告总数，让界面显示真实进度分母（此前扫描过程无进度报告，一直 0%）
+    monitor_status_service.report(
+        task_id,
+        stage="扫描归档",
+        completed=0,
+        total=len(archive_pdfs),
+        message=f"正在扫描 {len(archive_pdfs)} 份归档文件。",
+    )
     repository = MonitorRepository(monitor_database_path(paths))
     repository.create_online_backup("before-refresh")
     page_text_provider = CachedMonitorPageTextProvider(repository, extractor=extractor)
@@ -1184,12 +1192,12 @@ def refresh_monitor_index_incremental(
     monitor_status_service.report(
         task_id,
         stage="增量扫描归档",
-        completed=changed_count,
-        total=changed_count,
+        completed=len(archive_pdfs),
+        total=len(archive_pdfs),
         message=(
             "没有发现新增或变化的合并 PDF。"
             if changed_count == 0
-            else f"已处理变化文件 {changed_count} 份。"
+            else f"已扫描 {len(archive_pdfs)} 份，其中变化 {changed_count} 份。"
         ),
     )
     if finish_status:
