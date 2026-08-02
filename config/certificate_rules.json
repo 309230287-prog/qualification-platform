@@ -1,5 +1,5 @@
 {
-  "ruleset_version": "certificate-rules-v1",
+  "ruleset_version": "certificate-rules-v2",
   "categories": {
     "business_license": {
       "name": "营业执照",
@@ -140,7 +140,8 @@
     ],
     "food_related": [
       "company_name",
-      "key_date"
+      "key_date",
+      "expiry_date"
     ]
   },
   "company_labels": {

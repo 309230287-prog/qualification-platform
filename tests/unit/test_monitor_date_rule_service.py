@@ -4091,7 +4091,7 @@ def test_rules_config_loading_and_fallback() -> None:
     )
 
     config = load_certificate_rules(force_reload=True)
-    assert config["ruleset_version"] == "certificate-rules-v1"
+    assert config["ruleset_version"] == "certificate-rules-v2"
     assert "food_related" in config["categories"]
     assert _CERTIFICATE_RULES_CONFIG_PATH.exists()
     # 正常加载时回退标记为 False
