@@ -107,23 +107,17 @@ def test_runtime_status_uses_runtime_initialized_at(tmp_path: Path) -> None:
         engine=SimpleNamespace(
             text_det=SimpleNamespace(
                 session=SimpleNamespace(
-                    session=SimpleNamespace(
-                        get_providers=lambda: ["CPUExecutionProvider"]
-                    )
+                    session=SimpleNamespace(get_providers=lambda: ["CPUExecutionProvider"])
                 )
             ),
             text_cls=SimpleNamespace(
                 session=SimpleNamespace(
-                    session=SimpleNamespace(
-                        get_providers=lambda: ["CPUExecutionProvider"]
-                    )
+                    session=SimpleNamespace(get_providers=lambda: ["CPUExecutionProvider"])
                 )
             ),
             text_rec=SimpleNamespace(
                 session=SimpleNamespace(
-                    session=SimpleNamespace(
-                        get_providers=lambda: ["CPUExecutionProvider"]
-                    )
+                    session=SimpleNamespace(get_providers=lambda: ["CPUExecutionProvider"])
                 )
             ),
         ),

@@ -119,9 +119,7 @@ def retry_sync_task(
     try:
         health = adapter.health()
     except OSError as exc:
-        return _fail(
-            paths, task, "connecting", RepositoryStatus.IO_ERROR, str(exc), on_progress
-        )
+        return _fail(paths, task, "connecting", RepositoryStatus.IO_ERROR, str(exc), on_progress)
     if health.status is not RepositoryStatus.AVAILABLE:
         return _fail(paths, task, "connecting", health.status, health.message, on_progress)
 
@@ -140,9 +138,7 @@ def retry_sync_task(
     try:
         staged = adapter.stage_upload(package)
     except OSError as exc:
-        return _fail(
-            paths, task, "uploading", RepositoryStatus.IO_ERROR, str(exc), on_progress
-        )
+        return _fail(paths, task, "uploading", RepositoryStatus.IO_ERROR, str(exc), on_progress)
     if staged.status is not RepositoryStatus.OK:
         return _fail(paths, task, "uploading", staged.status, staged.message, on_progress)
 
@@ -158,9 +154,7 @@ def retry_sync_task(
     try:
         verification = adapter.verify_upload(staged)
     except OSError as exc:
-        return _fail(
-            paths, task, "verifying", RepositoryStatus.IO_ERROR, str(exc), on_progress
-        )
+        return _fail(paths, task, "verifying", RepositoryStatus.IO_ERROR, str(exc), on_progress)
     if verification.status is not RepositoryStatus.OK:
         return _fail(
             paths,
@@ -183,9 +177,7 @@ def retry_sync_task(
     try:
         published = adapter.publish(staged)
     except OSError as exc:
-        return _fail(
-            paths, task, "publishing", RepositoryStatus.IO_ERROR, str(exc), on_progress
-        )
+        return _fail(paths, task, "publishing", RepositoryStatus.IO_ERROR, str(exc), on_progress)
     if published.status is not RepositoryStatus.OK:
         detail = published.message
         if published.conflicts:

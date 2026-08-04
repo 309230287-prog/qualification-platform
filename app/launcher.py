@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import multiprocessing
 import os
@@ -127,9 +128,7 @@ class NativeDownloadApi:
         normalized_method = str(method or "GET").upper()
         normalized_path = str(request_path or "")
         allowed = (normalized_method, normalized_path) in self._ALLOWED_DOWNLOADS
-        if normalized_method == "GET" and self._DELIVERY_DOWNLOAD.fullmatch(
-            normalized_path
-        ):
+        if normalized_method == "GET" and self._DELIVERY_DOWNLOAD.fullmatch(normalized_path):
             allowed = True
         if not allowed:
             return {"status": "error", "message": "不允许访问该下载地址。"}
@@ -252,7 +251,25 @@ def start_server_process(port: int) -> subprocess.Popen[bytes]:
     )
 
 
+def _enable_dpi_awareness() -> None:
+    """让 webview2 内容按物理像素 1:1 渲染（不随系统 DPI 放大）。
+
+    高分屏（如 200% 缩放）下若不声明 DPI 感知，webview2 会把界面放大
+    2 倍导致窗口内容过大、一屏放不下。
+    """
+    if os.name != "nt":
+        return
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)  # Per-Monitor V2
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
 def run_native_window(url: str, *, webview_module=None) -> None:
+    _enable_dpi_awareness()
     if webview_module is None:
         import webview as webview_module
 
@@ -269,12 +286,12 @@ def run_native_window(url: str, *, webview_module=None) -> None:
         "资质整理平台",
         url,
         js_api=api,
-        width=1440,
-        height=900,
-        min_size=(1100, 700),
+        width=1296,
+        height=810,
+        min_size=(990, 630),
         resizable=True,
         text_select=True,
-        zoomable=False,
+        zoomable=True,
     )
     if window is None:
         raise RuntimeError("无法创建 Windows 应用窗口。")
@@ -282,9 +299,7 @@ def run_native_window(url: str, *, webview_module=None) -> None:
     webview_module.start(debug=False, private_mode=False)
 
 
-def open_browser_window(
-    url: str, *, opener: Callable[[str], bool] | None = None
-) -> bool:
+def open_browser_window(url: str, *, opener: Callable[[str], bool] | None = None) -> bool:
     browser_opener = opener or (lambda target: webbrowser.open(target, new=2))
     try:
         opened = bool(browser_opener(url))
@@ -515,10 +530,7 @@ def main(argv: list[str] | None = None) -> None:
             arguments.monitor_ocr_smoke_input or arguments.monitor_ocr_smoke_output
         )
         if monitor_smoke_requested:
-            if (
-                not arguments.monitor_ocr_smoke_input
-                or not arguments.monitor_ocr_smoke_output
-            ):
+            if not arguments.monitor_ocr_smoke_input or not arguments.monitor_ocr_smoke_output:
                 raise SystemExit(2)
             from app.services.monitor_ocr_smoke_service import (
                 default_monitor_ocr_runtime_root,
@@ -596,9 +608,7 @@ def main(argv: list[str] | None = None) -> None:
             raise RuntimeError("本机服务启动超时。")
         interface_mode: Literal["native", "browser"] | None = None
         try:
-            interface_mode = run_user_interface(
-                f"http://{settings.bind_host}:{decision.port}/"
-            )
+            interface_mode = run_user_interface(f"http://{settings.bind_host}:{decision.port}/")
         finally:
             if interface_mode != "browser" and server_process.poll() is None:
                 server_process.terminate()

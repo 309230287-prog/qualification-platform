@@ -24,55 +24,22 @@ def verify_delivery_bundle(bundle_dir: Path) -> dict[str, object]:
         bundle_dir / "_internal" / "app" / "web" / "phase4-production.js",
         bundle_dir / "_internal" / "app" / "web" / "phase4-production.css",
         bundle_dir / "_internal" / "app" / "web" / "检测电子章.png",
-        bundle_dir
-        / "_internal"
-        / "native"
-        / "poppler"
-        / "Library"
-        / "bin"
-        / "pdftoppm.exe",
+        bundle_dir / "_internal" / "native" / "poppler" / "Library" / "bin" / "pdftoppm.exe",
+        # 0.1.22 只打 RapidOCR + PP-OCRv5（旧 PaddleOCR 引擎已废弃，见 spec excludes）
         bundle_dir
         / "_internal"
         / "native"
         / "ocr"
-        / "ppocrv5"
+        / "rapidocr-ppocrv5"
         / "detection"
-        / "inference.json",
+        / "model.onnx",
         bundle_dir
         / "_internal"
         / "native"
         / "ocr"
-        / "ppocrv5"
-        / "detection"
-        / "inference.pdiparams",
-        bundle_dir
-        / "_internal"
-        / "native"
-        / "ocr"
-        / "ppocrv5"
+        / "rapidocr-ppocrv5"
         / "recognition"
-        / "inference.json",
-        bundle_dir
-        / "_internal"
-        / "native"
-        / "ocr"
-        / "ppocrv5"
-        / "recognition"
-        / "inference.pdiparams",
-        bundle_dir
-        / "_internal"
-        / "native"
-        / "ocr"
-        / "ppstructurev3"
-        / "layout_detection"
-        / "inference.json",
-        bundle_dir
-        / "_internal"
-        / "native"
-        / "ocr"
-        / "ppstructurev3"
-        / "layout_detection"
-        / "inference.pdiparams",
+        / "model.onnx",
         bundle_dir
         / "_internal"
         / "native"
@@ -80,21 +47,19 @@ def verify_delivery_bundle(bundle_dir: Path) -> dict[str, object]:
         / "rapidocr-ppocrv5"
         / "classification"
         / "model.onnx",
-        bundle_dir / "_internal" / "paddle" / "base" / "libpaddle.pyd",
+        bundle_dir
+        / "_internal"
+        / "native"
+        / "ocr"
+        / "rapidocr-ppocrv5"
+        / "dictionary"
+        / "ppocrv5_dict.txt",
         bundle_dir / "_internal" / "webview" / "js" / "api.js",
         bundle_dir / "_internal" / "pythonnet" / "runtime" / "Python.Runtime.dll",
     ]
     missing = [str(path.relative_to(bundle_dir)) for path in required if not path.is_file()]
     if missing:
         raise DeliveryVerificationError(f"Bundle missing required files: {', '.join(missing)}")
-
-    metadata_files = tuple(
-        (bundle_dir / "_internal").glob("paddlepaddle-*.dist-info/METADATA")
-    )
-    if not metadata_files:
-        raise DeliveryVerificationError(
-            "Bundle missing required files: _internal/paddlepaddle-*.dist-info/METADATA"
-        )
 
     forbidden_directories = {"tests", "test", "docs", "demo", "demo-v2", "logs", "backups"}
     leaked_directories = sorted(

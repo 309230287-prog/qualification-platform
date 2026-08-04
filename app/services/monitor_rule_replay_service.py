@@ -145,9 +145,7 @@ def run_monitor_rule_replay(
         "unique_page_count": dataset.unique_page_count,
         "source_counts": dataset.source_counts,
         "truth_path": None if truth_path is None else str(Path(truth_path).resolve()),
-        "truth_sha256": (
-            None if truth_path is None else _sha256(Path(truth_path).resolve())
-        ),
+        "truth_sha256": (None if truth_path is None else _sha256(Path(truth_path).resolve())),
     }
     candidate_results = {
         "schema_version": 1,
@@ -210,9 +208,7 @@ def _replay_documents(
                 for item in page_records
                 if item["document_version_id"] == document_version_id
             )
-            certificate_type = (
-                "待确认" if section_conflict else section.certificate_type
-            )
+            certificate_type = "待确认" if section_conflict else section.certificate_type
             fields = []
             if certificate_type != "待确认":
                 fields.extend(
@@ -376,11 +372,7 @@ def _has_key_field_source_conflict(
     for values_by_source in values_by_field.values():
         if len(values_by_source) < 2:
             continue
-        values = {
-            value
-            for source_values in values_by_source.values()
-            for value in source_values
-        }
+        values = {value for source_values in values_by_source.values() for value in source_values}
         if len(values) > 1:
             return True
     return False
@@ -396,10 +388,13 @@ def _load_old_assignments(source: Path) -> dict[tuple[str, int], str]:
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()
         }
-        if not {
-            "certificate_instances",
-            "certificate_page_segments",
-        } <= required:
+        if (
+            not {
+                "certificate_instances",
+                "certificate_page_segments",
+            }
+            <= required
+        ):
             return {}
         rows = connection.execute(
             """SELECT c.document_version_id, s.page_number, c.certificate_type
@@ -407,8 +402,9 @@ def _load_old_assignments(source: Path) -> dict[tuple[str, int], str]:
                JOIN certificate_page_segments s ON s.certificate_id=c.certificate_id"""
         ).fetchall()
     return {
-        (str(row["document_version_id"]), int(row["page_number"])):
-        _display_certificate_type(str(row["certificate_type"]))
+        (str(row["document_version_id"]), int(row["page_number"])): _display_certificate_type(
+            str(row["certificate_type"])
+        )
         for row in rows
     }
 
@@ -442,17 +438,14 @@ def _build_comparison_report(
 ) -> dict[str, Any]:
     automatic = [item for item in page_records if item["status"] == "automatic"]
     pending = [
-        item
-        for item in page_records
-        if item["status"] in {"pending", "no_text", "source_conflict"}
+        item for item in page_records if item["status"] in {"pending", "no_text", "source_conflict"}
     ]
     source_conflict = [item for item in page_records if item["status"] == "source_conflict"]
     no_text = [item for item in page_records if item["status"] == "no_text"]
     unchanged = [
         item
         for item in automatic
-        if item["old_certificate_type"]
-        and item["old_certificate_type"] == item["certificate_type"]
+        if item["old_certificate_type"] and item["old_certificate_type"] == item["certificate_type"]
     ]
     newly_classified = [
         item
@@ -481,8 +474,7 @@ def _build_comparison_report(
     truth_error_breakdown = dict(
         sorted(
             Counter(
-                f"{item['expected_type']} -> {item['predicted_type']}"
-                for item in truth_errors
+                f"{item['expected_type']} -> {item['predicted_type']}" for item in truth_errors
             ).items()
         )
     )
@@ -592,13 +584,10 @@ def _evaluate_page_truth(
 
     region_excluded_pages = sum(len(types) > 1 for types in truth_by_page.values())
     evaluable_truth = {
-        key: next(iter(types))
-        for key, types in truth_by_page.items()
-        if len(types) == 1
+        key: next(iter(types)) for key, types in truth_by_page.items() if len(types) == 1
     }
     records_by_page = {
-        (str(item["document_version_id"]), int(item["page_number"])): item
-        for item in page_records
+        (str(item["document_version_id"]), int(item["page_number"])): item for item in page_records
     }
     automatic_truth_pages = 0
     correct_automatic_pages = 0
@@ -645,14 +634,10 @@ def _evaluate_page_truth(
 
     truth_page_count = len(evaluable_truth)
     classification_accuracy = (
-        round(correct_automatic_pages / automatic_truth_pages, 6)
-        if automatic_truth_pages
-        else None
+        round(correct_automatic_pages / automatic_truth_pages, 6) if automatic_truth_pages else None
     )
     subtype_exact_accuracy = (
-        round(exact_subtype_pages / automatic_truth_pages, 6)
-        if automatic_truth_pages
-        else None
+        round(exact_subtype_pages / automatic_truth_pages, 6) if automatic_truth_pages else None
     )
     return (
         {

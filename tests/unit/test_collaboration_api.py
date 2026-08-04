@@ -260,7 +260,6 @@ async def test_terminal_list_marks_fresh_remote_online_and_stale_remote_offline(
     assert terminals["QP-STALE"]["is_current"] is False
 
 
-
 @pytest.mark.anyio
 async def test_remote_source_import_copies_into_local_workbench(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -305,7 +304,7 @@ def _connected_payload(lan: Path, wecom: Path | None = None, *, version: int = 2
             "archive_root": str(wecom) if wecom else None,
             "source_root": str(wecom / "源文件") if wecom else None,
         },
-        "default_upload_targets": ["lan", *( ["wecom"] if wecom_enabled else [])],
+        "default_upload_targets": ["lan", *(["wecom"] if wecom_enabled else [])],
         "default_read_scope": "all_remote" if wecom_enabled else "lan",
         "sync_policy": {"mode": "auto", "retry_failed": True},
     }
@@ -320,12 +319,8 @@ async def test_active_repository_scope_obeys_current_repository_configuration(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        selected = await client.put(
-            "/api/collaboration/scope", json={"repository_scope": "lan"}
-        )
-        disabled = await client.put(
-            "/api/collaboration/scope", json={"repository_scope": "wecom"}
-        )
+        selected = await client.put("/api/collaboration/scope", json={"repository_scope": "lan"})
+        disabled = await client.put("/api/collaboration/scope", json={"repository_scope": "wecom"})
 
     assert selected.status_code == 200
     assert selected.json()["active_repository"] == "lan"
@@ -341,9 +336,7 @@ async def test_standalone_mode_rejects_remote_repository_scope(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        response = await client.put(
-            "/api/collaboration/scope", json={"repository_scope": "lan"}
-        )
+        response = await client.put("/api/collaboration/scope", json={"repository_scope": "lan"})
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "REPOSITORY_SCOPE_UNAVAILABLE"
@@ -361,9 +354,7 @@ async def test_saving_repository_configuration_updates_local_active_scope(
             "/api/collaboration/admin/bootstrap",
             json={"password": "Manager#2026", "confirm_first_terminal": True},
         )
-        response = await client.put(
-            "/api/collaboration/config", json=_connected_payload(lan)
-        )
+        response = await client.put("/api/collaboration/config", json=_connected_payload(lan))
         status_response = await client.get("/api/collaboration/status")
 
     assert response.status_code == 200
@@ -420,9 +411,7 @@ async def test_terminal_never_replaces_newer_local_configuration_with_older_remo
     (lan / "系统配置" / "repository-config.json").write_text(
         json.dumps(older, ensure_ascii=False), encoding="utf-8"
     )
-    SharedAdminConfigStore(lan / "系统配置" / "shared-admin.json").bootstrap(
-        "Manager#2026"
-    )
+    SharedAdminConfigStore(lan / "系统配置" / "shared-admin.json").bootstrap("Manager#2026")
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
@@ -478,9 +467,7 @@ async def test_collaboration_mutations_write_traceable_redacted_operation_log(
             "/api/collaboration/admin/bootstrap",
             json={"password": "Manager#2026", "confirm_first_terminal": True},
         )
-        saved = await client.put(
-            "/api/collaboration/config", json=_connected_payload(lan)
-        )
+        saved = await client.put("/api/collaboration/config", json=_connected_payload(lan))
         tested = await client.post(
             "/api/collaboration/repositories/test",
             json={"repository_id": "lan", "archive_root": str(lan)},
@@ -491,9 +478,7 @@ async def test_collaboration_mutations_write_traceable_redacted_operation_log(
     assert saved.status_code == 200
     assert tested.status_code == 200
     assert published.status_code == 200
-    log_text = (paths.system_data / "logs" / "operation.log").read_text(
-        encoding="utf-8"
-    )
+    log_text = (paths.system_data / "logs" / "operation.log").read_text(encoding="utf-8")
     assert "初始化协同管理员" in log_text
     assert "保存资料库配置" in log_text
     assert "测试资料库连接" in log_text

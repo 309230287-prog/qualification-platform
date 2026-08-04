@@ -103,24 +103,16 @@ def _collect_batch_rows(ledger: UnifiedLedger, *, batch_name: str) -> list[dict[
             results.append(
                 {
                     "商品名称": str(product["display_name"]),
-                    "营业执照公司名称": slot_values["business_license"].get(
+                    "营业执照公司名称": slot_values["business_license"].get("company_name", ""),
+                    "检测报告公司名称": slot_values["inspection_report"].get("company_name", ""),
+                    "食品生产许可证公司名称": slot_values["food_production_license"].get(
                         "company_name", ""
                     ),
-                    "检测报告公司名称": slot_values["inspection_report"].get(
-                        "company_name", ""
-                    ),
-                    "食品生产许可证公司名称": slot_values[
-                        "food_production_license"
-                    ].get("company_name", ""),
-                    "营业执照到期日": slot_values["business_license"].get(
+                    "营业执照到期日": slot_values["business_license"].get("expiry_date", ""),
+                    "食品生产许可证到期日": slot_values["food_production_license"].get(
                         "expiry_date", ""
                     ),
-                    "食品生产许可证到期日": slot_values[
-                        "food_production_license"
-                    ].get("expiry_date", ""),
-                    "检测报告到期日": slot_values["inspection_report"].get(
-                        "expiry_date", ""
-                    ),
+                    "检测报告到期日": slot_values["inspection_report"].get("expiry_date", ""),
                 }
             )
         return results
@@ -134,11 +126,7 @@ def _collect_source_rows(
     source_dir = Path(source_merged_dir).resolve()
     if not source_dir.is_dir():
         raise FileNotFoundError(f"本批次合并完成目录不存在：{source_dir}")
-    pdf_paths = sorted(
-        path.resolve()
-        for path in source_dir.glob("*.pdf")
-        if path.is_file()
-    )
+    pdf_paths = sorted(path.resolve() for path in source_dir.glob("*.pdf") if path.is_file())
     results: list[dict[str, str]] = []
     with ledger.connect() as connection:
         for pdf_path in pdf_paths:
@@ -169,19 +157,11 @@ def _delivery_row(
 ) -> dict[str, str]:
     return {
         "商品名称": display_name,
-        "营业执照公司名称": slot_values["business_license"].get(
-            "company_name", ""
-        ),
-        "检测报告公司名称": slot_values["inspection_report"].get(
-            "company_name", ""
-        ),
-        "食品生产许可证公司名称": slot_values["food_production_license"].get(
-            "company_name", ""
-        ),
+        "营业执照公司名称": slot_values["business_license"].get("company_name", ""),
+        "检测报告公司名称": slot_values["inspection_report"].get("company_name", ""),
+        "食品生产许可证公司名称": slot_values["food_production_license"].get("company_name", ""),
         "营业执照到期日": slot_values["business_license"].get("expiry_date", ""),
-        "食品生产许可证到期日": slot_values["food_production_license"].get(
-            "expiry_date", ""
-        ),
+        "食品生产许可证到期日": slot_values["food_production_license"].get("expiry_date", ""),
         "检测报告到期日": slot_values["inspection_report"].get("expiry_date", ""),
     }
 
@@ -209,9 +189,7 @@ def _slot_values(connection, product_id: str) -> dict[str, dict[str, str]]:
     return result
 
 
-def _certificate_fields(
-    connection, *, certificate_id: str, slot_type: str
-) -> dict[str, str]:
+def _certificate_fields(connection, *, certificate_id: str, slot_type: str) -> dict[str, str]:
     fields = _selected_fields(connection, certificate_id)
     if not fields.get("expiry_date"):
         fallback_expiry = _latest_candidate_field(
@@ -285,9 +263,7 @@ def _selected_fields(connection, certificate_id: str) -> dict[str, str]:
     return fields
 
 
-def _latest_candidate_field(
-    connection, *, certificate_id: str, field_type: str
-) -> str:
+def _latest_candidate_field(connection, *, certificate_id: str, field_type: str) -> str:
     row = connection.execute(
         """SELECT normalized_value
         FROM field_candidates

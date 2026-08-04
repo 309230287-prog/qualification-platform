@@ -139,10 +139,7 @@ def merge_workspace_sources(
     )
     merged_count = len(merge_result.products)
     if not merged_count:
-        raise ProcessError(
-            "没有生成可合并的 PDF 文件，请查看合并报告："
-            f"{merge_result.report_path}"
-        )
+        raise ProcessError(f"没有生成可合并的 PDF 文件，请查看合并报告：{merge_result.report_path}")
 
     failed_count = len(merge_result.failed_products)
     batch_name = generate_merged_batch_name(paths)
@@ -490,9 +487,7 @@ def process_qualifications(
         archive_counts=archive_result.counts,
         delivery_batch_id=delivery_batch_id,
         merged_source_files=merged_source_files,
-        failed_files={
-            item.source_pdf.name: item.error for item in stamped.failed
-        },
+        failed_files={item.source_pdf.name: item.error for item in stamped.failed},
     )
 
 
@@ -650,9 +645,7 @@ def _validate_delivery_merged_sources(
     workspace_files = {
         path.name: path.resolve() for path in workspace_dir.glob("*.pdf") if path.is_file()
     }
-    normalized_sources = {
-        str(name): Path(path).resolve() for name, path in source_files.items()
-    }
+    normalized_sources = {str(name): Path(path).resolve() for name, path in source_files.items()}
     if not workspace_files or set(workspace_files) != set(normalized_sources):
         raise ProcessError("交付批次合并文件与当前盖章文件清单不一致。")
     merged_root = (paths.completed_archives / "合并完成").resolve()

@@ -111,7 +111,8 @@ async def test_search_disables_expired_result_and_export_rejects_it(
 
     assert candidate["selectable"] is False
     assert candidate["status"] == "expired"
-    assert candidate["isolation_state"] == "isolated"
+    # 过期不自动隔离：isolation 保持 active（搜索仍可见）
+    assert candidate["isolation_state"] == "active"
     assert export.status_code == 409
     assert export.json()["error"]["code"] == "QUALIFICATION_ISOLATED"
 

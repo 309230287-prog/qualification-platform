@@ -145,6 +145,7 @@ def _seed_official_product(paths: ProjectPaths) -> tuple[str, str]:
         )
     return registration.product_bag.product_id, certificate_id
 
+
 def _add_formal_field(
     ledger: UnifiedLedger,
     *,
@@ -706,9 +707,7 @@ def test_legacy_selected_and_pending_rescans_both_write_new_product_bag_ledger(
     monkeypatch.setattr(monitor_api, "_isolate_expired_before_finish", lambda *_args: [])
     monkeypatch.setattr(monitor_api, "Thread", ImmediateThread)
 
-    selected = monitor_api.monitor_rescan_selected(
-        monitor_api.MonitorRetryRequest(record_ids=[5])
-    )
+    selected = monitor_api.monitor_rescan_selected(monitor_api.MonitorRetryRequest(record_ids=[5]))
     pending = monitor_api.monitor_rescan_pending(monitor_api.MonitorRetryRequest())
 
     assert status_service.get(selected.task_id).state == "ready"
@@ -874,9 +873,7 @@ def test_shadow_rescan_selected_maps_official_record_to_new_candidate_flow(
     monkeypatch.setattr(monitor_api, "_isolate_expired_before_finish", lambda *_args: [])
     monkeypatch.setattr(monitor_api, "Thread", ImmediateThread)
 
-    response = monitor_api.monitor_rescan_selected(
-        monitor_api.MonitorRetryRequest(record_ids=[99])
-    )
+    response = monitor_api.monitor_rescan_selected(monitor_api.MonitorRetryRequest(record_ids=[99]))
 
     assert rescanned_ids == [5]
     assert formal_paths == [pdf_path]
@@ -884,9 +881,7 @@ def test_shadow_rescan_selected_maps_official_record_to_new_candidate_flow(
 
     rescanned_ids.clear()
     formal_paths.clear()
-    pending_response = monitor_api.monitor_rescan_pending(
-        monitor_api.MonitorRetryRequest()
-    )
+    pending_response = monitor_api.monitor_rescan_pending(monitor_api.MonitorRetryRequest())
 
     assert rescanned_ids == [5]
     assert formal_paths == [pdf_path]

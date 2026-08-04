@@ -280,9 +280,7 @@ def import_delivery_premerged_pdfs(
         preprocess=False,
         replace=True,
     )
-    source_file_map = {
-        source_file.name: str(source_file) for source_file in selected_files
-    }
+    source_file_map = {source_file.name: str(source_file) for source_file in selected_files}
     save_current_input_source(
         paths,
         InputSourceState(

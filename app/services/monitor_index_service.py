@@ -48,6 +48,8 @@ from app.services.ocr_rescan_batch_service import (
 from app.services.product_name_normalizer import normalize_product_name
 from app.services.unified_ledger_service import UnifiedLedger, unified_ledger_path
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class MonitorMergedDocument:
@@ -165,19 +167,14 @@ def plan_monitor_key_page_rescan(
         selected.add(page_texts[0].page_number)
 
     for hint in certificate_hints:
-        hinted_pages = [
-            by_number[number]
-            for number in hint.page_numbers
-            if number in by_number
-        ]
+        hinted_pages = [by_number[number] for number in hint.page_numbers if number in by_number]
         if not hinted_pages:
             continue
         hinted_pages.sort(key=lambda page: page.page_number)
         for page in hinted_pages[:3]:
             if (
                 not page_text_needs_ocr(page.text)
-                and classify_page_text(page.text).certificate_type
-                == hint.certificate_type
+                and classify_page_text(page.text).certificate_type == hint.certificate_type
             ):
                 break
             if page.page_number not in already_scanned:
@@ -300,17 +297,9 @@ def _load_ledger_rescan_evidence(
                 raw_text=str(row["raw_text"]),
                 source_version=str(row["source_version"]),
                 preprocessing_profile=str(row["preprocessing_profile"]),
-                confidence=(
-                    None if row["confidence"] is None else float(row["confidence"])
-                ),
-                layout_json=(
-                    None if row["layout_json"] is None else str(row["layout_json"])
-                ),
-                error_message=(
-                    None
-                    if row["error_message"] is None
-                    else str(row["error_message"])
-                ),
+                confidence=(None if row["confidence"] is None else float(row["confidence"])),
+                layout_json=(None if row["layout_json"] is None else str(row["layout_json"])),
+                error_message=(None if row["error_message"] is None else str(row["error_message"])),
             )
         )
     page_count = int(document["page_count"] or 0)
@@ -413,11 +402,7 @@ def extract_product_bag_pages(
     # 续页(attach_continuation)若内嵌文字质量差, 此前被跳过导致
     # 公司名/日期/编号丢失(漏扫)。page_text_needs_ocr 已包含
     # 非乱码、文字量、覆盖等质量检查, 首页文字合格时仍不会浪费 OCR。
-    forced_pages = {
-        page.page_number
-        for page in merged_pages
-        if page_text_needs_ocr(page.text)
-    }
+    forced_pages = {page.page_number for page in merged_pages if page_text_needs_ocr(page.text)}
     if not forced_pages:
         return merged_pages
 
@@ -499,9 +484,7 @@ def _extract_monitor_ocr_pages(
                 writer_token=f"monitor-{page_number}",
             )
         except Exception as exc:
-            logger.warning(
-                "监控OCR第%d页失败，保留错误证据: %s", page_number, exc
-            )
+            logger.warning("监控OCR第%d页失败，保留错误证据: %s", page_number, exc)
             pages.append(
                 MonitorPageText(
                     page_number=page_number,
@@ -524,11 +507,7 @@ def _extract_monitor_ocr_pages(
             for item in result.lines
             if str(item.get("text", "")).strip()
         )
-        scores = [
-            float(item["score"])
-            for item in result.lines
-            if item.get("score") is not None
-        ]
+        scores = [float(item["score"]) for item in result.lines if item.get("score") is not None]
         pages.append(
             MonitorPageText(
                 page_number=page_number,
@@ -591,13 +570,9 @@ def _merge_preferred_page_evidence(
         if preferred is None or not preferred.text.strip():
             merged.append(base)
             continue
-        all_evidences = tuple(
-            dict.fromkeys((*base.evidences, *preferred.evidences))
-        )
+        all_evidences = tuple(dict.fromkeys((*base.evidences, *preferred.evidences)))
         texts = tuple(
-            dict.fromkeys(
-                text.strip() for text in (preferred.text, base.text) if text.strip()
-            )
+            dict.fromkeys(text.strip() for text in (preferred.text, base.text) if text.strip())
         )
         merged.append(
             MonitorPageText(
@@ -670,9 +645,7 @@ class CachedMonitorPageTextProvider:
             else None
         )
         fingerprint = (
-            fingerprint
-            if fingerprint is not None
-            else build_monitor_ocr_environment_fingerprint()
+            fingerprint if fingerprint is not None else build_monitor_ocr_environment_fingerprint()
         )
         self.extractor_version = f"{self.EXTRACTOR_VERSION}:{fingerprint}"
         self.force_refresh = force_refresh
@@ -854,14 +827,10 @@ class CachedMonitorPageTextProvider:
                     source_version=str(item.get("source_version", "legacy")),
                     preprocessing_profile=str(item.get("preprocessing_profile", "default")),
                     confidence=(
-                        float(item["confidence"])
-                        if item.get("confidence") is not None
-                        else None
+                        float(item["confidence"]) if item.get("confidence") is not None else None
                     ),
                     layout_json=(
-                        str(item["layout_json"])
-                        if item.get("layout_json") is not None
-                        else None
+                        str(item["layout_json"]) if item.get("layout_json") is not None else None
                     ),
                     error_message=(
                         str(item["error_message"])
@@ -1211,7 +1180,8 @@ def refresh_monitor_index_incremental(
     _sync_pending_ledger_registrations(paths, page_text_provider)
     changed_paths = set(page_text_provider.cache_miss_paths)
     changed_documents = [
-        document for document in snapshot.merged_documents
+        document
+        for document in snapshot.merged_documents
         if str(Path(document.file_path).resolve()) in changed_paths
     ]
     if changed_documents:
@@ -1460,18 +1430,14 @@ def rescan_monitor_records(
         fallback_context: dict[str, _MonitorRescanContext] = {}
         for context in contexts:
             scanned_pages = {
-                result.page_number
-                for result in results_by_context.get(id(context), ())
+                result.page_number for result in results_by_context.get(id(context), ())
             }
             for page_number in plan_monitor_key_page_rescan(
                 context.page_texts,
                 certificate_hints=context.certificate_hints,
                 already_scanned=scanned_pages,
             ):
-                fallback_id = (
-                    f"KEY-{context.record.record_id}-{page_number}-"
-                    f"{key_fallback_round}"
-                )
+                fallback_id = f"KEY-{context.record.record_id}-{page_number}-{key_fallback_round}"
                 fallback_tasks.append(
                     OcrRescanTask(
                         task_id=fallback_id,
@@ -1506,17 +1472,14 @@ def rescan_monitor_records(
         probe_context: dict[str, _MonitorRescanContext] = {}
         for context in contexts:
             scanned_pages = {
-                result.page_number
-                for result in results_by_context.get(id(context), ())
+                result.page_number for result in results_by_context.get(id(context), ())
             }
             for page_number in plan_monitor_report_date_probe(
                 context.page_texts,
                 certificate_hints=context.certificate_hints,
                 already_scanned=scanned_pages,
             ):
-                probe_id = (
-                    f"REPORT-{context.record.record_id}-{page_number}-{probe_round}"
-                )
+                probe_id = f"REPORT-{context.record.record_id}-{page_number}-{probe_round}"
                 probe_tasks.append(
                     OcrRescanTask(
                         task_id=probe_id,
@@ -1573,14 +1536,9 @@ def rescan_monitor_records(
                 modified_ns=stat.st_mtime_ns,
                 sha256=context.sha256,
                 extractor_version=cache_metadata.extractor_version,
-                page_text_json=CachedMonitorPageTextProvider._serialize(
-                    context.page_texts
-                )
+                page_text_json=CachedMonitorPageTextProvider._serialize(context.page_texts),
             )
-            if (
-                context.document_version_id is not None
-                and results_by_context.get(id(context))
-            ):
+            if context.document_version_id is not None and results_by_context.get(id(context)):
                 persist_monitor_document_evidence(
                     ledger,
                     document_version_id=context.document_version_id,
@@ -1599,9 +1557,7 @@ def rescan_monitor_records(
                     restore_corrected_archive_record,
                 )
 
-                updated = restore_corrected_archive_record(
-                    paths, record.record_id
-                ).record
+                updated = restore_corrected_archive_record(paths, record.record_id).record
             if updated is None:
                 skipped += 1
             elif updated.status == "pending" or updated.company_match_status == "pending":
@@ -1871,6 +1827,3 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-

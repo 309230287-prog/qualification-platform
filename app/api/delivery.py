@@ -265,9 +265,7 @@ def update_delivery_batch(
         batch = service.update_batch(
             batch_id,
             display_name=request.display_name,
-            output_directory=(
-                Path(request.output_directory) if request.output_directory else None
-            ),
+            output_directory=(Path(request.output_directory) if request.output_directory else None),
         )
     except DeliveryBatchError as exc:
         raise _handle_error(exc) from None
@@ -276,8 +274,7 @@ def update_delivery_batch(
         action="修改交付批次",
         outcome="success",
         detail=(
-            f"batch_id={batch_id}; name={batch.display_name}; "
-            f"output={batch.output_directory or ''}"
+            f"batch_id={batch_id}; name={batch.display_name}; output={batch.output_directory or ''}"
         ),
     )
     return _batch_response(batch)
@@ -332,9 +329,7 @@ def regenerate_delivery_package_artifact(
 ) -> dict[str, str]:
     paths, _ = _service()
     try:
-        result = regenerate_delivery_artifact(
-            paths, batch_id=batch_id, artifact=request.artifact
-        )
+        result = regenerate_delivery_artifact(paths, batch_id=batch_id, artifact=request.artifact)
     except DeliveryPackageError as exc:
         raise AppError(
             code="DELIVERY_PACKAGE_ERROR",
@@ -356,9 +351,7 @@ def add_delivery_items(
 ) -> list[DeliveryRequestItemResponse]:
     paths, service = _service()
     try:
-        items = service.add_request_items(
-            batch_id, [item.model_dump() for item in request.items]
-        )
+        items = service.add_request_items(batch_id, [item.model_dump() for item in request.items])
     except DeliveryBatchError as exc:
         raise _handle_error(exc) from None
     operation_log_service.append(
@@ -472,10 +465,7 @@ def update_delivery_package_overrides(
         paths.root,
         action="保存交付清单临时修正",
         outcome="success",
-        detail=(
-            f"batch_id={batch_id}; count={len(request.updates)}; "
-            f"operator={request.operator}"
-        ),
+        detail=(f"batch_id={batch_id}; count={len(request.updates)}; operator={request.operator}"),
     )
     return result
 
@@ -500,9 +490,7 @@ def correct_formal_delivery_field(
             paths.root,
             action="正式修正交付字段",
             outcome="failed",
-            detail=(
-                f"batch_id={batch_id}; field={request.field_name}; reason={exc}"
-            ),
+            detail=(f"batch_id={batch_id}; field={request.field_name}; reason={exc}"),
         )
         raise AppError(
             code="DELIVERY_PACKAGE_ERROR",
@@ -522,9 +510,7 @@ def correct_formal_delivery_field(
     return result
 
 
-@router.post(
-    "/batches/{batch_id}/selections", response_model=DeliverySelectionResponse
-)
+@router.post("/batches/{batch_id}/selections", response_model=DeliverySelectionResponse)
 def select_delivery_document(
     batch_id: str, request: DeliverySelectionRequest
 ) -> DeliverySelectionResponse:
@@ -574,9 +560,7 @@ def delete_delivery_selection(batch_id: str, selection_id: str) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post(
-    "/batches/{batch_id}/prepare-direct", response_model=DirectDeliveryResponse
-)
+@router.post("/batches/{batch_id}/prepare-direct", response_model=DirectDeliveryResponse)
 def prepare_direct_delivery(
     batch_id: str, request: PrepareDirectDeliveryRequest
 ) -> DirectDeliveryResponse:
@@ -585,9 +569,7 @@ def prepare_direct_delivery(
         paths.root,
         action="提取已盖章交付文件",
         outcome="started",
-        detail=(
-            f"batch_id={batch_id}; retry_failed_only={request.retry_failed_only}"
-        ),
+        detail=(f"batch_id={batch_id}; retry_failed_only={request.retry_failed_only}"),
     )
     try:
         result = service.prepare_direct_delivery(
@@ -621,9 +603,7 @@ def prepare_direct_delivery(
     )
 
 
-@router.post(
-    "/batches/{batch_id}/prepare-restamp", response_model=RestampHandoffResponse
-)
+@router.post("/batches/{batch_id}/prepare-restamp", response_model=RestampHandoffResponse)
 def prepare_restamp_handoff(batch_id: str) -> RestampHandoffResponse:
     paths, service = _service()
     try:
@@ -653,9 +633,7 @@ def prepare_restamp_handoff(batch_id: str) -> RestampHandoffResponse:
     )
 
 
-@router.post(
-    "/batches/{batch_id}/package", response_model=DeliveryPackageResponse
-)
+@router.post("/batches/{batch_id}/package", response_model=DeliveryPackageResponse)
 def create_delivery_package(
     batch_id: str, request: GenerateDeliveryPackageRequest
 ) -> DeliveryPackageResponse:

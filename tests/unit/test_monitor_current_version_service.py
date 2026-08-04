@@ -73,12 +73,8 @@ def _report(
 def test_automatic_current_version_uses_latest_business_date(tmp_path: Path) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
     product_id, version_id = _new_bag(ledger)
-    older = _report(
-        ledger, product_id, version_id, expiry_date="2026-07-01"
-    )
-    newer = _report(
-        ledger, product_id, version_id, expiry_date="2027-07-01"
-    )
+    older = _report(ledger, product_id, version_id, expiry_date="2026-07-01")
+    newer = _report(ledger, product_id, version_id, expiry_date="2027-07-01")
 
     result = refresh_current_certificate_version(
         ledger,
@@ -104,12 +100,8 @@ def test_automatic_current_version_uses_latest_business_date(tmp_path: Path) -> 
 def test_manual_current_version_lock_survives_automatic_refresh(tmp_path: Path) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
     product_id, version_id = _new_bag(ledger)
-    older = _report(
-        ledger, product_id, version_id, expiry_date="2026-07-01"
-    )
-    newer = _report(
-        ledger, product_id, version_id, expiry_date="2027-07-01"
-    )
+    older = _report(ledger, product_id, version_id, expiry_date="2026-07-01")
+    newer = _report(ledger, product_id, version_id, expiry_date="2027-07-01")
 
     manual = confirm_current_certificate_version(
         ledger,
@@ -155,12 +147,8 @@ def test_manual_current_version_lock_survives_automatic_refresh(tmp_path: Path) 
 def test_revoke_manual_current_version_restores_previous_selection(tmp_path: Path) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
     product_id, version_id = _new_bag(ledger)
-    older = _report(
-        ledger, product_id, version_id, expiry_date="2026-07-01"
-    )
-    newer = _report(
-        ledger, product_id, version_id, expiry_date="2027-07-01"
-    )
+    older = _report(ledger, product_id, version_id, expiry_date="2026-07-01")
+    newer = _report(ledger, product_id, version_id, expiry_date="2027-07-01")
     refresh_current_certificate_version(
         ledger,
         product_id=product_id,
@@ -217,15 +205,9 @@ def test_revoke_manual_current_version_restores_previous_selection(tmp_path: Pat
 def test_revoke_latest_manual_selection_keeps_previous_manual_lock(tmp_path: Path) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
     product_id, version_id = _new_bag(ledger)
-    oldest = _report(
-        ledger, product_id, version_id, expiry_date="2026-07-01"
-    )
-    middle = _report(
-        ledger, product_id, version_id, expiry_date="2027-07-01"
-    )
-    newest = _report(
-        ledger, product_id, version_id, expiry_date="2028-07-01"
-    )
+    oldest = _report(ledger, product_id, version_id, expiry_date="2026-07-01")
+    middle = _report(ledger, product_id, version_id, expiry_date="2027-07-01")
+    newest = _report(ledger, product_id, version_id, expiry_date="2028-07-01")
     refresh_current_certificate_version(
         ledger,
         product_id=product_id,
@@ -308,9 +290,7 @@ def test_latest_business_date_wins_over_older_field_review_status(tmp_path: Path
     assert result.certificate_id != older
 
 
-def test_confirm_failure_rolls_back_all_version_tables(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_confirm_failure_rolls_back_all_version_tables(tmp_path: Path, monkeypatch) -> None:
     from app.services import monitor_current_version_service as version_service
 
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")

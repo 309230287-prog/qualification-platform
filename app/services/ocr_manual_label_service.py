@@ -65,21 +65,15 @@ def validate_manual_labels(path: Path) -> ManualLabelSummary:
                     or page_end > page_count
                 ):
                     raise ValueError(f"{sample_id} 的页段范围错误。")
-                certificate_type = _required_text(
-                    assignment, "certificate_type", sample_id
-                )
+                certificate_type = _required_text(assignment, "certificate_type", sample_id)
                 _required_text(assignment, "document_part", sample_id)
                 if status == "reviewed":
-                    instance_id = _required_text(
-                        assignment, "certificate_instance_id", sample_id
-                    )
+                    instance_id = _required_text(assignment, "certificate_instance_id", sample_id)
                     previous_type = assigned_instance_types.setdefault(
                         instance_id, certificate_type
                     )
                     if previous_type != certificate_type:
-                        raise ValueError(
-                            f"{sample_id} 的 {instance_id} 证件类型前后不一致。"
-                        )
+                        raise ValueError(f"{sample_id} 的 {instance_id} 证件类型前后不一致。")
                 pages = set(range(page_start, page_end + 1))
                 if covered_pages & pages:
                     raise ValueError(f"{sample_id} 存在页码重复标注。")
@@ -89,9 +83,10 @@ def validate_manual_labels(path: Path) -> ManualLabelSummary:
             if missing_pages:
                 raise ValueError(f"{sample_id} 存在未覆盖页码：{missing_pages}")
             expected_types = raw_sample.get("expected_certificate_types")
-            if not isinstance(expected_types, list) or {
-                str(value).strip() for value in expected_types
-            } != assigned_types:
+            if (
+                not isinstance(expected_types, list)
+                or {str(value).strip() for value in expected_types} != assigned_types
+            ):
                 raise ValueError(f"{sample_id} 的证件类型汇总与页段标注不一致。")
             if not _required_text(raw_sample, "reviewed_by", sample_id):
                 raise ValueError(f"{sample_id} 缺少 reviewed_by。")
@@ -160,9 +155,7 @@ def _validate_certificate_instances(
             field_name=f"{instance_id}.expected_company_roles",
         )
         if not isinstance(instance.get("should_remain_pending"), bool):
-            raise ValueError(
-                f"{sample_id} 的 {instance_id}.should_remain_pending 格式错误。"
-            )
+            raise ValueError(f"{sample_id} 的 {instance_id}.should_remain_pending 格式错误。")
 
     missing_truth = sorted(set(assigned_instance_types) - set(truth_instance_types))
     if missing_truth:

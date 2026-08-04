@@ -133,9 +133,7 @@ def test_processing_runs_only_bind_verified_immutable_results_and_can_rollback(
         )
     ledger.set_processing_run_status(first_run, "candidate")
     with pytest.raises(ValueError, match="不可修改"):
-        ledger.add_processing_run_product(
-            first_run, product_id=product_id, result_sha256="e" * 64
-        )
+        ledger.add_processing_run_product(first_run, product_id=product_id, result_sha256="e" * 64)
     ledger.set_processing_run_status(first_run, "verified")
     first_event = ledger.bind_processing_run_products(
         first_run, product_ids=[product_id], operator_name="tester", reason="首次启用"
@@ -209,9 +207,7 @@ def test_failed_processing_run_cannot_be_bound(tmp_path: Path) -> None:
         input_snapshot_sha256="b" * 64,
         evidence_set_sha256="c" * 64,
     )
-    ledger.add_processing_run_product(
-        run_id, product_id=product_id, result_sha256="d" * 64
-    )
+    ledger.add_processing_run_product(run_id, product_id=product_id, result_sha256="d" * 64)
     ledger.set_processing_run_status(run_id, "failed", error_message="测试失败")
 
     with pytest.raises(ValueError, match="已验证"):
@@ -250,24 +246,27 @@ def test_rule_replay_candidate_import_is_run_isolated_and_idempotent(
     assert first.field_count == 1
     assert first.pending_page_count == 1
     with ledger.connect() as connection:
-        assert connection.execute(
-            "SELECT COUNT(*) FROM processing_runs WHERE processing_run_id=?",
-            (first.processing_run_id,),
-        ).fetchone()[0] == 1
-        assert connection.execute(
-            "SELECT COUNT(*) FROM processing_run_products WHERE product_id=?",
-            (product_id,),
-        ).fetchone()[0] == 1
-        assert connection.execute(
-            "SELECT COUNT(*) FROM processing_run_certificates"
-        ).fetchone()[0] == 1
-        assert connection.execute(
-            "SELECT COUNT(*) FROM processing_run_fields"
-        ).fetchone()[0] == 1
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM processing_runs WHERE processing_run_id=?",
+                (first.processing_run_id,),
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM processing_run_products WHERE product_id=?",
+                (product_id,),
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            connection.execute("SELECT COUNT(*) FROM processing_run_certificates").fetchone()[0]
+            == 1
+        )
+        assert connection.execute("SELECT COUNT(*) FROM processing_run_fields").fetchone()[0] == 1
         assert connection.execute("SELECT COUNT(*) FROM page_regions").fetchone()[0] == 2
-        assert connection.execute(
-            "SELECT COUNT(*) FROM unclassified_pages"
-        ).fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM unclassified_pages").fetchone()[0] == 1
 
 
 def test_rule_replay_candidate_import_rolls_back_entire_invalid_batch(
@@ -295,9 +294,10 @@ def test_rule_replay_candidate_import_rolls_back_entire_invalid_batch(
 
     with ledger.connect() as connection:
         assert connection.execute("SELECT COUNT(*) FROM processing_runs").fetchone()[0] == 0
-        assert connection.execute(
-            "SELECT COUNT(*) FROM processing_run_certificates"
-        ).fetchone()[0] == 0
+        assert (
+            connection.execute("SELECT COUNT(*) FROM processing_run_certificates").fetchone()[0]
+            == 0
+        )
 
 
 def test_rule_publish_and_multi_product_binding_are_one_transaction(
@@ -323,9 +323,7 @@ def test_rule_publish_and_multi_product_binding_are_one_transaction(
         evidence_set_sha256="3" * 64,
     )
     for product_id, digest in ((first_product, "4" * 64), ("PROD-2", "5" * 64)):
-        ledger.add_processing_run_product(
-            old_run, product_id=product_id, result_sha256=digest
-        )
+        ledger.add_processing_run_product(old_run, product_id=product_id, result_sha256=digest)
     ledger.set_processing_run_status(old_run, "candidate")
     ledger.set_processing_run_status(old_run, "verified")
     ledger.bind_processing_run_products(
@@ -379,9 +377,7 @@ def test_rule_publish_and_multi_product_binding_are_one_transaction(
         evidence_set_sha256="b" * 64,
     )
     for product_id, digest in ((first_product, "c" * 64), ("PROD-2", "d" * 64)):
-        ledger.add_processing_run_product(
-            complete_run, product_id=product_id, result_sha256=digest
-        )
+        ledger.add_processing_run_product(complete_run, product_id=product_id, result_sha256=digest)
     ledger.set_processing_run_status(complete_run, "candidate")
     ledger.set_processing_run_status(complete_run, "verified")
     ledger.bind_processing_run_products(
@@ -690,9 +686,7 @@ def test_multiple_run_binding_rolls_back_everything_when_one_result_is_invalid(
         input_snapshot_sha256="1" * 64,
         evidence_set_sha256="2" * 64,
     )
-    ledger.add_processing_run_product(
-        valid_run, product_id=first_product, result_sha256="3" * 64
-    )
+    ledger.add_processing_run_product(valid_run, product_id=first_product, result_sha256="3" * 64)
     ledger.set_processing_run_status(valid_run, "candidate")
     invalid_run = ledger.create_processing_run(
         rule_version_id=rule_id,
@@ -700,9 +694,7 @@ def test_multiple_run_binding_rolls_back_everything_when_one_result_is_invalid(
         input_snapshot_sha256="4" * 64,
         evidence_set_sha256="5" * 64,
     )
-    ledger.add_processing_run_product(
-        invalid_run, product_id="PROD-2", result_sha256="6" * 64
-    )
+    ledger.add_processing_run_product(invalid_run, product_id="PROD-2", result_sha256="6" * 64)
     ledger.set_processing_run_status(invalid_run, "failed", error_message="失败")
 
     with pytest.raises(ValueError, match="候选状态"):
@@ -713,16 +705,21 @@ def test_multiple_run_binding_rolls_back_everything_when_one_result_is_invalid(
         )
 
     with ledger.connect() as connection:
-        assert connection.execute(
-            "SELECT run_status FROM processing_runs WHERE processing_run_id=?",
-            (valid_run,),
-        ).fetchone()[0] == "candidate"
-        assert connection.execute(
-            "SELECT COUNT(*) FROM product_current_result_bindings"
-        ).fetchone()[0] == 0
-        assert connection.execute(
-            "SELECT COUNT(*) FROM product_result_binding_events"
-        ).fetchone()[0] == 0
+        assert (
+            connection.execute(
+                "SELECT run_status FROM processing_runs WHERE processing_run_id=?",
+                (valid_run,),
+            ).fetchone()[0]
+            == "candidate"
+        )
+        assert (
+            connection.execute("SELECT COUNT(*) FROM product_current_result_bindings").fetchone()[0]
+            == 0
+        )
+        assert (
+            connection.execute("SELECT COUNT(*) FROM product_result_binding_events").fetchone()[0]
+            == 0
+        )
 
 
 def test_multiple_run_binding_rejects_stale_row_version_atomically(

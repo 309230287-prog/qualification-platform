@@ -118,9 +118,7 @@ def create_app() -> FastAPI:
     app.include_router(scan_router, prefix="/api/scan", tags=["scan"])
     app.include_router(process_router, prefix="/api/process", tags=["process"])
     app.include_router(sync_router, prefix="/api/sync", tags=["sync"])
-    app.include_router(
-        collaboration_router, prefix="/api/collaboration", tags=["collaboration"]
-    )
+    app.include_router(collaboration_router, prefix="/api/collaboration", tags=["collaboration"])
     app.include_router(catalog_router, prefix="/api/catalog", tags=["catalog"])
     app.include_router(delivery_router, prefix="/api/delivery", tags=["delivery"])
     app.include_router(monitor_router, prefix="/api/monitor", tags=["monitor"])

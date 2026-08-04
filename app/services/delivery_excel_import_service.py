@@ -41,9 +41,7 @@ def parse_delivery_excel(content: bytes, *, max_items: int = 2000) -> list[dict[
                     {
                         "original_name": original_name,
                         "brand": _optional_cell_text(values, columns.get("brand")),
-                        "specification": _optional_cell_text(
-                            values, columns.get("specification")
-                        ),
+                        "specification": _optional_cell_text(values, columns.get("specification")),
                         "source_row_number": row_number,
                     }
                 )

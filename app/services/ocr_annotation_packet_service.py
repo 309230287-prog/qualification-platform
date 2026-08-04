@@ -50,9 +50,7 @@ def create_annotation_packets(
             actual_hash = _sha256(source)
             expected_hash = str(sample["sha256"]).lower()
             if actual_hash != expected_hash:
-                raise ValueError(
-                    f"{sample['sample_id']} 的 PDF SHA-256不一致，停止生成标注包。"
-                )
+                raise ValueError(f"{sample['sample_id']} 的 PDF SHA-256不一致，停止生成标注包。")
             selected.append((group_name, sample, source))
 
     dataset = ReadOnlyOcrEvidenceRepository(Path(ledger_snapshot)).load_dataset()

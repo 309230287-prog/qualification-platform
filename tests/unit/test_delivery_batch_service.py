@@ -87,12 +87,8 @@ def _select_stamped_document(
             "(merged_file_path,stamp_name,batch_name,file_path,indexed_at) VALUES(?,?,?,?,?)",
             (str(merged.resolve()), "检测章", "批次B", str(stamped.resolve()), "2026-07-24"),
         )
-    catalog_id = _catalog_document(
-        paths, stamped, source_type="stamped", stamp_name="检测章"
-    )
-    item = service.add_request_items(
-        batch_id, [{"original_name": original_name}]
-    )[0]
+    catalog_id = _catalog_document(paths, stamped, source_type="stamped", stamp_name="检测章")
+    item = service.add_request_items(batch_id, [{"original_name": original_name}])[0]
     selection = service.select_catalog_document(
         batch_id,
         request_item_id=item.request_item_id,
@@ -117,9 +113,7 @@ def _select_merged_document(
     merged.write_bytes(content)
     _register_merged(paths, merged)
     catalog_id = _catalog_document(paths, merged, source_type="merged")
-    item = service.add_request_items(
-        batch_id, [{"original_name": original_name}]
-    )[0]
+    item = service.add_request_items(batch_id, [{"original_name": original_name}])[0]
     selection = service.select_catalog_document(
         batch_id,
         request_item_id=item.request_item_id,
@@ -532,12 +526,12 @@ def test_direct_delivery_copies_one_pdf_for_duplicate_customer_names(
         file_name="白菜.pdf",
         content=b"stamped-pdf",
     )
-    catalog_id = CatalogRepository(catalog_database_path(paths)).list_documents(
-        "stamped", "检测章"
-    )[0].document_id
-    second_item = service.add_request_items(
-        batch.batch_id, [{"original_name": "客户名称B"}]
-    )[0]
+    catalog_id = (
+        CatalogRepository(catalog_database_path(paths))
+        .list_documents("stamped", "检测章")[0]
+        .document_id
+    )
+    second_item = service.add_request_items(batch.batch_id, [{"original_name": "客户名称B"}])[0]
     second_selection = service.select_catalog_document(
         batch.batch_id,
         request_item_id=second_item.request_item_id,
@@ -557,9 +551,7 @@ def test_direct_delivery_copies_one_pdf_for_duplicate_customer_names(
     assert hashlib.sha256(source.read_bytes()).hexdigest() == source_hash
     reopened = service.get_batch(batch.batch_id)
     assert reopened is not None
-    statuses = {
-        selection.selection_id: selection.status for selection in reopened.selections
-    }
+    statuses = {selection.selection_id: selection.status for selection in reopened.selections}
     assert statuses[first_selection_id] == "delivered"
     assert statuses[second_selection.selection_id] == "delivered"
 
@@ -663,9 +655,7 @@ def test_direct_delivery_keeps_success_and_retry_only_processes_failure(
 
     attempted.clear()
     monkeypatch.setattr(delivery_batch_module.shutil, "copy2", original_copy)
-    retry_result = service.prepare_direct_delivery(
-        batch.batch_id, retry_failed_only=True
-    )
+    retry_result = service.prepare_direct_delivery(batch.batch_id, retry_failed_only=True)
 
     assert retry_result.copied_file_count == 1
     assert retry_result.failed_selection_count == 0
@@ -707,9 +697,7 @@ def test_direct_delivery_rechecks_qualification_access(
     assert not (result.pdf_directory / source.name).exists()
     reopened = service.get_batch(batch.batch_id)
     assert reopened is not None
-    selection = next(
-        item for item in reopened.selections if item.selection_id == selection_id
-    )
+    selection = next(item for item in reopened.selections if item.selection_id == selection_id)
     assert selection.status == "failed"
     assert selection.failure_reason is not None
     assert "已过期" in selection.failure_reason
@@ -758,9 +746,7 @@ def test_restamp_handoff_accepts_selected_merged_files_from_multiple_batches(
     }
     reopened = service.get_batch(batch.batch_id)
     assert reopened is not None
-    statuses = {
-        selection.selection_id: selection.status for selection in reopened.selections
-    }
+    statuses = {selection.selection_id: selection.status for selection in reopened.selections}
     assert statuses[first_selection_id] == "awaiting_stamp"
     assert statuses[second_selection_id] == "awaiting_stamp"
 
@@ -821,9 +807,7 @@ def test_complete_restamp_delivery_links_success_and_preserves_failure(
         content=b"merged-b",
     )
     service.prepare_restamp_handoff(batch.batch_id)
-    stamped_archive = (
-        paths.completed_archives / "已盖章的" / "新检测章" / "20260724_换章"
-    )
+    stamped_archive = paths.completed_archives / "已盖章的" / "新检测章" / "20260724_换章"
     stamped_archive.mkdir(parents=True)
     stamped_pdf = stamped_archive / "白菜.pdf"
     stamped_pdf.write_bytes(b"stamped-a")
@@ -843,12 +827,8 @@ def test_complete_restamp_delivery_links_success_and_preserves_failure(
     assert second_source.read_bytes() == b"merged-b"
     reopened = service.get_batch(batch.batch_id)
     assert reopened is not None
-    first = next(
-        item for item in reopened.selections if item.selection_id == first_selection_id
-    )
-    second = next(
-        item for item in reopened.selections if item.selection_id == second_selection_id
-    )
+    first = next(item for item in reopened.selections if item.selection_id == first_selection_id)
+    second = next(item for item in reopened.selections if item.selection_id == second_selection_id)
     assert first.status == "delivered"
     assert first.document_version_id != first.merged_document_version_id
     assert first.stamp_name == "新检测章"
@@ -857,8 +837,7 @@ def test_complete_restamp_delivery_links_success_and_preserves_failure(
     assert second.failure_reason == "没有找到可用盖章位置"
     with sqlite3.connect(monitor_database_path(paths)) as connection:
         links = connection.execute(
-            "SELECT merged_file_path,stamp_name,batch_name,file_path "
-            "FROM monitor_stamped_links"
+            "SELECT merged_file_path,stamp_name,batch_name,file_path FROM monitor_stamped_links"
         ).fetchall()
     assert links == [
         (
@@ -907,14 +886,10 @@ def test_terminal_delivery_batch_rejects_business_changes(
     reopened = service.get_batch(batch.batch_id)
     assert reopened is not None
     request_item = reopened.request_items[0]
-    catalog_document_id = service.catalog.list_documents(
-        "stamped", "检测章"
-    )[0].document_id
+    catalog_document_id = service.catalog.list_documents("stamped", "检测章")[0].document_id
 
     rejected_operations = [
-        lambda: service.add_request_items(
-            batch.batch_id, [{"original_name": "新增商品"}]
-        ),
+        lambda: service.add_request_items(batch.batch_id, [{"original_name": "新增商品"}]),
         lambda: service.search_request_items(
             batch.batch_id,
             request_item_ids=[request_item.request_item_id],

@@ -139,10 +139,7 @@ def test_rule_replay_is_readonly_and_writes_run_isolated_candidate_reports(
         {"document_version_id": "V-2", "page_number": 1, "reason": "no_text"}
     ]
     report_fields = candidates["documents"][0]["certificates"][1]["fields"]
-    assert {
-        (item["field_type"], item["normalized_value"])
-        for item in report_fields
-    } >= {
+    assert {(item["field_type"], item["normalized_value"]) for item in report_fields} >= {
         ("report_number", "BG-2026-001"),
         ("company_name", "广州测试食品有限公司"),
     }
@@ -386,6 +383,5 @@ def test_truth_document_part_refines_legacy_coarse_type(
     expected_type: str,
 ) -> None:
     assert (
-        replay_service._refine_truth_certificate_type(coarse_type, document_part)
-        == expected_type
+        replay_service._refine_truth_certificate_type(coarse_type, document_part) == expected_type
     )

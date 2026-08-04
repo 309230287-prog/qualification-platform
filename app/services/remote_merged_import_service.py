@@ -97,16 +97,12 @@ def _import_repository_merged_archive_pdfs(
             try:
                 verify_download_result(remote_ref, local_target, result)
             except RemoteDownloadIntegrityError as exc:
-                raise WorkspaceImportError(
-                    f"远端已合并文件完整性校验失败：{exc}"
-                ) from exc
+                raise WorkspaceImportError(f"远端已合并文件完整性校验失败：{exc}") from exc
             downloaded_targets.append(local_target)
         try:
             verify_download_set(staging_root, downloaded_targets)
         except RemoteDownloadIntegrityError as exc:
-            raise WorkspaceImportError(
-                f"远端已合并文件完整性校验失败：{exc}"
-            ) from exc
+            raise WorkspaceImportError(f"远端已合并文件完整性校验失败：{exc}") from exc
 
         reference_dir = _persist_remote_reference_batch(
             paths,

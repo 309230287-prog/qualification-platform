@@ -177,9 +177,7 @@ async def test_product_bag_detail_and_manual_field_confirmation_api(
     assert confirmed.json()["current_result_version"] == current_result_version
     assert confirmed.json()["current_result_row_version"] == 2
     food_slot = next(
-        item
-        for item in after.json()["slots"]
-        if item["slot_type"] == "food_production_license"
+        item for item in after.json()["slots"] if item["slot_type"] == "food_production_license"
     )
     assert food_slot["expiry_date"] == "2028-07-24"
     assert food_slot["manual_locked_fields"] == ["expiry_date"]
@@ -240,9 +238,7 @@ async def test_product_bag_api_can_revoke_manual_field_confirmation(
     assert revoked.json()["current_result_version"] == before.json()["current_result_version"]
     assert revoked.json()["current_result_row_version"] == 3
     food_slot = next(
-        item
-        for item in detail.json()["slots"]
-        if item["slot_type"] == "food_production_license"
+        item for item in detail.json()["slots"] if item["slot_type"] == "food_production_license"
     )
     assert food_slot["expiry_date"] == "2027-07-24"
     assert food_slot["manual_locked_fields"] == []
@@ -455,9 +451,7 @@ async def test_product_bag_api_can_lock_a_historical_certificate_as_current(
     assert response.json()["selection_source"] == "manual_lock"
     assert response.json()["current_result_row_version"] == 2
     slot = next(
-        item
-        for item in detail.json()["slots"]
-        if item["slot_type"] == "food_production_license"
+        item for item in detail.json()["slots"] if item["slot_type"] == "food_production_license"
     )
     assert slot["current_version"]["certificate_id"] == replacement
     assert [item["certificate_id"] for item in slot["historical_versions"]] == [original]
@@ -467,9 +461,7 @@ async def test_product_bag_api_can_lock_a_historical_certificate_as_current(
     assert revoked.json()["selection_source"] == "restored_previous"
     assert revoked.json()["current_result_row_version"] == 3
     restored_slot = next(
-        item
-        for item in restored.json()["slots"]
-        if item["slot_type"] == "food_production_license"
+        item for item in restored.json()["slots"] if item["slot_type"] == "food_production_license"
     )
     assert restored_slot["current_version"]["certificate_id"] == original
     assert [item["certificate_id"] for item in restored_slot["historical_versions"]] == [
@@ -669,16 +661,10 @@ async def test_product_bag_scan_api_can_stop_and_resume_persisted_task(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        stopped = await client.post(
-            f"/api/monitor/product-bag-tasks/{snapshot.task_id}/stop"
-        )
-        queried = await client.get(
-            f"/api/monitor/product-bag-tasks/{snapshot.task_id}"
-        )
+        stopped = await client.post(f"/api/monitor/product-bag-tasks/{snapshot.task_id}/stop")
+        queried = await client.get(f"/api/monitor/product-bag-tasks/{snapshot.task_id}")
         monkeypatch.setattr(monitor_api, "_start_product_bag_scan_worker", lambda *a, **k: None)
-        resumed = await client.post(
-            f"/api/monitor/product-bag-tasks/{snapshot.task_id}/resume"
-        )
+        resumed = await client.post(f"/api/monitor/product-bag-tasks/{snapshot.task_id}/resume")
 
     assert stopped.status_code == 200
     assert stopped.json()["task_status"] == "stopped"
@@ -1601,9 +1587,7 @@ async def test_manual_confirmation_restores_corrected_record_to_active(
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         await _build_monitor_index(client)
-        record_id = (await client.get("/api/monitor/records")).json()["items"][0][
-            "record_id"
-        ]
+        record_id = (await client.get("/api/monitor/records")).json()["items"][0]["record_id"]
         expired = await client.post(
             f"/api/monitor/records/{record_id}/confirm-date",
             json={"certificate_type": "食品生产许可证", "expiry_date": "2025-11-03"},
@@ -1749,13 +1733,11 @@ async def test_sync_expired_isolation_endpoint_moves_existing_expired_archive(
     assert response.json()["isolated_count"] == 1
     assert response.json()["failure_count"] == 0
     assert not pdf_path.exists()
-    assert (
-        paths.expired_archives / "合并完成" / "批次A" / pdf_path.name
-    ).is_file()
+    assert (paths.expired_archives / "合并完成" / "批次A" / pdf_path.name).is_file()
 
 
 @pytest.mark.anyio
-async def test_incremental_refresh_isolates_existing_expired_files_before_scanning(
+async def test_incremental_refresh_does_not_auto_isolate_expired_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.api import monitor as monitor_api
@@ -1812,10 +1794,9 @@ async def test_incremental_refresh_isolates_existing_expired_files_before_scanni
         task = await _wait_monitor_task(client, started.json()["task_id"])
 
     assert task["state"] == "failed"
-    assert not pdf_path.exists()
-    assert (
-        paths.expired_archives / "合并完成" / "批次A" / pdf_path.name
-    ).is_file()
+    # 过期文件不再自动隔离（用户要求：只有手动"执行过期隔离"才移动文件）
+    assert pdf_path.exists()
+    assert not (paths.expired_archives / "合并完成" / "批次A" / pdf_path.name).is_file()
 
 
 @pytest.mark.anyio
@@ -2074,11 +2055,10 @@ async def test_monitor_rescan_selected_reprocesses_non_pending_record(
     assert task["state"] == "ready"
     assert updated["status"] == "expired"
     assert updated["key_date"] == "2024-01-01"
-    assert updated["isolation_state"] == "isolated"
+    # 重新扫描完成不再自动隔离（用户要求：只有手动"执行过期隔离"才移动文件）
+    assert updated["isolation_state"] != "isolated"
     assert Path(updated["file_path"]).is_file()
-    assert (
-        paths.expired_archives / "合并完成" / "批次A" / pdf_path.name
-    ).exists()
+    assert not (paths.expired_archives / "合并完成" / "批次A" / pdf_path.name).exists()
 
 
 @pytest.mark.anyio
@@ -2450,9 +2430,7 @@ async def test_monitor_ocr_runtime_endpoint_returns_runtime_status(
     # 回退链：测试工作区无模型，应回退到项目内置 OCR 运行时目录
     from app.core.resources import resource_path
 
-    assert captured.runtime_root == resource_path(
-        Path("runtime") / "ocr" / "rapidocr-ppocrv5"
-    )
+    assert captured.runtime_root == resource_path(Path("runtime") / "ocr" / "rapidocr-ppocrv5")
 
 
 @pytest.mark.anyio
@@ -2588,31 +2566,14 @@ async def test_monitor_ingestion_resolve_identity_api(
             json={"pdf_path": str(pdf_c), "idempotency_key": "resolve-c"},
         )
     assert conflicted.status_code == 200
-    assert process_monitor_ingestion_events(paths, worker_id="api-resolve-c") == 0
+    # 新语义：001白菜/002白菜 同名归并后，白菜.pdf 直接绑定到该产品（不再冲突）
+    assert process_monitor_ingestion_events(paths, worker_id="api-resolve-c") == 1
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         listed = await client.get("/api/monitor/ingestion-events")
         assert listed.status_code == 200
         items = {item["idempotency_key"]: item for item in listed.json()["items"]}
-        conflict_item = items["resolve-c"]
-        resolved = await client.post(
-            f"/api/monitor/ingestion-events/{conflict_item['registration_event_id']}/resolve-identity",
-            json={
-                "action": "bind_existing_product",
-                "target_product_id": items["resolve-a"]["product_id"],
-            },
-        )
+        resolve_c = items["resolve-c"]
 
-    assert conflict_item["status"] == "identity_conflict"
-    assert set(conflict_item["candidate_product_ids"]) == {
-        items["resolve-a"]["product_id"],
-        items["resolve-b"]["product_id"],
-    }
-    assert resolved.status_code == 200
-    assert resolved.json()["status"] == "completed"
-    assert resolved.json()["product_id"] == items["resolve-a"]["product_id"]
-    operation_log = (project_root / "系统数据" / "logs" / "operation.log").read_text(
-        encoding="utf-8"
-    )
-    assert "处理监控登记事件身份冲突" in operation_log
-    assert "bind_existing_product" in operation_log
+    assert resolve_c["status"] == "completed"
+    assert resolve_c["product_id"] == items["resolve-a"]["product_id"]

@@ -186,9 +186,7 @@ def create_ledger_excel_export(
 
     export_dir = paths.system_data / "export-temp"
     export_dir.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix="ledger-", suffix=".xlsx", dir=export_dir
-    )
+    descriptor, temporary_name = tempfile.mkstemp(prefix="ledger-", suffix=".xlsx", dir=export_dir)
     os.close(descriptor)
     export_path = Path(temporary_name)
     try:
@@ -271,9 +269,7 @@ def _collect_local_rows(
                 report_party_names=current.get("report_party_names")
                 or "；".join(record.report_party_names),
                 company_match_status=COMPANY_MATCH_LABELS.get(
-                    current.get("company_match_status")
-                    or record.company_match_status
-                    or "pending"
+                    current.get("company_match_status") or record.company_match_status or "pending"
                 ),
                 company_match_detail=current.get("company_match_detail")
                 or record.company_match_detail,
@@ -283,16 +279,14 @@ def _collect_local_rows(
                 food_license_expiry_date=current.get("food_license_expiry_date")
                 or (food.expiry_date if food and food.expiry_date else ""),
                 food_license_days=_days_until(
-                    current.get("food_license_expiry_date")
-                    or (food.expiry_date if food else None),
+                    current.get("food_license_expiry_date") or (food.expiry_date if food else None),
                     exported_on,
                 ),
                 report_date=current.get("report_date")
                 or (report.key_date if report and report.key_date else ""),
                 report_expiry_days=_days_until(
                     _default_report_expiry(
-                        current.get("report_date")
-                        or (report.key_date if report else None)
+                        current.get("report_date") or (report.key_date if report else None)
                     ),
                     exported_on,
                 ),
@@ -335,8 +329,7 @@ def _collect_remote_rows(
         is_report = _certificate_kind(certificate_type) == "report"
         related_stamps = stamped_by_name.get(item.normalized_name, [])
         repository_source = "、".join(
-            display_names.get(repository_id, repository_id)
-            for repository_id in item.repository_ids
+            display_names.get(repository_id, repository_id) for repository_id in item.repository_ids
         )
         rows.append(
             LedgerExportRow(
@@ -349,9 +342,7 @@ def _collect_remote_rows(
                 archive_batch=item.batch_name,
                 archive_date=_archive_date(item.batch_name),
                 food_license_expiry_date=item.expiry_date if is_food and item.expiry_date else "",
-                food_license_days=(
-                    _days_until(item.expiry_date, exported_on) if is_food else None
-                ),
+                food_license_days=(_days_until(item.expiry_date, exported_on) if is_food else None),
                 report_date=item.key_date if is_report and item.key_date else "",
                 report_expiry_days=(
                     _days_until(
@@ -499,9 +490,7 @@ def _pick_all_current_first(
     field_types: tuple[str, ...],
 ) -> list[str]:
     rows = [
-        row
-        for field_type in field_types
-        for row in candidates.get(f"{slot_type}:{field_type}", [])
+        row for field_type in field_types for row in candidates.get(f"{slot_type}:{field_type}", [])
     ]
     current = [row for row in rows if row[0]]
     pool = current or rows

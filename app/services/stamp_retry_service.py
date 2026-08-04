@@ -99,10 +99,7 @@ def load_pending_stamp_retry(paths: ProjectPaths) -> PendingStampRetry | None:
         ),
         delivery_batch_id=payload.get("delivery_batch_id"),
         source_files=(
-            {
-                str(name): str(path)
-                for name, path in dict(payload.get("source_files") or {}).items()
-            }
+            {str(name): str(path) for name, path in dict(payload.get("source_files") or {}).items()}
             or None
         ),
     )

@@ -62,9 +62,7 @@ def register_changed_document_version(
         )
 
     bag = ledger.register_product_bag_for_document_version(document_version_id)
-    previous_version_id = (
-        None if previous is None else str(previous["document_version_id"])
-    )
+    previous_version_id = None if previous is None else str(previous["document_version_id"])
     requires_reconfirmation = previous_version_id is not None
     if not requires_reconfirmation:
         return ChangedDocumentVersionResult(
@@ -75,12 +73,8 @@ def register_changed_document_version(
         )
 
     now = datetime.now().astimezone().isoformat(timespec="seconds")
-    issue_id = _stable_id(
-        "ISSUE", bag.product_id, document_version_id, "requires-reconfirmation"
-    )
-    review_id = _stable_id(
-        "REVIEW", bag.product_id, document_version_id, "requires-reconfirmation"
-    )
+    issue_id = _stable_id("ISSUE", bag.product_id, document_version_id, "requires-reconfirmation")
+    review_id = _stable_id("REVIEW", bag.product_id, document_version_id, "requires-reconfirmation")
     with ledger.connect() as connection:
         connection.execute(
             """UPDATE product_document_relations

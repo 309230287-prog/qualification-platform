@@ -8,23 +8,23 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-logger = logging.getLogger(__name__)
-
 from app.core.local_settings import LocalSettingsStore
 from app.core.paths import ProjectPaths
 from app.services.isolation_cleanup_service import (
     IsolationCleanupResult,
     clear_isolations_due,
 )
+from app.services.monitor_index_service import monitor_database_path
 from app.services.monitor_ingestion_service import (
     consume_monitor_archive_outbox,
     reconcile_monitor_archive_registrations,
 )
-from app.services.monitor_index_service import monitor_database_path
 from app.services.monitor_repository import MonitorRepository
 from app.services.ocr_rescan_recovery_service import recover_cancelled_ocr_rescans
 from app.services.operation_log_service import operation_log_service
 from app.services.process_status_service import process_status_service
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)

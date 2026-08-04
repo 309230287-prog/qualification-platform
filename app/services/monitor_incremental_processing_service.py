@@ -91,7 +91,8 @@ def prepare_incremental_document(
             current_ruleset = load_certificate_rules()["ruleset_version"]
             with ledger.connect() as conn:
                 row = conn.execute(
-                    "SELECT certificate_ruleset_version FROM document_versions WHERE document_version_id=?",
+                    "SELECT certificate_ruleset_version FROM document_versions "
+                    "WHERE document_version_id=?",
                     (changed.document_version_id,),
                 ).fetchone()
                 stored_ruleset = row[0] if row is not None else None
@@ -179,9 +180,7 @@ def prepare_incremental_document(
         incomplete_pages = _pages_without_text_or_ocr_attempt(page_texts)
         if incomplete_pages:
             page_labels = "、".join(f"第{number}页" for number in incomplete_pages)
-            raise RuntimeError(
-                f"页面文字不完整；{page_labels}没有可用文字，也没有OCR运行证据。"
-            )
+            raise RuntimeError(f"页面文字不完整；{page_labels}没有可用文字，也没有OCR运行证据。")
         result_sha256 = _digest(
             json.dumps(
                 {
@@ -442,9 +441,7 @@ def _resync_certificate_type_confirmation_issues(
         if len(pages) == 1:
             issue_message = f"第{pages[0]}页证件类型无法自动确认，需要人工检查。"
         else:
-            issue_message = (
-                f"第{pages[0]}-{pages[-1]}页证件类型无法自动确认，需要人工检查。"
-            )
+            issue_message = f"第{pages[0]}-{pages[-1]}页证件类型无法自动确认，需要人工检查。"
         ledger.add_product_issue_record(
             product_id,
             issue_type="certificate_type_confirmation_required",
@@ -460,9 +457,7 @@ def ensure_published_monitor_rule_version(ledger: UnifiedLedger) -> str:
     return _published_rule_version(ledger)
 
 
-def incremental_candidate_auto_approvable(
-    ledger: UnifiedLedger, *, processing_run_id: str
-) -> bool:
+def incremental_candidate_auto_approvable(ledger: UnifiedLedger, *, processing_run_id: str) -> bool:
     with ledger.connect() as connection:
         run = connection.execute(
             "SELECT run_status FROM processing_runs WHERE processing_run_id=?",
@@ -500,13 +495,13 @@ def incremental_candidate_auto_approvable(
             and str(row["recognition_status"]) == "recognized"
         )
         if certificate_type == "business_license":
-            business_has_long_term_evidence = (
-                business_has_long_term_evidence or bool(row["has_long_term_evidence"])
+            business_has_long_term_evidence = business_has_long_term_evidence or bool(
+                row["has_long_term_evidence"]
             )
         if row["field_type"] and row["normalized_value"]:
-            fields.setdefault(certificate_type, {}).setdefault(
-                str(row["field_type"]), set()
-            ).add(str(row["normalized_value"]).strip().casefold())
+            fields.setdefault(certificate_type, {}).setdefault(str(row["field_type"]), set()).add(
+                str(row["normalized_value"]).strip().casefold()
+            )
     if not recognized.get("business_license") or not recognized.get("inspection_report"):
         return False
     business_fields = fields.get("business_license", {})
@@ -639,9 +634,10 @@ def _insert_processing_input(
     input_sha256: str,
     evidence_set_json: str,
 ) -> None:
-    run_input_id = "RUNINPUT-" + _digest(
-        "\x1f".join((processing_run_id, product_id, document_version_id))
-    )[:32]
+    run_input_id = (
+        "RUNINPUT-"
+        + _digest("\x1f".join((processing_run_id, product_id, document_version_id)))[:32]
+    )
     with ledger.connect() as connection:
         connection.execute(
             """INSERT INTO processing_run_inputs (
@@ -696,16 +692,19 @@ def _create_candidate_formal_fields(
                 value=str(row["normalized_value"] or ""),
             ):
                 continue
-            formal_id = "FORMAL-" + _digest(
-                "\x1f".join(
-                    (
-                        processing_run_id,
-                        str(row["certificate_id"]),
-                        str(row["field_type"]),
-                        str(row["company_role"] or ""),
+            formal_id = (
+                "FORMAL-"
+                + _digest(
+                    "\x1f".join(
+                        (
+                            processing_run_id,
+                            str(row["certificate_id"]),
+                            str(row["field_type"]),
+                            str(row["company_role"] or ""),
+                        )
                     )
-                )
-            )[:32]
+                )[:32]
+            )
             connection.execute(
                 """INSERT INTO formal_fields (
                     formal_field_id, processing_run_id, run_product_id, product_id,
@@ -830,9 +829,10 @@ def _create_candidate_run_snapshot(
         for certificate in certificates:
             certificate_id = str(certificate["certificate_id"])
             sequence = int(certificate["sequence"])
-            run_certificate_id = "RUNCERT-" + _digest(
-                "\x1f".join((processing_run_id, document_version_id, str(sequence)))
-            )[:32]
+            run_certificate_id = (
+                "RUNCERT-"
+                + _digest("\x1f".join((processing_run_id, document_version_id, str(sequence))))[:32]
+            )
             page_numbers = [
                 int(row["page_number"])
                 for row in connection.execute(
@@ -891,9 +891,9 @@ def _create_candidate_run_snapshot(
                 (certificate_id,),
             ).fetchall()
             for field_order, field in enumerate(fields, start=1):
-                run_field_id = "RUNFIELD-" + _digest(
-                    "\x1f".join((run_certificate_id, str(field_order)))
-                )[:32]
+                run_field_id = (
+                    "RUNFIELD-" + _digest("\x1f".join((run_certificate_id, str(field_order))))[:32]
+                )
                 connection.execute(
                     """INSERT INTO processing_run_fields (
                         run_field_id, processing_run_id, run_certificate_id,

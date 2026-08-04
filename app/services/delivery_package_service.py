@@ -44,9 +44,7 @@ _SLOT_TYPES = (
     "inspection_report",
 )
 
-_OVERRIDABLE_FIELDS = frozenset(
-    (DELIVERY_PACKAGE_HEADERS[0], *DELIVERY_PACKAGE_HEADERS[2:])
-)
+_OVERRIDABLE_FIELDS = frozenset((DELIVERY_PACKAGE_HEADERS[0], *DELIVERY_PACKAGE_HEADERS[2:]))
 
 _FORMAL_FIELD_MAP = {
     "营业执照公司名称": ("business_license", "company_name"),
@@ -89,9 +87,7 @@ class DeliveryPackageResult:
 
 def _require_editable_delivery_batch(batch: DeliveryBatch) -> None:
     if batch.status in TERMINAL_DELIVERY_BATCH_STATUSES:
-        raise DeliveryPackageError(
-            "交付批次已经结束，只能查看或按历史快照重新生成。"
-        )
+        raise DeliveryPackageError("交付批次已经结束，只能查看或按历史快照重新生成。")
 
 
 def generate_delivery_package(
@@ -117,11 +113,7 @@ def generate_delivery_package(
         if restriction_messages:
             raise DeliveryPackageError(restriction_messages[0])
         raise DeliveryPackageError("当前交付批次还没有可交付的 PDF。")
-    unfinished = [
-        item
-        for item in batch.selections
-        if item.status not in {"delivered", "failed"}
-    ]
+    unfinished = [item for item in batch.selections if item.status not in {"delivered", "failed"}]
     if unfinished:
         raise DeliveryPackageError("仍有资质尚未完成选择或盖章，不能生成交付包。")
     if batch.not_delivered_items and not confirm_partial:
@@ -139,9 +131,7 @@ def generate_delivery_package(
         raise DeliveryPackageError("交付清单中没有已完成项目。")
     missing_fields = _missing_fields(rows)
     if missing_fields and not confirm_incomplete_fields:
-        raise DeliveryPackageError(
-            f"交付清单仍有 {missing_fields} 个字段为空，请确认后再生成。"
-        )
+        raise DeliveryPackageError(f"交付清单仍有 {missing_fields} 个字段为空，请确认后再生成。")
     pdf_paths = _verified_delivery_pdfs(service, batch_id, pdf_directory)
 
     excel_path = output_directory / "资质清单.xlsx"
@@ -183,9 +173,7 @@ def generate_delivery_package(
     )
 
 
-def get_delivery_package_preview(
-    paths: ProjectPaths, *, batch_id: str
-) -> dict[str, object]:
+def get_delivery_package_preview(paths: ProjectPaths, *, batch_id: str) -> dict[str, object]:
     service = DeliveryBatchService(paths)
     batch = service.get_batch(batch_id)
     if batch is None:
@@ -245,9 +233,7 @@ def get_delivery_package_preview(
         "row_count": len(preview_rows),
         "missing_field_count": _missing_fields(rows),
         "not_delivered_count": len(batch.not_delivered_items),
-        "failed_selection_count": sum(
-            item.status == "failed" for item in batch.selections
-        ),
+        "failed_selection_count": sum(item.status == "failed" for item in batch.selections),
         "direct_failed_selection_count": sum(
             item.status == "failed" and item.processing_route == "direct"
             for item in batch.selections
@@ -459,9 +445,7 @@ def save_formal_delivery_field_correction(
     return get_delivery_package_preview(paths, batch_id=batch_id)
 
 
-def regenerate_delivery_artifact(
-    paths: ProjectPaths, *, batch_id: str, artifact: str
-) -> Path:
+def regenerate_delivery_artifact(paths: ProjectPaths, *, batch_id: str, artifact: str) -> Path:
     if artifact not in {"excel", "txt", "zip", "all"}:
         raise DeliveryPackageError("不支持的交付文件类型。")
     service = DeliveryBatchService(paths)
@@ -528,35 +512,21 @@ def _delivery_rows(
         ).fetchall()
         rows: list[dict[str, str]] = []
         for selection in selections:
-            slots = _version_slot_values(
-                connection, str(selection["merged_document_version_id"])
-            )
+            slots = _version_slot_values(connection, str(selection["merged_document_version_id"]))
             rows.append(
                 {
                     "_selection_id": str(selection["selection_id"]),
-                    "_document_version_id": str(
-                        selection["merged_document_version_id"]
-                    ),
+                    "_document_version_id": str(selection["merged_document_version_id"]),
                     "客户输入商品名称": str(selection["original_name"]),
                     "归档库商品名称": str(selection["archive_name"]),
-                    "营业执照公司名称": slots["business_license"].get(
+                    "营业执照公司名称": slots["business_license"].get("company_name", ""),
+                    "检测报告公司名称": slots["inspection_report"].get("company_name", ""),
+                    "食品生产许可证公司名称": slots["food_production_license"].get(
                         "company_name", ""
                     ),
-                    "检测报告公司名称": slots["inspection_report"].get(
-                        "company_name", ""
-                    ),
-                    "食品生产许可证公司名称": slots[
-                        "food_production_license"
-                    ].get("company_name", ""),
-                    "营业执照到期日": slots["business_license"].get(
-                        "expiry_date", ""
-                    ),
-                    "食品生产许可证到期日": slots[
-                        "food_production_license"
-                    ].get("expiry_date", ""),
-                    "检测报告到期日": slots["inspection_report"].get(
-                        "expiry_date", ""
-                    ),
+                    "营业执照到期日": slots["business_license"].get("expiry_date", ""),
+                    "食品生产许可证到期日": slots["food_production_license"].get("expiry_date", ""),
+                    "检测报告到期日": slots["inspection_report"].get("expiry_date", ""),
                 }
             )
     if apply_overrides:
@@ -609,9 +579,7 @@ def _version_slot_values(connection, document_version_id: str) -> dict[str, dict
         ).fetchone()
         if row is None:
             continue
-        result[slot_type] = _certificate_fields(
-            connection, str(row["certificate_id"]), slot_type
-        )
+        result[slot_type] = _certificate_fields(connection, str(row["certificate_id"]), slot_type)
     return result
 
 
@@ -634,9 +602,7 @@ def _certificate_fields(connection, certificate_id: str, slot_type: str) -> dict
     return fields
 
 
-def _record_unselected_request_items(
-    service: DeliveryBatchService, batch_id: str
-) -> None:
+def _record_unselected_request_items(service: DeliveryBatchService, batch_id: str) -> None:
     now = datetime.now().isoformat(timespec="seconds")
     with service.ledger.connect() as connection:
         items = connection.execute(
@@ -851,10 +817,7 @@ def _write_not_delivered_txt(path: Path, items: tuple[object, ...] | list[object
                 for item in items
                 if (
                     _item_value(item, "not_delivered_id") not in consumed
-                    and (
-                        categories is None
-                        or _item_value(item, "category") in categories
-                    )
+                    and (categories is None or _item_value(item, "category") in categories)
                 )
             ]
             lines.append(f"【{heading}】")
@@ -891,9 +854,7 @@ def _item_value(item: object, name: str) -> str:
     return str(getattr(item, name, "") or "")
 
 
-def _not_delivered_payload(
-    service: DeliveryBatchService, batch_id: str
-) -> list[dict[str, object]]:
+def _not_delivered_payload(service: DeliveryBatchService, batch_id: str) -> list[dict[str, object]]:
     with service.ledger.connect() as connection:
         rows = connection.execute(
             """SELECT n.*,r.normalized_search_text,r.brand,r.specification,
@@ -997,9 +958,7 @@ def _save_snapshot(
             ),
             "field_sources": field_sources,
             "field_overrides": override_rows,
-            "failed_selection_count": sum(
-                item.status == "failed" for item in batch.selections
-            ),
+            "failed_selection_count": sum(item.status == "failed" for item in batch.selections),
             "direct_failed_selection_count": sum(
                 item.status == "failed" and item.processing_route == "direct"
                 for item in batch.selections

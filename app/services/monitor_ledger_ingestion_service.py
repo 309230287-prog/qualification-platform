@@ -144,10 +144,13 @@ def persist_monitor_document_evidence(
     identity_occurrences: dict[str, int] = {}
 
     with ledger.connect() as connection:
-        if connection.execute(
-            "SELECT 1 FROM document_versions WHERE document_version_id=?",
-            (document_version_id,),
-        ).fetchone() is None:
+        if (
+            connection.execute(
+                "SELECT 1 FROM document_versions WHERE document_version_id=?",
+                (document_version_id,),
+            ).fetchone()
+            is None
+        ):
             raise ValueError(f"文档版本不存在：{document_version_id}")
 
         previous_selected_candidates = _selected_automatic_candidates(
@@ -261,9 +264,7 @@ def persist_monitor_document_evidence(
                 recognition_status=section.recognition_status,
             )
             if slot_type is not None:
-                slot_assignments.append(
-                    (slot_type, certificate_id, _AUTO_SLOT_REASON[slot_type])
-                )
+                slot_assignments.append((slot_type, certificate_id, _AUTO_SLOT_REASON[slot_type]))
             elif _needs_certificate_type_review(section):
                 review_issues.append(
                     (
@@ -432,9 +433,7 @@ def persist_monitor_document_evidence(
                 category_key = "business_license"
             else:
                 category_key = "food_related"
-            required_fields = tuple(
-                rules_config.get("review_rules", {}).get(category_key, ())
-            )
+            required_fields = tuple(rules_config.get("review_rules", {}).get(category_key, ()))
             if not required_fields:
                 needs_review = True
             else:
@@ -729,8 +728,9 @@ def _slot_has_current_candidates(
     slot_type: str,
 ) -> bool:
     with ledger.connect() as connection:
-        return connection.execute(
-            """SELECT 1
+        return (
+            connection.execute(
+                """SELECT 1
             FROM product_certificate_occurrences o
             JOIN product_certificate_slots s ON s.slot_id=o.slot_id
             JOIN certificate_instances c ON c.certificate_id=o.certificate_id
@@ -738,8 +738,10 @@ def _slot_has_current_candidates(
                   AND c.processing_status<>'superseded'
                   AND o.selection_status<>'superseded'
             LIMIT 1""",
-            (product_id, slot_type),
-        ).fetchone() is not None
+                (product_id, slot_type),
+            ).fetchone()
+            is not None
+        )
 
 
 def _slot_type_for_certificate(
@@ -753,9 +755,7 @@ def _slot_type_for_certificate(
 
 
 def _needs_certificate_type_review(section: MonitorCertificateSection) -> bool:
-    return section.certificate_type == "待确认" or section.recognition_status.endswith(
-        "pending"
-    )
+    return section.certificate_type == "待确认" or section.recognition_status.endswith("pending")
 
 
 def _certificate_type_review_message(section: MonitorCertificateSection) -> str:
@@ -768,7 +768,9 @@ def _certificate_type_review_message(section: MonitorCertificateSection) -> str:
 
 
 def _certificate_identity_seed(section: MonitorCertificateSection) -> str:
-    page_numbers = ",".join(str(page.page_number) for page in sorted(section.pages, key=lambda item: item.page_number))
+    page_numbers = ",".join(
+        str(page.page_number) for page in sorted(section.pages, key=lambda item: item.page_number)
+    )
     primary_identifier = _certificate_primary_identifier(section)
     if primary_identifier:
         return f"{section.certificate_type}|{page_numbers}|{primary_identifier}"

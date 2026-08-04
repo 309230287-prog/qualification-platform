@@ -137,9 +137,7 @@ def test_create_ledger_excel_export_writes_required_columns_and_status_colors(
     workbook = load_workbook(export.path)
     sheet = workbook.active
     assert [cell.value for cell in sheet[1]] == list(LEDGER_HEADERS)
-    assert set(sheet.column_dimensions) == {
-        cell.column_letter for cell in sheet[1]
-    }
+    assert set(sheet.column_dimensions) == {cell.column_letter for cell in sheet[1]}
     assert "检测报告单位名称" in LEDGER_HEADERS
     assert "公司名称匹配状态" in LEDGER_HEADERS
     assert "公司名称匹配说明" in LEDGER_HEADERS
@@ -423,10 +421,7 @@ def test_create_ledger_excel_export_handles_common_capacity_levels(
 ) -> None:
     paths = ProjectPaths(tmp_path / f"project-{row_count}")
     paths.initialize()
-    rows = [
-        _row(name=f"产品{i}", file_name=f"产品{i}.pdf")
-        for i in range(row_count)
-    ]
+    rows = [_row(name=f"产品{i}", file_name=f"产品{i}.pdf") for i in range(row_count)]
 
     export = create_ledger_excel_export(
         paths,

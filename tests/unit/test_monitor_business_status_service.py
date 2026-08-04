@@ -45,9 +45,7 @@ def _add_current_certificate(
     certificate_type: str,
     fields: dict[str, str],
 ) -> str:
-    certificate_id = ledger.add_certificate_instance(
-        version_id, certificate_type=certificate_type
-    )
+    certificate_id = ledger.add_certificate_instance(version_id, certificate_type=certificate_type)
     ledger.link_certificate_to_product_slot(
         product_id,
         slot_type=certificate_type,
@@ -239,6 +237,7 @@ def test_present_expired_food_license_blocks_product(tmp_path: Path) -> None:
 
     assert result.usage_status == "blocked"
     assert any("食品生产许可证已过期" in reason for reason in result.blocking_reasons)
-    assert next(
-        item for item in result.certificates if item.certificate_id == food_id
-    ).usage_status == "blocked"
+    assert (
+        next(item for item in result.certificates if item.certificate_id == food_id).usage_status
+        == "blocked"
+    )

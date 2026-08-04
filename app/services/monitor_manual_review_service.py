@@ -181,8 +181,12 @@ def confirm_manual_field(
             reason=reason,
             rule_version=rule_version,
             candidate_id=candidate_id if target.certificate_id == certificate_id else None,
-            expected_result_version=expected_result_version if target.certificate_id == certificate_id else None,
-            expected_row_version=expected_row_version if target.certificate_id == certificate_id else None,
+            expected_result_version=expected_result_version
+            if target.certificate_id == certificate_id
+            else None,
+            expected_row_version=expected_row_version
+            if target.certificate_id == certificate_id
+            else None,
         )
         if target.certificate_id == certificate_id:
             primary_result = result
@@ -590,7 +594,10 @@ def _advance_current_result_row_version(
         return None, 0
     current_result_version = str(binding["run_product_id"])
     current_row_version = int(binding["row_version"])
-    if expected_result_version is not None and str(expected_result_version) != current_result_version:
+    if (
+        expected_result_version is not None
+        and str(expected_result_version) != current_result_version
+    ):
         raise ValueError("result_version_conflict: 当前结果版本已变化。")
     if expected_row_version is not None and int(expected_row_version) != current_row_version:
         raise ValueError("result_version_conflict: 当前结果版本已变化。")

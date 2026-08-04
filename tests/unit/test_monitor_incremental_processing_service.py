@@ -128,19 +128,26 @@ def test_same_hash_and_rule_reuses_candidate_without_extracting_twice(tmp_path: 
     assert second.reused is True
     assert calls == 1
     with ledger.connect() as connection:
-        assert connection.execute(
-            """SELECT COUNT(*) FROM processing_run_certificates
+        assert (
+            connection.execute(
+                """SELECT COUNT(*) FROM processing_run_certificates
             WHERE processing_run_id=?""",
-            (first.processing_run_id,),
-        ).fetchone()[0] == 2
-        assert connection.execute(
-            """SELECT COUNT(*) FROM processing_run_fields
+                (first.processing_run_id,),
+            ).fetchone()[0]
+            == 2
+        )
+        assert (
+            connection.execute(
+                """SELECT COUNT(*) FROM processing_run_fields
             WHERE processing_run_id=? AND decision_status='selected'""",
-            (first.processing_run_id,),
-        ).fetchone()[0] >= 4
-    assert incremental_candidate_auto_approvable(
-        ledger, processing_run_id=first.processing_run_id
-    ) is True
+                (first.processing_run_id,),
+            ).fetchone()[0]
+            >= 4
+        )
+    assert (
+        incremental_candidate_auto_approvable(ledger, processing_run_id=first.processing_run_id)
+        is True
+    )
 
 
 def test_explicit_reprocess_creates_new_candidate_for_same_hash_and_rule(
@@ -188,10 +195,13 @@ def test_candidate_does_not_replace_binding_until_explicit_activation(tmp_path: 
         page_text_provider=_pages,
     )
     with ledger.connect() as connection:
-        assert connection.execute(
-            "SELECT 1 FROM product_current_result_bindings WHERE product_id=?",
-            (product_id,),
-        ).fetchone() is None
+        assert (
+            connection.execute(
+                "SELECT 1 FROM product_current_result_bindings WHERE product_id=?",
+                (product_id,),
+            ).fetchone()
+            is None
+        )
 
     activated = activate_incremental_result(
         ledger,
@@ -350,7 +360,8 @@ def test_activation_rejects_stale_row_version_after_newer_result_is_published(
 
     with ledger.connect() as connection:
         current = connection.execute(
-            "SELECT processing_run_id, row_version FROM product_current_result_bindings WHERE product_id=?",
+            "SELECT processing_run_id, row_version FROM product_current_result_bindings "
+            "WHERE product_id=?",
             (product_id,),
         ).fetchone()
     assert tuple(current) == (newer_candidate.processing_run_id, 2)
@@ -546,11 +557,12 @@ def test_archive_change_scan_activates_only_new_product_and_keeps_existing_bindi
             "SELECT product_id, processing_run_id FROM product_current_result_bindings"
         ).fetchall()
     assert len(bindings) == 2
-    assert next(
-        row["processing_run_id"]
-        for row in bindings
-        if row["product_id"] == existing_product_id
-    ) == existing.processing_run_id
+    assert (
+        next(
+            row["processing_run_id"] for row in bindings if row["product_id"] == existing_product_id
+        )
+        == existing.processing_run_id
+    )
 
 
 def test_archive_processing_bootstraps_packaged_rule_when_database_has_none(

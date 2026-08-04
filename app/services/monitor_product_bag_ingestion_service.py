@@ -7,8 +7,8 @@ from pathlib import Path
 from app.core.paths import ProjectPaths
 from app.services.product_name_normalizer import normalize_product_name
 from app.services.unified_ledger_service import (
-    UnifiedLedger,
     _CORE_CERTIFICATE_SLOT_TYPES,
+    UnifiedLedger,
 )
 
 

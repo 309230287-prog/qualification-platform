@@ -106,9 +106,7 @@ class RetryFailureResponse(BaseModel):
     last_failed_at: str
 
 
-def _report_progress(
-    event: tuple[str, int, int, str, str], task_id: str | None = None
-) -> None:
+def _report_progress(event: tuple[str, int, int, str, str], task_id: str | None = None) -> None:
     stage, completed, total, current_file, message = event
     process_status_service.report(
         stage,
@@ -535,9 +533,7 @@ def get_current_merge_result() -> CurrentMergeResultResponse:
             else ""
         ),
         issues=(
-            [ProcessMergeIssueResponse(**item) for item in current.issues]
-            if state_matches
-            else []
+            [ProcessMergeIssueResponse(**item) for item in current.issues] if state_matches else []
         ),
         next_actions=(
             ["archive_merged", "continue_stamping", "retry_failed_merge"]
@@ -587,9 +583,7 @@ def archive_current_merged() -> MergedArchiveResponse:
             status_code=status.HTTP_409_CONFLICT,
         ) from None
     except (FileExistsError, OSError, ProcessError, RuntimeError, ValueError) as exc:
-        process_status_service.fail(
-            str(exc) or "合并完成文件归档未完成。", task_id=task_id
-        )
+        process_status_service.fail(str(exc) or "合并完成文件归档未完成。", task_id=task_id)
         _record_operation(paths, "直接归档合并完成", "failed", str(exc))
         raise AppError(
             code="MERGED_ARCHIVE_FAILED",
@@ -597,9 +591,7 @@ def archive_current_merged() -> MergedArchiveResponse:
             status_code=status.HTTP_400_BAD_REQUEST,
         ) from None
     except Exception as exc:
-        process_status_service.fail(
-            str(exc) or "合并完成文件归档异常中断。", task_id=task_id
-        )
+        process_status_service.fail(str(exc) or "合并完成文件归档异常中断。", task_id=task_id)
         _record_operation(paths, "直接归档合并完成", "failed", str(exc))
         raise
 
@@ -858,9 +850,7 @@ def retry_failed_process() -> ProcessRunResponse:
         process_status_service.fail(exc.message, task_id=task_id)
         raise
     except (FileExistsError, OSError, ProcessError, RuntimeError, ValueError) as exc:
-        process_status_service.fail(
-            str(exc) or "失败文件重试未完成。", task_id=task_id
-        )
+        process_status_service.fail(str(exc) or "失败文件重试未完成。", task_id=task_id)
         _record_operation(paths, "重试失败文件", "failed", str(exc))
         if pending_before is not None:
             for failure in pending_before.failures:
@@ -876,9 +866,7 @@ def retry_failed_process() -> ProcessRunResponse:
             status_code=status.HTTP_400_BAD_REQUEST,
         ) from None
     except Exception as exc:
-        process_status_service.fail(
-            str(exc) or "失败文件重试异常中断。", task_id=task_id
-        )
+        process_status_service.fail(str(exc) or "失败文件重试异常中断。", task_id=task_id)
         _record_operation(paths, "重试失败文件", "failed", str(exc))
         raise
 

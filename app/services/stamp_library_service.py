@@ -219,9 +219,7 @@ def _register_legacy_pngs(paths: ProjectPaths) -> None:
             _register_stamp_file(paths, path, seal_name=path.stem)
 
 
-def _register_stamp_file(
-    paths: ProjectPaths, path: Path, *, seal_name: str
-) -> StampLibraryItem:
+def _register_stamp_file(paths: ProjectPaths, path: Path, *, seal_name: str) -> StampLibraryItem:
     ledger = UnifiedLedger(unified_ledger_path(paths))
     ledger.ensure_schema()
     seal_id = f"SEAL-{uuid4().hex}"
@@ -283,9 +281,7 @@ def _item_from_values(
 ) -> StampLibraryItem:
     archive_root = paths.completed_archives / "已盖章的" / name
     batch_directories = (
-        [item for item in archive_root.iterdir() if item.is_dir()]
-        if archive_root.is_dir()
-        else []
+        [item for item in archive_root.iterdir() if item.is_dir()] if archive_root.is_dir() else []
     )
     archived_pdfs = list(archive_root.rglob("*.pdf")) if archive_root.is_dir() else []
     last_used_at = None

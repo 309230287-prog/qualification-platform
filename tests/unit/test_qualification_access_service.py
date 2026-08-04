@@ -73,7 +73,8 @@ def test_expired_merged_and_stamped_paths_are_not_selectable(tmp_path: Path) -> 
 
     assert [decision.selectable for decision in decisions] == [False, False]
     assert {decision.status for decision in decisions} == {"expired"}
-    assert {decision.isolation_state for decision in decisions} == {"isolated"}
+    # 过期不自动隔离：isolation 保持 active（不可选由证书状态决定）
+    assert {decision.isolation_state for decision in decisions} == {"active"}
     assert all("已过期" in decision.restriction_message for decision in decisions)
 
 
@@ -122,11 +123,14 @@ def test_access_check_repairs_legacy_usable_cleared_record(tmp_path: Path) -> No
     merged, stamped = _write_archived_pair(paths)
     repository = MonitorRepository(monitor_database_path(paths))
     repository.replace_snapshot(_expired_snapshot(merged, stamped))
+    # 直接创建 override 行模拟历史遗留状态（文件保留在归档目录）
     with sqlite3.connect(repository.database_path) as connection:
         connection.execute(
-            """UPDATE monitor_record_overrides
-               SET status='normal', expiry_date='2030-01-01', isolation_state='cleared',
-                   cleared_at='2026-07-23T12:00:00'"""
+            """INSERT OR REPLACE INTO monitor_record_overrides (
+                   file_path, status, expiry_date, isolation_state, cleared_at, updated_at
+               ) VALUES (?, 'normal', '2030-01-01', 'cleared', '2026-07-23T12:00:00',
+                         '2026-07-23T12:00:00')""",
+            (str(merged.resolve()),),
         )
 
     decision = evaluate_qualification_paths(paths, [merged])[0]

@@ -61,9 +61,7 @@ def test_enqueue_archive_batch_writes_independent_outbox_and_consumes_into_inges
     ledger = UnifiedLedger(unified_ledger_path(paths))
     with ledger.connect() as connection:
         assert connection.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 1
-        assert (
-            connection.execute("SELECT COUNT(*) FROM document_versions").fetchone()[0] == 1
-        )
+        assert connection.execute("SELECT COUNT(*) FROM document_versions").fetchone()[0] == 1
 
 
 def test_reconcile_archives_backfills_missing_outbox_events(tmp_path: Path) -> None:
@@ -92,9 +90,13 @@ def test_register_monitor_source_rejects_pdf_outside_completed_archives(
         register_monitor_source(paths, pdf_path=external_pdf, idempotency_key="manual-test")
 
 
-def test_process_monitor_ingestion_events_preserves_product_identity_on_rename_by_code(
+def test_process_monitor_ingestion_events_same_code_different_name_stays_separate(
     tmp_path: Path,
 ) -> None:
+    """数字前缀只是文件名的一部分：同码（001）但不同名（白菜/小白菜）不得归并。
+
+    回归场景：9红酒（长城干红葡萄酒）被错误绑定到 9港洋冻虾仁（同码 9）。
+    """
     paths = ProjectPaths(tmp_path / "workspace")
     paths.initialize()
 
@@ -113,7 +115,52 @@ def test_process_monitor_ingestion_events_preserves_product_identity_on_rename_b
     event_b = _event_by_key(paths, "rename-b")
 
     assert event_a.product_id
+    assert event_b.product_id != event_a.product_id
+    ledger = UnifiedLedger(unified_ledger_path(paths))
+    with ledger.connect() as connection:
+        for product_id, expected_name in (
+            (event_a.product_id, "001白菜"),
+            (event_b.product_id, "001小白菜"),
+        ):
+            history_names = connection.execute(
+                """SELECT display_name
+                FROM product_name_history
+                WHERE product_id=?
+                ORDER BY changed_at, display_name""",
+                (product_id,),
+            ).fetchall()
+            relation_count = connection.execute(
+                """SELECT COUNT(*)
+                FROM product_document_relations
+                WHERE product_id=? AND relation_type='merged_archive'""",
+                (product_id,),
+            ).fetchone()[0]
+            assert {str(row["display_name"]) for row in history_names} == {expected_name}
+            assert relation_count == 1
+
+
+def test_process_monitor_ingestion_events_merges_same_name_ignoring_code_prefix(
+    tmp_path: Path,
+) -> None:
+    """数字前缀只是文件名的一部分：不同代码但同名（001白菜/002白菜）应归并。"""
+    paths = ProjectPaths(tmp_path / "workspace")
+    paths.initialize()
+
+    for batch_name, file_name, key in (
+        ("20260730_批次A", "001白菜.pdf", "merge-a"),
+        ("20260731_批次B", "002白菜.pdf", "merge-b"),
+    ):
+        batch_dir = paths.completed_archives / "合并完成" / batch_name
+        pdf_path = batch_dir / file_name
+        _write_pdf(pdf_path, label=file_name)
+        register_monitor_source(paths, pdf_path=pdf_path, idempotency_key=key)
+        assert process_monitor_ingestion_events(paths, worker_id=f"worker-{key}") == 1
+
+    event_a = _event_by_key(paths, "merge-a")
+    event_b = _event_by_key(paths, "merge-b")
+    assert event_a.product_id
     assert event_b.product_id == event_a.product_id
+
     ledger = UnifiedLedger(unified_ledger_path(paths))
     with ledger.connect() as connection:
         history_names = connection.execute(
@@ -126,45 +173,14 @@ def test_process_monitor_ingestion_events_preserves_product_identity_on_rename_b
         relation_count = connection.execute(
             """SELECT COUNT(*)
             FROM product_document_relations
-            WHERE product_id=? AND relation_type='merged_archive'""",
+            WHERE product_id=? AND relation_type='merged_archive' AND is_active=1""",
             (event_a.product_id,),
         ).fetchone()[0]
 
-    assert {str(row["display_name"]) for row in history_names} == {"白菜", "小白菜"}
+    # 归并不改名：产品保留首个名字（001白菜），历史只记录一次；
+    # 002白菜 的文档版本挂在该产品下（关系 2 条）。
+    assert {str(row["display_name"]) for row in history_names} == {"001白菜"}
     assert relation_count == 2
-
-
-def test_process_monitor_ingestion_events_marks_ambiguous_name_as_identity_conflict(
-    tmp_path: Path,
-) -> None:
-    paths = ProjectPaths(tmp_path / "workspace")
-    paths.initialize()
-
-    for batch_name, file_name, key in (
-        ("20260730_批次A", "001白菜.pdf", "conflict-a"),
-        ("20260731_批次B", "002白菜.pdf", "conflict-b"),
-    ):
-        batch_dir = paths.completed_archives / "合并完成" / batch_name
-        pdf_path = batch_dir / file_name
-        _write_pdf(pdf_path, label=file_name)
-        register_monitor_source(paths, pdf_path=pdf_path, idempotency_key=key)
-        assert process_monitor_ingestion_events(paths, worker_id=f"worker-{key}") == 1
-
-    conflict_dir = paths.completed_archives / "合并完成" / "20260731_冲突批次"
-    conflict_pdf = conflict_dir / "白菜.pdf"
-    _write_pdf(conflict_pdf, label="白菜")
-    register_monitor_source(paths, pdf_path=conflict_pdf, idempotency_key="conflict-c")
-
-    assert process_monitor_ingestion_events(paths, worker_id="worker-conflict") == 0
-    conflict_event = _event_by_key(paths, "conflict-c")
-    product_a = _event_by_key(paths, "conflict-a").product_id
-    product_b = _event_by_key(paths, "conflict-b").product_id
-
-    assert conflict_event.status == "identity_conflict"
-    assert conflict_event.product_id is None
-    assert conflict_event.document_version_id is None
-    assert conflict_event.identity_conflict_reason
-    assert set(conflict_event.candidate_product_ids) == {product_a, product_b}
 
 
 def test_resolve_monitor_ingestion_event_identity_can_bind_existing_product(
@@ -184,6 +200,13 @@ def test_resolve_monitor_ingestion_event_identity_can_bind_existing_product(
         assert process_monitor_ingestion_events(paths, worker_id=f"worker-{key}") == 1
 
     target_product_id = _event_by_key(paths, "bind-a").product_id
+    # 002白菜 已按同名归并到 A；取消归并拆出第二个同名产品（构造真实冲突场景）
+    merged_event = _event_by_key(paths, "bind-b")
+    resolve_monitor_ingestion_event_identity(
+        paths,
+        event_id=merged_event.registration_event_id,
+        action="cancel_wrong_merge",
+    )
     conflict_dir = paths.completed_archives / "合并完成" / "20260731_绑定批次"
     conflict_pdf = conflict_dir / "白菜.pdf"
     _write_pdf(conflict_pdf, label="白菜")
@@ -219,9 +242,14 @@ def test_resolve_monitor_ingestion_event_identity_can_create_new_product(
         register_monitor_source(paths, pdf_path=pdf_path, idempotency_key=key)
         assert process_monitor_ingestion_events(paths, worker_id=f"worker-{key}") == 1
 
-    existing_ids = {
-        _event_by_key(paths, key).product_id for key in ("new-a", "new-b")
-    }
+    existing_ids = {_event_by_key(paths, key).product_id for key in ("new-a", "new-b")}
+    # 取消归并拆出第二个同名产品（构造真实冲突场景）
+    merged_event = _event_by_key(paths, "new-b")
+    resolve_monitor_ingestion_event_identity(
+        paths,
+        event_id=merged_event.registration_event_id,
+        action="cancel_wrong_merge",
+    )
     conflict_dir = paths.completed_archives / "合并完成" / "20260731_新建批次"
     conflict_pdf = conflict_dir / "白菜.pdf"
     _write_pdf(conflict_pdf, label="白菜")
@@ -254,8 +282,8 @@ def test_resolve_monitor_ingestion_event_identity_can_cancel_wrong_merge(
     original_event = _event_by_key(paths, "split-a")
 
     batch_b = paths.completed_archives / "合并完成" / "20260731_批次B"
-    pdf_b = batch_b / "001小白菜.pdf"
-    _write_pdf(pdf_b, label="001小白菜")
+    pdf_b = batch_b / "002白菜.pdf"
+    _write_pdf(pdf_b, label="002白菜")
     register_monitor_source(paths, pdf_path=pdf_b, idempotency_key="split-b")
     assert process_monitor_ingestion_events(paths, worker_id="worker-split-b") == 1
     merged_event = _event_by_key(paths, "split-b")
@@ -304,6 +332,13 @@ def test_ingestion_manual_actions_persist_resolution_audit_and_operation_log(
         assert process_monitor_ingestion_events(paths, worker_id=f"worker-{key}") == 1
 
     target_product_id = _event_by_key(paths, "audit-a").product_id
+    # 取消归并拆出第二个同名产品（构造真实冲突场景）
+    merged_event = _event_by_key(paths, "audit-b")
+    resolve_monitor_ingestion_event_identity(
+        paths,
+        event_id=merged_event.registration_event_id,
+        action="cancel_wrong_merge",
+    )
     conflict_pdf = paths.completed_archives / "合并完成" / "20260731_审计批次" / "白菜.pdf"
     _write_pdf(conflict_pdf, label="白菜")
     register_monitor_source(paths, pdf_path=conflict_pdf, idempotency_key="audit-c")
@@ -319,7 +354,7 @@ def test_ingestion_manual_actions_persist_resolution_audit_and_operation_log(
 
     retry_pdf = paths.completed_archives / "合并完成" / "20260731_审计重试批次" / "菠菜.pdf"
     _write_pdf(retry_pdf, label="菠菜")
-    retried = register_monitor_source(
+    register_monitor_source(
         paths,
         pdf_path=retry_pdf,
         idempotency_key="audit-retry",

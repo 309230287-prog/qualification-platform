@@ -17,8 +17,7 @@ def test_windows_shell_runtime_is_a_production_dependency() -> None:
     pyproject = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
     assert any(
-        dependency.startswith("pywebview")
-        for dependency in pyproject["project"]["dependencies"]
+        dependency.startswith("pywebview") for dependency in pyproject["project"]["dependencies"]
     )
 
 
@@ -75,9 +74,7 @@ def test_pyinstaller_spec_uses_formal_launcher_and_collects_only_phase_one_asset
 
 
 def test_pyinstaller_keeps_python_ssl_libcrypto_separate_from_poppler() -> None:
-    spec = (PROJECT_ROOT / "packaging" / "qualification_platform.spec").read_text(
-        encoding="utf-8"
-    )
+    spec = (PROJECT_ROOT / "packaging" / "qualification_platform.spec").read_text(encoding="utf-8")
 
     assert "python_libcrypto" in spec
     assert "sys.base_prefix" in spec
@@ -87,9 +84,7 @@ def test_pyinstaller_keeps_python_ssl_libcrypto_separate_from_poppler() -> None:
 
 
 def test_pyinstaller_copies_paddlex_ocr_core_dependency_metadata() -> None:
-    spec = (PROJECT_ROOT / "packaging" / "qualification_platform.spec").read_text(
-        encoding="utf-8"
-    )
+    spec = (PROJECT_ROOT / "packaging" / "qualification_platform.spec").read_text(encoding="utf-8")
 
     for distribution in (
         "imagesize",
@@ -103,9 +98,7 @@ def test_pyinstaller_copies_paddlex_ocr_core_dependency_metadata() -> None:
 
 
 def test_pyinstaller_spec_collects_monitor_ocr_classification_model() -> None:
-    spec = (PROJECT_ROOT / "packaging" / "qualification_platform.spec").read_text(
-        encoding="utf-8"
-    )
+    spec = (PROJECT_ROOT / "packaging" / "qualification_platform.spec").read_text(encoding="utf-8")
 
     assert '"native/ocr/rapidocr-ppocrv5/classification"' in spec
 
@@ -140,7 +133,7 @@ def test_windows_package_build_script_has_one_formal_build_path() -> None:
     assert "ISCC.exe" in script or "iscc" in script.lower()
     assert "Get-FileHash" in script
     assert "Assert-NativeCommandSucceeded" in script
-    assert '$LASTEXITCODE -ne 0' in script
+    assert "$LASTEXITCODE -ne 0" in script
     assert "pdftoppm.exe" in script
     assert "QUALIFICATION_POPPLER_ROOT" in script
     assert "D:\\Users\\weis" not in script
@@ -171,7 +164,7 @@ def test_release_version_is_consistent_across_application_and_installer() -> Non
     assert pyproject["project"]["version"] == "0.1.22"
     assert 'APP_VERSION = "0.1.22"' in version_module
     assert '#define MyAppVersion "0.1.22"' in installer
-    assert '#define MyPreviewVersion "0.1.22-candidate.1"' in installer
+    assert '#define MyPreviewVersion "0.1.22-candidate.6"' in installer
 
 
 def test_monitor_ocr_runtime_bundle_is_checked_in_with_trusted_manifest() -> None:
@@ -201,8 +194,7 @@ def test_monitor_ocr_runtime_bundle_is_checked_in_with_trusted_manifest() -> Non
     assert manifest["dictionary"]["path"] == "dictionary/ppocrv5_dict.txt"
     assert trusted_manifest["detection_model"]["sha256"] == manifest["detection_model"]["sha256"]
     assert (
-        trusted_manifest["recognition_model"]["sha256"]
-        == manifest["recognition_model"]["sha256"]
+        trusted_manifest["recognition_model"]["sha256"] == manifest["recognition_model"]["sha256"]
     )
     assert trusted_manifest["dictionary"]["sha256"] == manifest["dictionary"]["sha256"]
 
@@ -255,11 +247,9 @@ def test_delivery_verification_checks_monitor_ocr_classification_model() -> None
 
 
 def test_installer_explicitly_preserves_runtime_workspace_data() -> None:
-    script = (PROJECT_ROOT / "installer" / "qualification_platform.iss").read_text(
-        encoding="utf-8"
-    )
+    script = (PROJECT_ROOT / "installer" / "qualification_platform.iss").read_text(encoding="utf-8")
 
-    assert '[Dirs]' in script
+    assert "[Dirs]" in script
     assert 'Name: "{app}\\工作区"; Flags: uninsneveruninstall' in script
     assert 'Name: "{app}\\工作区"; Flags: uninsalwaysuninstall' not in script
     assert 'Type: filesandordirs; Name: "{app}\\工作区"' not in script

@@ -36,10 +36,9 @@ def test_ocr_smoke_mode_exits_before_workspace_initialization(
     calls: list[tuple[Path, Path, int]] = []
     monkeypatch.setattr(
         "app.services.ocr_smoke_service.run_ocr_bundle_smoke",
-        lambda pdf, report, page_number=1: calls.append(
-            (Path(pdf), Path(report), page_number)
-        )
-        or {"status": "passed"},
+        lambda pdf, report, page_number=1: (
+            calls.append((Path(pdf), Path(report), page_number)) or {"status": "passed"}
+        ),
     )
     monkeypatch.setattr(
         launcher_module,
@@ -98,10 +97,10 @@ def test_monitor_ocr_smoke_mode_exits_before_workspace_initialization(
     calls: list[tuple[Path, Path, int]] = []
     monkeypatch.setattr(
         "app.services.monitor_ocr_smoke_service.run_monitor_ocr_smoke",
-        lambda pdf, report, **kwargs: calls.append(
-            (Path(pdf), Path(report), int(kwargs["page_number"]))
-        )
-        or {"status": "passed"},
+        lambda pdf, report, **kwargs: (
+            calls.append((Path(pdf), Path(report), int(kwargs["page_number"])))
+            or {"status": "passed"}
+        ),
     )
     monkeypatch.setattr(
         launcher_module,
@@ -166,9 +165,7 @@ def test_packaged_monitor_ocr_smoke_mode_seeds_workspace_runtime_before_running(
     (bundled_runtime / "manifest.json").write_text("{}", encoding="utf-8")
     (bundled_runtime / "detection" / "model.onnx").write_bytes(b"det")
     (bundled_runtime / "recognition" / "model.onnx").write_bytes(b"rec")
-    (bundled_runtime / "dictionary" / "ppocrv5_dict.txt").write_text(
-        "dict", encoding="utf-8"
-    )
+    (bundled_runtime / "dictionary" / "ppocrv5_dict.txt").write_text("dict", encoding="utf-8")
     trusted_manifest = bundle_root / "app" / "services" / "monitor_ocr"
     trusted_manifest.mkdir(parents=True, exist_ok=True)
     (trusted_manifest / "trusted_manifest.json").write_text("{}", encoding="utf-8")
@@ -176,16 +173,18 @@ def test_packaged_monitor_ocr_smoke_mode_seeds_workspace_runtime_before_running(
     captured: dict[str, Path] = {}
     monkeypatch.setattr(
         "app.services.monitor_ocr_smoke_service.run_monitor_ocr_smoke",
-        lambda pdf, report, **kwargs: captured.update(
-            {
-                "pdf": Path(pdf),
-                "report": Path(report),
-                "runtime_root": Path(kwargs["runtime_root"]),
-                "cache_root": Path(kwargs["cache_root"]),
-                "trusted_manifest_path": Path(kwargs["trusted_manifest_path"]),
-            }
-        )
-        or {"status": "passed"},
+        lambda pdf, report, **kwargs: (
+            captured.update(
+                {
+                    "pdf": Path(pdf),
+                    "report": Path(report),
+                    "runtime_root": Path(kwargs["runtime_root"]),
+                    "cache_root": Path(kwargs["cache_root"]),
+                    "trusted_manifest_path": Path(kwargs["trusted_manifest_path"]),
+                }
+            )
+            or {"status": "passed"}
+        ),
     )
     monkeypatch.setattr(
         launcher_module,
@@ -221,9 +220,9 @@ def test_packaged_monitor_ocr_smoke_mode_seeds_workspace_runtime_before_running(
     assert (expected_runtime / "manifest.json").read_text(encoding="utf-8") == "{}"
     assert (expected_runtime / "detection" / "model.onnx").read_bytes() == b"det"
     assert (expected_runtime / "recognition" / "model.onnx").read_bytes() == b"rec"
-    assert (
-        expected_runtime / "dictionary" / "ppocrv5_dict.txt"
-    ).read_text(encoding="utf-8") == "dict"
+    assert (expected_runtime / "dictionary" / "ppocrv5_dict.txt").read_text(
+        encoding="utf-8"
+    ) == "dict"
 
 
 def test_launcher_accepts_only_qualification_platform_health_response() -> None:
@@ -391,7 +390,7 @@ def test_launcher_opens_platform_in_standalone_windows_shell() -> None:
     assert url == "http://127.0.0.1:8772/"
     assert options["width"] >= 1200
     assert options["height"] >= 760
-    assert options["min_size"] == (1100, 700)
+    assert options["min_size"] == (990, 630)
     assert options["js_api"]._window is not None
     assert hasattr(options["js_api"], "select_directory")
     assert hasattr(options["js_api"], "select_png_file")
@@ -594,9 +593,7 @@ def test_native_download_api_allows_delivery_package_download(tmp_path: Path) ->
 
     assert result == {"status": "saved", "path": str(target)}
     assert target.read_bytes() == b"delivery-zip"
-    assert requests[0].full_url.endswith(
-        "/api/delivery/batches/DELIVERY-abc123/package/download"
-    )
+    assert requests[0].full_url.endswith("/api/delivery/batches/DELIVERY-abc123/package/download")
 
 
 def test_native_download_api_allows_delivery_excel_artifact_download(
@@ -705,9 +702,7 @@ def test_fresh_packaged_install_seeds_monitor_ocr_runtime_into_workspace(
 
     install_dir = tmp_path / "资质整理平台-0.1.21-OCR验证版"
     bundle_root = tmp_path / "_bundle"
-    bundled_runtime = (
-        bundle_root / "native" / "ocr" / "rapidocr-ppocrv5"
-    )
+    bundled_runtime = bundle_root / "native" / "ocr" / "rapidocr-ppocrv5"
     (bundled_runtime / "detection").mkdir(parents=True, exist_ok=True)
     (bundled_runtime / "recognition").mkdir(parents=True, exist_ok=True)
     (bundled_runtime / "dictionary").mkdir(parents=True, exist_ok=True)
@@ -716,9 +711,7 @@ def test_fresh_packaged_install_seeds_monitor_ocr_runtime_into_workspace(
     (bundled_runtime / "detection" / "model.onnx").write_bytes(b"det")
     (bundled_runtime / "recognition" / "model.onnx").write_bytes(b"rec")
     (bundled_runtime / "classification" / "model.onnx").write_bytes(b"cls")
-    (bundled_runtime / "dictionary" / "ppocrv5_dict.txt").write_text(
-        "dict", encoding="utf-8"
-    )
+    (bundled_runtime / "dictionary" / "ppocrv5_dict.txt").write_text("dict", encoding="utf-8")
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(bundle_root), raising=False)
@@ -733,16 +726,14 @@ def test_fresh_packaged_install_seeds_monitor_ocr_runtime_into_workspace(
 
     workspace_root = initialize_default_workspace(store, install_dir)
 
-    expected_runtime = (
-        workspace_root / "runtime" / "ocr" / "rapidocr-ppocrv5"
-    )
+    expected_runtime = workspace_root / "runtime" / "ocr" / "rapidocr-ppocrv5"
     assert (expected_runtime / "manifest.json").read_text(encoding="utf-8") == "{}"
     assert (expected_runtime / "detection" / "model.onnx").read_bytes() == b"det"
     assert (expected_runtime / "recognition" / "model.onnx").read_bytes() == b"rec"
     assert (expected_runtime / "classification" / "model.onnx").read_bytes() == b"cls"
-    assert (
-        expected_runtime / "dictionary" / "ppocrv5_dict.txt"
-    ).read_text(encoding="utf-8") == "dict"
+    assert (expected_runtime / "dictionary" / "ppocrv5_dict.txt").read_text(
+        encoding="utf-8"
+    ) == "dict"
 
 
 def test_packaged_install_repairs_missing_monitor_ocr_runtime_assets(
@@ -759,9 +750,7 @@ def test_packaged_install_repairs_missing_monitor_ocr_runtime_assets(
     (existing_runtime / "manifest.json").write_text("{}", encoding="utf-8")
     (existing_runtime / "detection" / "model.onnx").write_bytes(b"old-det")
     (existing_runtime / "recognition" / "model.onnx").write_bytes(b"old-rec")
-    (existing_runtime / "dictionary" / "ppocrv5_dict.txt").write_text(
-        "old-dict", encoding="utf-8"
-    )
+    (existing_runtime / "dictionary" / "ppocrv5_dict.txt").write_text("old-dict", encoding="utf-8")
 
     bundle_root = tmp_path / "_bundle"
     bundled_runtime = bundle_root / "native" / "ocr" / "rapidocr-ppocrv5"
@@ -773,9 +762,7 @@ def test_packaged_install_repairs_missing_monitor_ocr_runtime_assets(
     (bundled_runtime / "detection" / "model.onnx").write_bytes(b"new-det")
     (bundled_runtime / "recognition" / "model.onnx").write_bytes(b"new-rec")
     (bundled_runtime / "classification" / "model.onnx").write_bytes(b"new-cls")
-    (bundled_runtime / "dictionary" / "ppocrv5_dict.txt").write_text(
-        "new-dict", encoding="utf-8"
-    )
+    (bundled_runtime / "dictionary" / "ppocrv5_dict.txt").write_text("new-dict", encoding="utf-8")
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(bundle_root), raising=False)
@@ -791,9 +778,9 @@ def test_packaged_install_repairs_missing_monitor_ocr_runtime_assets(
     assert (existing_runtime / "classification" / "model.onnx").read_bytes() == b"new-cls"
     assert (existing_runtime / "detection" / "model.onnx").read_bytes() == b"old-det"
     assert (existing_runtime / "recognition" / "model.onnx").read_bytes() == b"old-rec"
-    assert (
-        existing_runtime / "dictionary" / "ppocrv5_dict.txt"
-    ).read_text(encoding="utf-8") == "old-dict"
+    assert (existing_runtime / "dictionary" / "ppocrv5_dict.txt").read_text(
+        encoding="utf-8"
+    ) == "old-dict"
 
 
 def test_existing_workspace_does_not_resync_monitor_ocr_runtime_from_bundle(

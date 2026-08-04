@@ -107,9 +107,7 @@ async def test_sync_retry_api_records_request_and_result_in_operation_log(
         response = await client.post(f"/api/sync/tasks/{task.sync_id}/retry")
 
     assert response.status_code == 200
-    log_text = (paths.system_data / "logs" / "operation.log").read_text(
-        encoding="utf-8"
-    )
+    log_text = (paths.system_data / "logs" / "operation.log").read_text(encoding="utf-8")
     assert "重试资料库同步" in log_text
     assert f"sync_id={task.sync_id}" in log_text
     assert "status=uploaded" in log_text

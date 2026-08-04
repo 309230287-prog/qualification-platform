@@ -349,10 +349,7 @@ class MonitorRepository:
             connection.executemany(
                 """INSERT INTO monitor_unresolved_paths
                 (path,reason,indexed_at) VALUES (?, ?, ?)""",
-                [
-                    (record.path, record.reason, indexed_at)
-                    for record in snapshot.unresolved_paths
-                ],
+                [(record.path, record.reason, indexed_at) for record in snapshot.unresolved_paths],
             )
             connection.execute(
                 "INSERT INTO monitor_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -532,9 +529,7 @@ class MonitorRepository:
                 warning_count=sum(1 for item in records if item.status == "warning"),
                 expired_count=sum(1 for item in records if item.status == "expired"),
                 pending_count=sum(1 for item in records if item.status == "pending"),
-                isolated_count=sum(
-                    1 for item in records if item.isolation_state == "isolated"
-                ),
+                isolated_count=sum(1 for item in records if item.isolation_state == "isolated"),
                 last_indexed_at=last_indexed_at,
             )
 
@@ -812,13 +807,68 @@ class MonitorRepository:
                 )
             return updated
 
+    def mark_isolated(
+        self,
+        record_id: int,
+        *,
+        isolated_at: str,
+        clear_after: str,
+    ) -> MonitorRecord | None:
+        """手动隔离：把过期记录标记为 isolated（配合实体文件移动）。"""
+        if not self.database_path.is_file():
+            return None
+        self.ensure_schema()
+        with self._connect() as connection:
+            connection.row_factory = sqlite3.Row
+            current = self._load_effective_record_by_id(connection, record_id)
+            if current is None:
+                return None
+            if current.isolation_state == "cleared":
+                return current
+            now_iso = self._now_iso()
+            self._upsert_override(
+                connection,
+                file_path=current.file_path,
+                certificate_type=current.certificate_type,
+                key_date=current.key_date,
+                expiry_date=current.expiry_date,
+                status=current.status,
+                days_until_expiry=current.days_until_expiry,
+                rule_code=current.rule_code,
+                evidence_page=current.evidence_page,
+                evidence_label=current.evidence_label,
+                evidence_text=current.evidence_text,
+                evidence_source=current.evidence_source,
+                business_company_name=current.business_company_name,
+                report_party_names=current.report_party_names,
+                report_party_fields=current.report_party_fields,
+                company_match_status=current.company_match_status,
+                company_match_detail=current.company_match_detail,
+                isolation_state="isolated",
+                isolated_at=isolated_at,
+                clear_after=clear_after,
+                cleared_at=None,
+                confirmed_at=current.confirmed_at,
+                note=current.note,
+                updated_at=now_iso,
+            )
+            self._append_event(
+                connection,
+                file_path=current.file_path,
+                action="手动隔离过期资质",
+                outcome="success",
+                detail=self._event_detail(
+                    current, f"移入隔离区；到期日={current.expiry_date or '未填写'}"
+                ),
+            )
+            return self._load_effective_record_by_file_path(connection, current.file_path)
+
     def clear_isolation(self, record_id: int, *, note: str | None = None) -> MonitorRecord | None:
         if not self.database_path.is_file():
             return None
         self.ensure_schema()
         with self._connect() as connection:
             connection.row_factory = sqlite3.Row
-            self._sync_auto_isolation(connection, indexed_at=self._now_iso())
             current = self._load_effective_record_by_id(connection, record_id)
             if current is None:
                 return None
@@ -1049,10 +1099,13 @@ class MonitorRepository:
     def create_online_backup(self, label: str) -> Path:
         """Create a consistent SQLite backup while the live database remains available."""
         self.ensure_schema()
-        safe_label = "".join(
-            character if character.isalnum() or character in {"-", "_"} else "_"
-            for character in label
-        ).strip("_") or "backup"
+        safe_label = (
+            "".join(
+                character if character.isalnum() or character in {"-", "_"} else "_"
+                for character in label
+            ).strip("_")
+            or "backup"
+        )
         backup_directory = self.database_path.parent / "备份"
         backup_directory.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -1536,19 +1589,11 @@ class MonitorRepository:
         )
         return records
 
-    def _aggregate_certificate_summary(
-        self, details: list[sqlite3.Row]
-    ) -> dict[str, object]:
+    def _aggregate_certificate_summary(self, details: list[sqlite3.Row]) -> dict[str, object]:
         """把证件明细聚合成列表记录的食品证/报告字段。"""
-        food_licenses = [
-            row for row in details if row["certificate_type"] == "食品生产许可证"
-        ]
+        food_licenses = [row for row in details if row["certificate_type"] == "食品生产许可证"]
         reports = [row for row in details if row["certificate_type"] == "检测报告"]
-        dated_reports = [
-            row
-            for row in reports
-            if row["key_date"] or row["expiry_date"]
-        ]
+        dated_reports = [row for row in reports if row["key_date"] or row["expiry_date"]]
         status_rank = {"normal": 0, "warning": 1, "pending": 2, "expired": 3}
         worst_report_status = (
             max((str(row["status"]) for row in reports), key=lambda s: status_rank.get(s, 0))
@@ -1623,41 +1668,9 @@ class MonitorRepository:
         indexed_at: str,
         effective_today: date | None = None,
     ) -> None:
-        current_date = effective_today or date.today()
-        records = self._fetch_effective_records(connection)
-        for record in records:
-            if record.status == "expired":
-                if record.isolation_state not in {"isolated", "cleared"}:
-                    self._upsert_override(
-                        connection,
-                        file_path=record.file_path,
-                        certificate_type=record.certificate_type,
-                        key_date=record.key_date,
-                        expiry_date=record.expiry_date,
-                        status=record.status,
-                        days_until_expiry=record.days_until_expiry,
-                        rule_code=record.rule_code,
-                        evidence_page=record.evidence_page,
-                        evidence_label=record.evidence_label,
-                        evidence_text=record.evidence_text,
-                        evidence_source=record.evidence_source,
-                        isolation_state="isolated",
-                        isolated_at=record.isolated_at or indexed_at,
-                        clear_after=record.clear_after or self._clear_after_date(current_date),
-                        cleared_at=None,
-                        confirmed_at=record.confirmed_at,
-                        note=record.note,
-                        updated_at=indexed_at,
-                    )
-                    self._append_event(
-                        connection,
-                        file_path=record.file_path,
-                        action="自动隔离过期资质",
-                        outcome="success",
-                        detail=self._event_detail(
-                            record, f"到期日={record.expiry_date or '未填写'}; 自动进入隔离区"
-                        ),
-                    )
+        # 过期文件不自动隔离（用户要求）：台账只显示"过期"状态，
+        # 只有手动"执行过期隔离"才移动文件并标记隔离。
+        return
 
     def _ensure_merged_document_columns(self, connection: sqlite3.Connection) -> None:
         existing = self._table_columns(connection, "monitor_merged_documents")

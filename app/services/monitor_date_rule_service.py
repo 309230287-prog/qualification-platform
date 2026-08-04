@@ -12,8 +12,6 @@ from pathlib import Path
 import cv2
 from pypdf import PdfReader
 
-logger = logging.getLogger(__name__)
-
 from app.services.local_ocr_service import (
     LocalOcrEngine,
     OcrRecognition,
@@ -27,6 +25,8 @@ from app.services.local_ocr_service import (
     recognize_with_details,
     render_pdf_pages_for_ocr,
 )
+
+logger = logging.getLogger(__name__)
 
 _EXPLICIT_EXPIRY_LABELS = (
     "登记有效期至",
@@ -85,7 +85,10 @@ _CERTIFICATE_MARKERS = (
     ("食品经营许可证", ("食品经营许可证",)),
     ("食品生产许可证", ("食品生产许可证",)),
     ("HACCP体系认证证书", ("HACCP体系认证证书",)),
-    ("食品安全管理体系认证证书", ("食品安全管理体系认证证书", "食品安全管理体系", "ISO22000", "ISO 22000")),
+    (
+        "食品安全管理体系认证证书",
+        ("食品安全管理体系认证证书", "食品安全管理体系", "ISO22000", "ISO 22000"),
+    ),
     ("商品条码系统成员证书", ("商品条码系统成员证书", "条码系统成员证书", "GS1 China", "GS1")),
     ("产品检验报告说明", ("关于产品检验报告的说明",)),
     ("食盐定点生产企业证书", ("食盐定点生产企业证书",)),
@@ -234,9 +237,7 @@ _REPORT_PRODUCT_NAME_LABELS = (
     "产品名称",
 )
 _SPECIAL_FIELD_SPECS = {
-    "营业执照": (
-        ("issuing_authority", "登记/发证机关", _ISSUING_AUTHORITY_LABELS),
-    ),
+    "营业执照": (("issuing_authority", "登记/发证机关", _ISSUING_AUTHORITY_LABELS),),
     "食品生产许可证": (
         ("license_number", "许可证编号", _FOOD_LICENSE_NUMBER_LABELS),
         ("food_category", "食品类别", _FOOD_CATEGORY_LABELS),
@@ -523,7 +524,6 @@ class MonitorFieldCandidate:
     rejection_reason: str | None
 
 
-
 def extract_pdf_page_texts(
     pdf_path: Path,
     *,
@@ -551,9 +551,7 @@ def extract_pdf_page_texts(
         page_texts.append(text)
         page_sources.append("text")
         page_evidences.append(
-            [MonitorTextEvidence(source_type="pdf_text", raw_text=text)]
-            if text.strip()
-            else []
+            [MonitorTextEvidence(source_type="pdf_text", raw_text=text)] if text.strip() else []
         )
         should_ocr = (
             index + 1 in ocr_page_numbers
@@ -603,9 +601,7 @@ def extract_pdf_page_texts(
             ocr_text = recognition.text.strip()
             # 无论 OCR 是否有文字，都保留运行证据——上层需要区分
             # "OCR 执行过但结果是空"与"页面根本没 OCR"，空结果证据不能丢。
-            page_evidences[index].append(
-                _recognition_evidence("ocr", recognition, selected_engine)
-            )
+            page_evidences[index].append(_recognition_evidence("ocr", recognition, selected_engine))
             if ocr_text:
                 extracted_text = page_texts[index]
                 page_texts[index] = _merge_page_text(extracted_text, ocr_text)
@@ -675,7 +671,6 @@ def extract_pdf_page_texts(
                 )
             )
 
-
     return [
         MonitorPageText(
             page_number=index + 1,
@@ -739,10 +734,7 @@ def _needs_structure_review(text: str) -> bool:
         return len(set(dates)) < 2
     page = [MonitorPageText(page_number=1, text=text, source="ocr")]
     if certificate_type == "检测报告":
-        return not any(
-            _collect_labeled_dates(page, labels)
-            for _, labels, _ in _REPORT_DATE_RULES
-        )
+        return not any(_collect_labeled_dates(page, labels) for _, labels, _ in _REPORT_DATE_RULES)
     return not text.strip() or (
         any(keyword in text for keyword in _DATE_CROP_KEYWORDS) and not dates
     )
@@ -774,9 +766,7 @@ def _should_try_orientation_recovery(
     compact = re.sub(r"\s+", "", text)
     measurable = [line for line in recognition.lines if len(line.box) >= 4]
     return (
-        len(compact) < 120
-        and len(measurable) >= 8
-        and _certificate_type_for_text(text) == "待确认"
+        len(compact) < 120 and len(measurable) >= 8 and _certificate_type_for_text(text) == "待确认"
     )
 
 
@@ -848,8 +838,7 @@ def _enhance_difficult_page_text(
             continue
         candidate_text = (
             enhanced_text
-            if profile != "keyword_crop"
-            or _has_dominant_repeated_ocr_token(best_text)
+            if profile != "keyword_crop" or _has_dominant_repeated_ocr_token(best_text)
             else _merge_page_text(best_text, enhanced_text)
         )
         candidate_quality = _ocr_text_quality(candidate_text, enhanced)
@@ -902,9 +891,9 @@ def _ocr_text_quality(text: str, recognition: OcrRecognition) -> tuple[int, ...]
     )
     marker_score = sum(1 for marker in markers if marker in compact)
     confidences = [line.confidence for line in recognition.lines if line.confidence is not None]
-    average_confidence = int(
-        round((sum(confidences) / len(confidences)) * 1000)
-    ) if confidences else 0
+    average_confidence = (
+        int(round((sum(confidences) / len(confidences)) * 1000)) if confidences else 0
+    )
     measurable = [line for line in recognition.lines if len(line.box) >= 4]
     horizontal = 0
     for line in measurable:
@@ -956,9 +945,10 @@ def _page_text_quality_sufficient(text: str) -> bool:
             )
         )
     if "食品生产许可证" in compact:
-        return bool(
-            re.search(r"SC[0-9A-Z]{14}(?![0-9A-Z])", compact, re.I)
-        ) or len(set(_extract_dates(text))) >= 2
+        return (
+            bool(re.search(r"SC[0-9A-Z]{14}(?![0-9A-Z])", compact, re.I))
+            or len(set(_extract_dates(text))) >= 2
+        )
     return False
 
 
@@ -1213,8 +1203,7 @@ def extract_certificate_company_candidates(
         for label, value, evidence in matches:
             role_label = (
                 "名称"
-                if certificate_type == "营业执照"
-                and label in ("称", "名称", "企业名称")
+                if certificate_type == "营业执照" and label in ("称", "名称", "企业名称")
                 else label
             )
             identity = (
@@ -1229,9 +1218,7 @@ def extract_certificate_company_candidates(
             evidence_source = _best_evidence_for_text(page_text, evidence)
             normalized_value = _normalize_company_name(value)
             selected_value = selected_values_by_role.get(role_label)
-            is_conflict = (
-                selected_value is not None and selected_value != normalized_value
-            )
+            is_conflict = selected_value is not None and selected_value != normalized_value
             if selected_value is None:
                 selected_values_by_role[role_label] = normalized_value
             candidates.append(
@@ -1249,9 +1236,7 @@ def extract_certificate_company_candidates(
                     rule_code=f"{_certificate_company_rule_prefix(certificate_type)}_COMPANY_NAME",
                     decision_status="pending" if is_conflict else "selected",
                     rejection_reason=(
-                        f"识别到多个{role_label}，需人工确认。"
-                        if is_conflict
-                        else None
+                        f"识别到多个{role_label}，需人工确认。" if is_conflict else None
                     ),
                 )
             )
@@ -1269,9 +1254,7 @@ def extract_certificate_special_field_candidates(
         return ()
 
     all_labels = tuple(label for _, _, labels in specs for label in labels)
-    known_labels = tuple(
-        sorted(all_labels + _FIELD_STOP_LABELS, key=len, reverse=True)
-    )
+    known_labels = tuple(sorted(all_labels + _FIELD_STOP_LABELS, key=len, reverse=True))
     candidates: list[MonitorFieldCandidate] = []
     selected_values: dict[str, str] = {}
     seen: set[tuple[str, str, int, str]] = set()
@@ -1291,8 +1274,7 @@ def extract_certificate_special_field_candidates(
             if merge_table_values:
                 table_matches.extend(
                     (label, value, evidence, page_text)
-                    for label, value, evidence in
-                    _extract_food_license_table_field_matches(
+                    for label, value, evidence in _extract_food_license_table_field_matches(
                         page_text,
                         field_type=field_type,
                     )
@@ -1337,9 +1319,7 @@ def extract_certificate_special_field_candidates(
                         ),
                         decision_status="pending" if is_conflict else "selected",
                         rejection_reason=(
-                            f"识别到多个{display_name}，需人工确认。"
-                            if is_conflict
-                            else None
+                            f"识别到多个{display_name}，需人工确认。" if is_conflict else None
                         ),
                     )
                 )
@@ -1401,9 +1381,7 @@ def _extract_food_license_table_field_matches(
         )
         for marker in header_markers
     }
-    found_header_indexes = [
-        index for index in header_indexes.values() if index is not None
-    ]
+    found_header_indexes = [index for index in header_indexes.values() if index is not None]
     if len(found_header_indexes) < 2:
         return []
     header_index = max(found_header_indexes)
@@ -1447,19 +1425,15 @@ def _extract_food_license_table_field_matches(
                     compact
                     for compact in reversed(
                         compact_lines[
-                            header_index + 1 + max(0, body_index - 3) :
-                            header_index + 1 + body_index
+                            header_index + 1 + max(0, body_index - 3) : header_index
+                            + 1
+                            + body_index
                         ]
                     )
                     if compact and not compact.isdigit()
                 ]
                 category = next(
-                    (
-                        name
-                        for compact in preceding
-                        for name in category_names
-                        if compact == name
-                    ),
+                    (name for compact in preceding for name in category_names if compact == name),
                     None,
                 )
         if category is None:
@@ -1708,10 +1682,7 @@ def _best_evidence_for_text(
         evidence
         for evidence in page_text.evidences
         if evidence_text in evidence.raw_text
-        or (
-            compact_evidence
-            and compact_evidence in re.sub(r"\s+", "", evidence.raw_text)
-        )
+        or (compact_evidence and compact_evidence in re.sub(r"\s+", "", evidence.raw_text))
     ]
     if matching:
         return max(
@@ -1927,9 +1898,7 @@ def _analyze_business_license(
     for page_text in page_texts:
         dated_pages.extend((value, page_text) for value in _extract_dates(page_text.text))
 
-    start_evidence = _pick_evidence(
-        _collect_labeled_dates(page_texts, ("成立日期", "注册日期"))
-    )
+    start_evidence = _pick_evidence(_collect_labeled_dates(page_texts, ("成立日期", "注册日期")))
     distinct_dates = sorted({value for value, _ in dated_pages})
     fallback_start = (
         start_evidence.matched_date
@@ -2013,12 +1982,9 @@ def _analyze_business_license(
                 break
             if compact in {"长期", "永久", "无固定期限"}:
                 preceding = "".join(
-                    re.sub(r"\s+", "", item)
-                    for item in lines[max(0, index - 5) : index]
+                    re.sub(r"\s+", "", item) for item in lines[max(0, index - 5) : index]
                 )
-                if any(
-                    label in preceding for label in ("营业期限", "经营期限", "期限")
-                ):
+                if any(label in preceding for label in ("营业期限", "经营期限", "期限")):
                     long_term_evidence = (page_text, line.strip())
                     break
         if long_term_evidence is not None:
@@ -2071,15 +2037,11 @@ def _analyze_business_license(
                 return long_term_result(before_dates[0], evidence_page, context)
 
         if len(context_dates) >= 2:
-            return expiry_result(
-                context_dates[0], context_dates[-1], evidence_page, context
-            )
+            return expiry_result(context_dates[0], context_dates[-1], evidence_page, context)
         if len(context_dates) == 1:
             if any(marker in context for marker in ("截止", "到期")):
                 start_date = fallback_start or context_dates[0]
-                return expiry_result(
-                    start_date, context_dates[0], evidence_page, context
-                )
+                return expiry_result(start_date, context_dates[0], evidence_page, context)
             # 只有一个日期，无长期/至/截止标记——无法确认是否长期，进入人工确认，
             # 避免把实际有到期日的执照误判为长期有效。
             return MonitorDateAnalysis(
@@ -2099,15 +2061,13 @@ def _analyze_business_license(
 
     compact_text = re.sub(r"\s+", "", "\n".join(page.text for page in page_texts))
     has_start_label = any(label in compact_text for label in ("成立日期", "注册日期"))
-    if not term_contexts and fallback_start is not None and (
-        start_evidence is not None or has_start_label
+    if (
+        not term_contexts
+        and fallback_start is not None
+        and (start_evidence is not None or has_start_label)
     ):
         evidence_page = (
-            next(
-                page
-                for page in page_texts
-                if page.page_number == start_evidence.page_number
-            )
+            next(page for page in page_texts if page.page_number == start_evidence.page_number)
             if start_evidence is not None
             else fallback_page
         )
@@ -2151,9 +2111,7 @@ def _analyze_food_license(
     *,
     effective_today: date,
 ) -> MonitorDateAnalysis:
-    explicit_expiry = _pick_evidence(
-        _collect_labeled_dates(page_texts, _EXPLICIT_EXPIRY_LABELS)
-    )
+    explicit_expiry = _pick_evidence(_collect_labeled_dates(page_texts, _EXPLICIT_EXPIRY_LABELS))
     if explicit_expiry is not None:
         return _build_result(
             certificate_type="食品生产许可证",
@@ -2167,16 +2125,13 @@ def _analyze_food_license(
 
     # 全局按值排除（供表格列上下文使用，见 _columnar_expiry_before_label）
     excluded_dates = {
-        evidence.matched_date
-        for evidence in _collect_labeled_dates(page_texts, _EXCLUDED_LABELS)
+        evidence.matched_date for evidence in _collect_labeled_dates(page_texts, _EXCLUDED_LABELS)
     }
     # 按页隔离排除：某页"生产日期"标签下的日期只排除该页同值日期，
     # 不影响其他页"有效期至"等标签下的同值日期。
     excluded_dates_by_page: dict[int, set[date]] = {}
     for evidence in _collect_labeled_dates(page_texts, _EXCLUDED_LABELS):
-        excluded_dates_by_page.setdefault(evidence.page_number, set()).add(
-            evidence.matched_date
-        )
+        excluded_dates_by_page.setdefault(evidence.page_number, set()).add(evidence.matched_date)
     incomplete_expiry = next(
         (
             (page_text, line.strip(), label)
@@ -2253,13 +2208,10 @@ def _analyze_food_license(
 
     # 过滤明显超出合理范围的日期（OCR 噪点如 2099-12-31），避免到期日虚高
     far_future = date.today().replace(year=date.today().year + 20)
-    plausible_dates = sorted(
-        {value for value, _ in dated_pages if value <= far_future}
-    )
+    plausible_dates = sorted({value for value, _ in dated_pages if value <= far_future})
     distinct_dates = plausible_dates
     has_credible_date_pair = (
-        len(distinct_dates) >= 2
-        and (distinct_dates[-1] - distinct_dates[0]).days >= 300
+        len(distinct_dates) >= 2 and (distinct_dates[-1] - distinct_dates[0]).days >= 300
     )
     if not has_credible_date_pair:
         return MonitorDateAnalysis(
@@ -2293,7 +2245,6 @@ def _analyze_food_license(
         evidence=evidence,
         page_texts=page_texts,
     )
-
 
 
 def _reconstruct_food_license_expiry(
@@ -2435,9 +2386,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         and registration_hits >= 2
         and any(marker in compact_text for marker in business_exact)
     ):
-        return MonitorPageClassification(
-            "营业执照", "high", 30, ("三分类: 营业执照强信号",)
-        )
+        return MonitorPageClassification("营业执照", "high", 30, ("三分类: 营业执照强信号",))
     report_exact = categories["inspection_report"].get("exact_features", ())
     report_number_hit = re.search(
         r"(?:报告编号|报告号)[：:]?[A-Z0-9][A-Z0-9\-/]{3,}",
@@ -2450,9 +2399,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         for marker in categories["inspection_report"].get("report_fields", ())
     )
     if report_number_hit and report_title_hit and report_fields_hit >= 2:
-        return MonitorPageClassification(
-            "检测报告", "high", 30, ("三分类: 检测报告强信号",)
-        )
+        return MonitorPageClassification("检测报告", "high", 30, ("三分类: 检测报告强信号",))
 
     for certificate_type, markers in _CERTIFICATE_MARKERS:
         matched = next(
@@ -2504,10 +2451,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         add("食品经营许可证", 10, "食品经营内容特征")
     # 营业执照 OCR 残缺容错：标题常被识别成"营业执"等残片，
     # 配合统一社会信用代码可确认是营业执照。
-    if (
-        "营业执" in compact_text
-        and "统一社会信用代码" in compact_text
-    ):
+    if "营业执" in compact_text and "统一社会信用代码" in compact_text:
         add("营业执照", 12, "营业执照残片+统一社会信用代码")
     detail_header_count = sum(
         marker in compact_text
@@ -2557,9 +2501,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
     if "统一社会信用代码" in compact_text and social_credit_code:
         add("营业执照", 3, "统一社会信用代码(辅助)")
     registration_markers = ("法定代表人", "成立日期", "登记机关", "经营范围", "注册资本")
-    registration_marker_count = sum(
-        marker in compact_text for marker in registration_markers
-    )
+    registration_marker_count = sum(marker in compact_text for marker in registration_markers)
     for marker in registration_markers:
         if marker in compact_text:
             add("营业执照", 2, f"登记字段：{marker}")
@@ -2604,15 +2546,12 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         "检验结论",
         "签发日期",
     )
-    report_field_count = sum(
-        marker in compact_text for marker in report_field_markers
-    )
+    report_field_count = sum(marker in compact_text for marker in report_field_markers)
     for marker in report_field_markers:
         if marker in compact_text:
             add("检测报告", 2, f"报告字段：{marker}")
     has_report_title_fragment = any(
-        marker in compact_text
-        for marker in ("检验检测报告", "检测报告", "检验报告")
+        marker in compact_text for marker in ("检验检测报告", "检测报告", "检验报告")
     )
     if has_report_title_fragment and report_field_count >= 2:
         add("检测报告", 8, "报告标题片段 + 至少两个报告字段")
@@ -2626,9 +2565,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         add("检测报告", 8, "具体编号报告说明 + 样品特征")
 
     # 续页特征（续页/续表/共M页等）不触发大类兜底，保持并入当前证件
-    is_continuation_page = any(
-        marker in compact_text for marker in ("续页", "续表", "共", "页共")
-    )
+    is_continuation_page = any(marker in compact_text for marker in ("续页", "续表", "共", "页共"))
     # 其他资料精确特征（授权书等，配置驱动）
     other_exact = categories["other_materials"].get("exact_features", ())
     other_hit = any(marker in compact_text for marker in other_exact)
@@ -2639,9 +2576,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
         domain_hits = sum(marker in compact_text for marker in food_domain)
         marker_hits = sum(marker in compact_text for marker in food_markers)
         if other_hit:
-            return MonitorPageClassification(
-                "其他资料", "medium", 8, ("三分类: 其他资料特征",)
-            )
+            return MonitorPageClassification("其他资料", "medium", 8, ("三分类: 其他资料特征",))
         if domain_hits >= 1 and marker_hits >= 1 and not is_continuation_page:
             return MonitorPageClassification(
                 "food_related",
@@ -2669,9 +2604,7 @@ def classify_page_text(text: str) -> MonitorPageClassification:
                 ("三分类: 食品领域特征",),
             )
         if other_hit:
-            return MonitorPageClassification(
-                "其他资料", "medium", 8, ("三分类: 其他资料特征",)
-            )
+            return MonitorPageClassification("其他资料", "medium", 8, ("三分类: 其他资料特征",))
         return MonitorPageClassification(
             "待确认",
             "low",
@@ -2717,9 +2650,7 @@ def plan_key_ocr_pages(
                 current_identity = page_identity
                 if current_certificate_type == "检测报告":
                     report_date_found = page_has_report_date
-            decisions.append(
-                MonitorOcrPageDecision(page.page_number, "full_ocr", "文档首页")
-            )
+            decisions.append(MonitorOcrPageDecision(page.page_number, "full_ocr", "文档首页"))
             continue
         if _page_orientation_needs_probe(page):
             decisions.append(
@@ -2741,9 +2672,7 @@ def plan_key_ocr_pages(
                 current_certificate_type = classification.certificate_type
                 current_identity = page_identity
                 report_date_found = (
-                    page_has_report_date
-                    if current_certificate_type == "检测报告"
-                    else False
+                    page_has_report_date if current_certificate_type == "检测报告" else False
                 )
                 decisions.append(
                     MonitorOcrPageDecision(
@@ -2771,8 +2700,7 @@ def plan_key_ocr_pages(
             marker for marker in _CONTINUATION_PAGE_MARKERS if marker in page.text
         )
         explicit_continuation = len(continuation_markers) >= 2 or any(
-            marker in page.text
-            for marker in ("注意事项", "续表", "附件", "附页", "品种明细")
+            marker in page.text for marker in ("注意事项", "续表", "附件", "附页", "品种明细")
         )
         if current_certificate_type == "检测报告" and re.search(
             r"第\s*(?:[2-9]|[1-9]\d+)\s*页", page.text
@@ -2785,10 +2713,7 @@ def plan_key_ocr_pages(
                 current_certificate_type == "检测报告"
                 and classification.certificate_type in {"检测报告", "待确认"}
             )
-            or (
-                current_certificate_type is not None
-                and current_certificate_type != "检测报告"
-            )
+            or (current_certificate_type is not None and current_certificate_type != "检测报告")
         ):
             decisions.append(
                 MonitorOcrPageDecision(
@@ -2833,11 +2758,7 @@ def _key_page_identity(text: str, certificate_type: str) -> str | None:
 
 def _report_date_present(text: str) -> bool:
     compact = re.sub(r"\s+", "", text)
-    return any(
-        label in compact
-        for _, labels, _ in _REPORT_DATE_RULES
-        for label in labels
-    )
+    return any(label in compact for _, labels, _ in _REPORT_DATE_RULES for label in labels)
 
 
 def _page_orientation_needs_probe(page: MonitorPageText) -> bool:
@@ -2929,9 +2850,7 @@ def segment_document_certificates(
         region_pages = _split_page_certificate_regions(source_page)
         for page_text in region_pages:
             detected_type = _certificate_type_for_text(page_text.text)
-            recognized_status = (
-                "region_recognized" if len(region_pages) > 1 else "recognized"
-            )
+            recognized_status = "region_recognized" if len(region_pages) > 1 else "recognized"
             if detected_type != "待确认":
                 detected_identity = _key_page_identity(page_text.text, detected_type)
                 if current_type == detected_type:
@@ -3245,8 +3164,7 @@ def extract_certificate_date_candidates(
             issue_seen.add(issue_identity)
             normalized_value = match.matched_date.isoformat()
             is_conflict = (
-                selected_issue_date is not None
-                and selected_issue_date != normalized_value
+                selected_issue_date is not None and selected_issue_date != normalized_value
             )
             if selected_issue_date is None:
                 selected_issue_date = normalized_value
@@ -3265,9 +3183,7 @@ def extract_certificate_date_candidates(
                     rule_code="CERTIFICATE_ISSUE_DATE",
                     decision_status="pending" if is_conflict else "selected",
                     rejection_reason=(
-                        "同一证件识别到多个发证日期，需人工确认。"
-                        if is_conflict
-                        else None
+                        "同一证件识别到多个发证日期，需人工确认。" if is_conflict else None
                     ),
                 )
             )
@@ -3385,9 +3301,7 @@ def _candidate_rule_priority(rule_code: str) -> int:
     if rule_code == "VERIFICATION_DATE_TABLE_LAYOUT_PLUS_ONE_YEAR":
         return next(
             priority
-            for priority, (_candidate_rule, labels, _use_latest) in enumerate(
-                _REPORT_DATE_RULES
-            )
+            for priority, (_candidate_rule, labels, _use_latest) in enumerate(_REPORT_DATE_RULES)
             if labels == _VERIFICATION_DATE_LABELS
         )
     return len(_REPORT_DATE_RULES) + 100
@@ -3738,18 +3652,46 @@ def _default_rules_config() -> dict:
                 "name": "营业执照",
                 "slot": "business_license",
                 "exact_features": ["统一社会信用代码", "营业执照", "营业执", "业执照"],
-                "registration_fields": ["成立日期", "法定代表人", "登记机关", "经营范围", "注册资本"],
+                "registration_fields": [
+                    "成立日期",
+                    "法定代表人",
+                    "登记机关",
+                    "经营范围",
+                    "注册资本",
+                ],
             },
             "inspection_report": {
                 "name": "检测报告",
                 "slot": "inspection_report",
                 "exact_features": ["报告编号", "报告号", "检验检测报告", "检测报告", "检验报告"],
-                "report_fields": ["样品名称", "产品名称", "委托单位", "检测结果", "检验结果", "检验结论"],
+                "report_fields": [
+                    "样品名称",
+                    "产品名称",
+                    "委托单位",
+                    "检测结果",
+                    "检验结果",
+                    "检验结论",
+                ],
             },
             "food_related": {
                 "name": "食品相关证件",
                 "slot": "food_related",
-                "domain_features": ["食品生产", "食品经营", "生产许可", "经营许可", "许可", "认证", "防疫", "清真", "食盐", "条码", "ISO", "HACCP", "小作坊", "备案"],
+                "domain_features": [
+                    "食品生产",
+                    "食品经营",
+                    "生产许可",
+                    "经营许可",
+                    "许可",
+                    "认证",
+                    "防疫",
+                    "清真",
+                    "食盐",
+                    "条码",
+                    "ISO",
+                    "HACCP",
+                    "小作坊",
+                    "备案",
+                ],
                 "document_markers": ["证", "证书", "证明", "许可", "登记", "备案"],
             },
             "other_materials": {

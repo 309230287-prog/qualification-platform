@@ -112,7 +112,5 @@ def test_acceptance_report_explains_wrong_field_without_changing_ledger(
     assert report.results[0].passed is False
     assert "inspection_report.expiry_date" in report.results[0].mismatches[0]
     with ledger.connect() as connection:
-        stored = connection.execute(
-            "SELECT normalized_value FROM field_candidates"
-        ).fetchone()[0]
+        stored = connection.execute("SELECT normalized_value FROM field_candidates").fetchone()[0]
     assert stored == "2027-07-01"

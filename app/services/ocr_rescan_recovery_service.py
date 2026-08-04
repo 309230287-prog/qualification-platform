@@ -29,9 +29,7 @@ from app.services.ocr_rescan_batch_service import (
 from app.services.operation_log_service import operation_log_service
 from app.services.unified_ledger_service import UnifiedLedger, unified_ledger_path
 
-_CANCELLED_RESCAN = re.compile(
-    r"\[cancelled\]\s+按最新规则重新扫描\s+task_id=([A-Za-z0-9_-]+)"
-)
+_CANCELLED_RESCAN = re.compile(r"\[cancelled\]\s+按最新规则重新扫描\s+task_id=([A-Za-z0-9_-]+)")
 _STAGE_ORDER = {"first-pass": 0, "followup": 1}
 _RECOVERY_MARKER = "writeback-recovery.json"
 
@@ -65,20 +63,10 @@ def _load_result(path: Path) -> OcrRescanResult:
             raw_text=str(item.get("raw_text") or ""),
             source_version=str(item.get("source_version") or "unknown"),
             preprocessing_profile=str(item.get("preprocessing_profile") or "unknown"),
-            confidence=(
-                float(item["confidence"])
-                if item.get("confidence") is not None
-                else None
-            ),
-            layout_json=(
-                str(item["layout_json"])
-                if item.get("layout_json") is not None
-                else None
-            ),
+            confidence=(float(item["confidence"]) if item.get("confidence") is not None else None),
+            layout_json=(str(item["layout_json"]) if item.get("layout_json") is not None else None),
             error_message=(
-                str(item["error_message"])
-                if item.get("error_message") is not None
-                else None
+                str(item["error_message"]) if item.get("error_message") is not None else None
             ),
         )
         for item in payload.get("evidences", ())
@@ -93,15 +81,9 @@ def _load_result(path: Path) -> OcrRescanResult:
         coordinate_line_count=int(payload.get("coordinate_line_count") or 0),
         evidences=evidences,
         source_hash_unchanged=bool(payload.get("source_hash_unchanged")),
-        error_code=(
-            str(payload["error_code"])
-            if payload.get("error_code") is not None
-            else None
-        ),
+        error_code=(str(payload["error_code"]) if payload.get("error_code") is not None else None),
         error_message=(
-            str(payload["error_message"])
-            if payload.get("error_message") is not None
-            else None
+            str(payload["error_message"]) if payload.get("error_message") is not None else None
         ),
     )
 
@@ -239,13 +221,7 @@ def recover_cancelled_ocr_rescans(paths: ProjectPaths) -> OcrWritebackRecoveryRe
     task_ids = tuple(
         task_id
         for task_id in find_cancelled_rescan_task_ids(log_text)
-        if not (
-            paths.system_data
-            / "monitor"
-            / "ocr-rescan"
-            / task_id
-            / _RECOVERY_MARKER
-        ).is_file()
+        if not (paths.system_data / "monitor" / "ocr-rescan" / task_id / _RECOVERY_MARKER).is_file()
     )
     if not task_ids:
         return OcrWritebackRecoveryResult(0, 0, 0, 0, 0)
@@ -272,9 +248,7 @@ def recover_cancelled_ocr_rescans(paths: ProjectPaths) -> OcrWritebackRecoveryRe
             matched += task_matched
             updated += task_updated
             failed += task_failed
-        result = OcrWritebackRecoveryResult(
-            len(task_ids), page_count, matched, updated, failed
-        )
+        result = OcrWritebackRecoveryResult(len(task_ids), page_count, matched, updated, failed)
         operation_log_service.append(
             paths.root,
             action="自动恢复已完成OCR结果",

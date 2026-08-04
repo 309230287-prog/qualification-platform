@@ -106,9 +106,7 @@ def test_create_ocr_baseline_freezes_both_databases_and_archive_manifest(
     assert manifest["schema_version"] == 1
     assert manifest["app_version"] == "0.1.18"
     assert manifest["rule_version"] == "unpublished"
-    assert manifest["runtime_observation"]["conclusion"] == (
-        "no_platform_writer_detected"
-    )
+    assert manifest["runtime_observation"]["conclusion"] == ("no_platform_writer_detected")
     assert manifest["baseline_counts"] == {
         "first_run_task_items": 1,
         "monitor_merged_documents": 1,
@@ -149,12 +147,8 @@ def test_create_ocr_baseline_freezes_both_databases_and_archive_manifest(
 
 def test_create_ocr_baseline_refuses_to_overwrite_existing_output(tmp_path: Path) -> None:
     project_root = tmp_path / "工作区"
-    _create_ledger(
-        project_root / "系统数据" / "ledger" / "qualification_ledger.sqlite3"
-    )
-    _create_monitor(
-        project_root / "系统数据" / "monitor" / "qualification_monitor.sqlite3"
-    )
+    _create_ledger(project_root / "系统数据" / "ledger" / "qualification_ledger.sqlite3")
+    _create_monitor(project_root / "系统数据" / "monitor" / "qualification_monitor.sqlite3")
     (project_root / "归档" / "已完成文件" / "合并完成").mkdir(parents=True)
     output = tmp_path / "existing"
     output.mkdir()
@@ -170,12 +164,8 @@ def test_create_ocr_baseline_refuses_to_overwrite_existing_output(tmp_path: Path
 
 def test_create_ocr_baseline_rejects_output_inside_archive_tree(tmp_path: Path) -> None:
     project_root = tmp_path / "工作区"
-    _create_ledger(
-        project_root / "系统数据" / "ledger" / "qualification_ledger.sqlite3"
-    )
-    _create_monitor(
-        project_root / "系统数据" / "monitor" / "qualification_monitor.sqlite3"
-    )
+    _create_ledger(project_root / "系统数据" / "ledger" / "qualification_ledger.sqlite3")
+    _create_monitor(project_root / "系统数据" / "monitor" / "qualification_monitor.sqlite3")
     archive_root = project_root / "归档" / "已完成文件" / "合并完成"
     archive_root.mkdir(parents=True)
 

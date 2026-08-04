@@ -19,7 +19,11 @@ def test_release_candidate_report_requires_gate_and_migration_to_pass(tmp_path: 
             "application": "资质整理平台",
             "version": "0.1.21",
             "installer": {"file_name": "setup.exe", "size": 1, "sha256": "a" * 64},
-            "bundle": {"directory_name": "QualificationPlatform", "file_count": 10, "total_size": 1024},
+            "bundle": {
+                "directory_name": "QualificationPlatform",
+                "file_count": 10,
+                "total_size": 1024,
+            },
             "verification": "passed",
         },
     )

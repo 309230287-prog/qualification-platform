@@ -14,13 +14,13 @@ from openpyxl.styles import Font
 from app.core.paths import ProjectPaths
 from app.services.catalog_repository import CatalogDocumentRecord, CatalogSummary
 from app.services.formal_field_policy import formal_field_allowed_for_certificate
+from app.services.monitor_product_bag_summary_service import fetch_product_bag_summary
 from app.services.monitor_repository import (
     MonitorCertificateRecord,
     MonitorRecord,
     MonitorRecordDetail,
     MonitorRecordEvent,
 )
-from app.services.monitor_product_bag_summary_service import fetch_product_bag_summary
 from app.services.unified_ledger_service import UnifiedLedger, unified_ledger_path
 
 _LEGACY_MODE = "legacy_0_1_18"
@@ -211,9 +211,7 @@ class OfficialLedgerResolver:
             certificates_by_product.setdefault(str(row["product_id"]), []).append(
                 OfficialCertificateRecord(
                     certificate_id=certificate_id,
-                    slot_type=_slot_type_for_certificate_type(
-                        str(row["certificate_type"])
-                    ),
+                    slot_type=_slot_type_for_certificate_type(str(row["certificate_type"])),
                     certificate_type=str(row["certificate_type"]),
                     validity_status=str(row["validity_status"]),
                     usage_status=str(row["usage_status"]),
@@ -241,9 +239,7 @@ class OfficialLedgerResolver:
             OfficialProductRecord(
                 product_id=str(row["product_id"]),
                 product_name=str(row["display_name"]),
-                product_code=(
-                    None if row["product_code"] is None else str(row["product_code"])
-                ),
+                product_code=(None if row["product_code"] is None else str(row["product_code"])),
                 document_version_id=str(row["document_version_id"]),
                 file_name=str(row["file_name"]),
                 file_path=str(row["file_path"]),
@@ -256,27 +252,19 @@ class OfficialLedgerResolver:
                     if bool(row["pending_new_version"])
                     else dict(fields_by_product.get(str(row["product_id"]), {}))
                 ),
-                certificates=tuple(
-                    certificates_by_product.get(str(row["product_id"]), [])
-                ),
+                certificates=tuple(certificates_by_product.get(str(row["product_id"]), [])),
                 pending_reasons=(),
-                open_issues=tuple(
-                    dict.fromkeys(issues_by_product.get(str(row["product_id"]), []))
-                ),
+                open_issues=tuple(dict.fromkeys(issues_by_product.get(str(row["product_id"]), []))),
                 pending_pages=tuple(
                     dict.fromkeys(pending_pages_by_product.get(str(row["product_id"]), []))
                 ),
-                updated_at=(
-                    None if row["bound_at"] is None else str(row["bound_at"])
-                ),
+                updated_at=(None if row["bound_at"] is None else str(row["bound_at"])),
             )
             for row in product_rows
         )
         return OfficialLedgerSnapshot(
             products=products,
-            rule_version_ids=tuple(
-                sorted({product.rule_version_id for product in products})
-            ),
+            rule_version_ids=tuple(sorted({product.rule_version_id for product in products})),
         )
 
     def monitor_rows(self) -> tuple[OfficialProductRecord, ...]:
@@ -308,8 +296,7 @@ class OfficialLedgerResolver:
             product.product_id
             for product in snapshot.products
             if any(
-                certificate.usage_status == "blocked"
-                or certificate.validity_status == "expired"
+                certificate.usage_status == "blocked" or certificate.validity_status == "expired"
                 for certificate in product.certificates
             )
         }
@@ -440,9 +427,7 @@ def official_product_summary(product: OfficialProductRecord) -> OfficialProductS
     report_certificates = _certificates_by_type(product, {"inspection_report"})
     business_name = _joined_certificate_field(business_certificates, "company_name")
     report_name = _joined_certificate_field(report_certificates, "company_name")
-    company_match_label, company_match_detail = _company_match_summary(
-        business_name, report_name
-    )
+    company_match_label, company_match_detail = _company_match_summary(business_name, report_name)
     overall_status, isolation_state = _record_status(product)
     return OfficialProductSummary(
         business_company_name=business_name or None,
@@ -454,9 +439,7 @@ def official_product_summary(product: OfficialProductRecord) -> OfficialProductS
         production_category=(
             _joined_certificate_field(food_certificates, "production_category") or None
         ),
-        licensed_scope=(
-            _joined_certificate_field(food_certificates, "licensed_scope") or None
-        ),
+        licensed_scope=(_joined_certificate_field(food_certificates, "licensed_scope") or None),
         report_company_name=report_name or None,
         report_date=(
             _date_extreme_any(
@@ -555,11 +538,7 @@ def official_product_processing_status(product: OfficialProductRecord) -> str:
     """
     if product.pending_new_version:
         return "待确认新版本"
-    if any(
-        marker in issue
-        for issue in product.open_issues
-        for marker in _RUNTIME_FAILURE_MARKERS
-    ):
+    if any(marker in issue for issue in product.open_issues for marker in _RUNTIME_FAILURE_MARKERS):
         return "运行异常"
     if product.open_issues or official_product_pending_reasons(product):
         return "存在待确认"
@@ -586,9 +565,7 @@ def official_monitor_records_from_products(
         summary = official_product_summary(product)
         record_id = int(hashlib.sha256(product.product_id.encode()).hexdigest()[:8], 16)
         report_party_names = tuple(
-            value
-            for value in (summary.report_company_name or "").split("；")
-            if value
+            value for value in (summary.report_company_name or "").split("；") if value
         )
         records.append(
             MonitorRecord(
@@ -723,7 +700,9 @@ def official_monitor_record_detail_from_products_by_product_id(
                 rule_code=product.rule_version_id,
                 evidence_page=certificate.page_numbers[0] if certificate.page_numbers else None,
                 evidence_label=official_product_certificate_name(certificate),
-                evidence_text="；".join(certificate.pending_reasons) or company_name or license_number,
+                evidence_text="；".join(certificate.pending_reasons)
+                or company_name
+                or license_number,
                 evidence_source="统一台账",
             )
         )
@@ -791,7 +770,9 @@ def official_monitor_record_detail_from_products_by_product_id(
 def official_monitor_record_detail(
     paths: ProjectPaths, record_id: int
 ) -> tuple[MonitorRecordDetail, str] | None:
-    return official_monitor_record_detail_from_products(paths, OfficialLedgerResolver(paths).monitor_rows(), record_id)
+    return official_monitor_record_detail_from_products(
+        paths, OfficialLedgerResolver(paths).monitor_rows(), record_id
+    )
 
 
 def official_monitor_record_detail_from_products(
@@ -852,9 +833,7 @@ class OfficialLedgerCatalogRepository:
         del stamp_name
         return self._documents() if source_type == "merged" else []
 
-    def get_documents_by_ids(
-        self, document_ids: list[int | str]
-    ) -> list[CatalogDocumentRecord]:
+    def get_documents_by_ids(self, document_ids: list[int | str]) -> list[CatalogDocumentRecord]:
         requested = [str(item) for item in dict.fromkeys(document_ids)]
         by_id = {str(item.document_id): item for item in self._documents()}
         return [by_id[item] for item in requested if item in by_id]
@@ -879,9 +858,7 @@ class OfficialLedgerCatalogRepository:
                     if str(document.document_id) in pending
                     else "normal"
                 ),
-                isolation_state=(
-                    "isolated" if str(document.document_id) in blocked else "active"
-                ),
+                isolation_state=("isolated" if str(document.document_id) in blocked else "active"),
                 restriction_message=(
                     "该资质在当前正式台账中已被禁用，不能选择、导出或盖章。"
                     if str(document.document_id) in blocked
@@ -1134,9 +1111,7 @@ def _joined_certificate_field(
 ) -> str:
     values = list(
         dict.fromkeys(
-            value
-            for item in certificates
-            if (value := item.fields.get(field_type, "").strip())
+            value for item in certificates if (value := item.fields.get(field_type, "").strip())
         )
     )
     return "；".join(values)
@@ -1161,9 +1136,7 @@ def _date_extreme(
     latest: bool,
 ) -> str:
     values = sorted(
-        value
-        for item in certificates
-        if (value := item.fields.get(field_type, "").strip())
+        value for item in certificates if (value := item.fields.get(field_type, "").strip())
     )
     if not values:
         return ""
@@ -1194,9 +1167,7 @@ def _certificate_group_status_code(
         return "missing"
     statuses = {item.validity_status for item in certificates}
     usage_statuses = {item.usage_status for item in certificates}
-    if "expired" in statuses or usage_statuses.intersection(
-        {"blocked", "paused", "quarantined"}
-    ):
+    if "expired" in statuses or usage_statuses.intersection({"blocked", "paused", "quarantined"}):
         return "expired"
     if "warning" in statuses:
         return "warning"

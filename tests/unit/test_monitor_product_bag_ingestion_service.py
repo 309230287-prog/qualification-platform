@@ -92,8 +92,7 @@ def test_ingestion_keeps_same_product_and_adds_new_version_when_file_changes(
         assert connection.execute("SELECT COUNT(*) FROM products").fetchone()[0] == 1
         assert connection.execute("SELECT COUNT(*) FROM document_versions").fetchone()[0] == 2
         assert (
-            connection.execute("SELECT COUNT(*) FROM product_certificate_slots").fetchone()[0]
-            == 6
+            connection.execute("SELECT COUNT(*) FROM product_certificate_slots").fetchone()[0] == 6
         )
 
 

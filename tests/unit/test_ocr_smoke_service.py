@@ -40,9 +40,7 @@ def test_ocr_bundle_smoke_writes_non_sensitive_pass_report(tmp_path: Path) -> No
         output,
         page_number=1,
         engine=_WorkingEngine(),
-        renderer=lambda *_args, **_kwargs: {
-            0: np.zeros((80, 120, 3), dtype=np.uint8)
-        },
+        renderer=lambda *_args, **_kwargs: {0: np.zeros((80, 120, 3), dtype=np.uint8)},
     )
 
     assert result["status"] == "passed"

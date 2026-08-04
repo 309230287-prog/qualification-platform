@@ -47,9 +47,7 @@ def run_monitor_ocr_smoke(
     report_path = output / "report.json"
     runtime_path = Path(runtime_root).expanduser().resolve()
     cache_path = (
-        Path(cache_root).expanduser().resolve()
-        if cache_root is not None
-        else output.parent / "c"
+        Path(cache_root).expanduser().resolve() if cache_root is not None else output.parent / "c"
     )
     report: dict[str, Any] = {
         "status": "failed",

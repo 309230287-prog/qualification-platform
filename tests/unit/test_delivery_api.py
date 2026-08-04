@@ -31,9 +31,7 @@ async def test_delivery_api_creates_resumable_batch_and_records_missing_search(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        created = await client.post(
-            "/api/delivery/batches", json={"display_name": "招商银行订单"}
-        )
+        created = await client.post("/api/delivery/batches", json={"display_name": "招商银行订单"})
         batch_id = created.json()["batch_id"]
         added = await client.post(
             f"/api/delivery/batches/{batch_id}/items",
@@ -185,9 +183,7 @@ async def test_delivery_api_selection_can_rebind_stale_catalog_id_by_file_path(
 
     transport = httpx.ASGITransport(app=create_app())
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        created = await client.post(
-            "/api/delivery/batches", json={"display_name": "索引刷新订单"}
-        )
+        created = await client.post("/api/delivery/batches", json={"display_name": "索引刷新订单"})
         batch_id = created.json()["batch_id"]
         added = await client.post(
             f"/api/delivery/batches/{batch_id}/items",
@@ -227,9 +223,7 @@ async def test_delivery_api_deletes_confirmed_selection(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        response = await client.delete(
-            "/api/delivery/batches/DELIVERY-DELETE/selections/DSEL-1"
-        )
+        response = await client.delete("/api/delivery/batches/DELIVERY-DELETE/selections/DSEL-1")
 
     assert response.status_code == 204
     assert response.content == b""
@@ -269,15 +263,11 @@ async def test_delivery_api_previews_and_saves_temporary_field_overrides(
         formal_captured.update(kwargs)
         return {**preview, "row_count": 1}
 
-    monkeypatch.setattr(
-        delivery_api, "save_formal_delivery_field_correction", fake_formal
-    )
+    monkeypatch.setattr(delivery_api, "save_formal_delivery_field_correction", fake_formal)
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        loaded = await client.get(
-            "/api/delivery/batches/DELIVERY-PREVIEW/package/preview"
-        )
+        loaded = await client.get("/api/delivery/batches/DELIVERY-PREVIEW/package/preview")
         saved = await client.put(
             "/api/delivery/batches/DELIVERY-PREVIEW/package/overrides",
             json={
@@ -341,9 +331,7 @@ async def test_delivery_api_updates_cancels_and_lists_batch_snapshots(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        created = await client.post(
-            "/api/delivery/batches", json={"display_name": "原名称"}
-        )
+        created = await client.post("/api/delivery/batches", json={"display_name": "原名称"})
         batch_id = created.json()["batch_id"]
         updated = await client.patch(
             f"/api/delivery/batches/{batch_id}",
@@ -376,9 +364,7 @@ async def test_delivery_api_rejects_changes_after_batch_is_cancelled(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        created = await client.post(
-            "/api/delivery/batches", json={"display_name": "已取消批次"}
-        )
+        created = await client.post("/api/delivery/batches", json={"display_name": "已取消批次"})
         batch_id = created.json()["batch_id"]
         cancelled = await client.post(f"/api/delivery/batches/{batch_id}/cancel")
         renamed = await client.patch(
@@ -463,9 +449,7 @@ async def test_delivery_api_prepares_restamp_handoff(
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-        response = await client.post(
-            "/api/delivery/batches/DELIVERY-2/prepare-restamp"
-        )
+        response = await client.post("/api/delivery/batches/DELIVERY-2/prepare-restamp")
 
     assert response.status_code == 200
     assert response.json() == {

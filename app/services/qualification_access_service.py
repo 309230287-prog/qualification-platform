@@ -133,9 +133,7 @@ def _unified_ledger_decisions(paths: ProjectPaths) -> dict[str, QualificationAcc
             decisions[_path_key(file_path)] = QualificationAccessDecision(
                 file_path=file_path,
                 selectable=False,
-                status=(
-                    "expired" if row["validity_status"] == "expired" else "blocked"
-                ),
+                status=("expired" if row["validity_status"] == "expired" else "blocked"),
                 isolation_state="isolated",
                 restriction_message=(
                     str(row["restriction_message"])

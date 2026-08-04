@@ -61,9 +61,7 @@ def create_sample_plan(
 
     candidates = _load_candidates(Path(ledger_snapshot), Path(project_root))
     if len(candidates) < requested:
-        raise ValueError(
-            f"候选文档不足：需要 {requested} 份，实际只有 {len(candidates)} 份。"
-        )
+        raise ValueError(f"候选文档不足：需要 {requested} 份，实际只有 {len(candidates)} 份。")
 
     selected = _allocate_priority_samples(
         candidates,
@@ -74,9 +72,7 @@ def create_sample_plan(
         },
         seed=seed,
     )
-    selected_ids = {
-        item.sample_id for values in selected.values() for item in values
-    }
+    selected_ids = {item.sample_id for values in selected.values() for item in values}
     remaining = [item for item in candidates if item.sample_id not in selected_ids]
 
     holdout = selected["holdout"]
@@ -324,11 +320,7 @@ def _allocate_priority_samples(
     groups = {name: [] for name in capacities}
     assigned: set[str] = set()
 
-    business = [
-        item
-        for item in candidates
-        if "legacy_business_license" in item.selection_flags
-    ]
+    business = [item for item in candidates if "legacy_business_license" in item.selection_flags]
     for item in sorted(business, key=lambda value: _seeded_key(value.sample_id, seed)):
         if len(groups["problem_analysis"]) < capacities["problem_analysis"]:
             groups["problem_analysis"].append(item)
@@ -375,9 +367,7 @@ def _without_selected(
 
 def _primary_stratum(candidate: SampleCandidate) -> str:
     types = "+".join(candidate.legacy_certificate_types) or "no_legacy_type"
-    page_bucket = next(
-        flag for flag in candidate.selection_flags if flag.startswith("page_count_")
-    )
+    page_bucket = next(flag for flag in candidate.selection_flags if flag.startswith("page_count_"))
     return f"{types}|{page_bucket}|{'+'.join(candidate.source_types)}"
 
 

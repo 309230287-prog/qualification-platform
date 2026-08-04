@@ -58,18 +58,10 @@ def _new_document_version(
 def _new_shared_certificate_pair(
     ledger: UnifiedLedger,
 ) -> tuple[tuple[str, str, str], tuple[str, str, str]]:
-    product_a, version_a = _new_document_version(
-        ledger, suffix="A", sha256="a" * 64
-    )
-    product_b, version_b = _new_document_version(
-        ledger, suffix="B", sha256="b" * 64
-    )
-    certificate_a = ledger.add_certificate_instance(
-        version_a, certificate_type="business_license"
-    )
-    certificate_b = ledger.add_certificate_instance(
-        version_b, certificate_type="business_license"
-    )
+    product_a, version_a = _new_document_version(ledger, suffix="A", sha256="a" * 64)
+    product_b, version_b = _new_document_version(ledger, suffix="B", sha256="b" * 64)
+    certificate_a = ledger.add_certificate_instance(version_a, certificate_type="business_license")
+    certificate_b = ledger.add_certificate_instance(version_b, certificate_type="business_license")
     occurrence_a = ledger.link_certificate_to_product_slot(
         product_a,
         slot_type="business_license",
@@ -376,9 +368,7 @@ def test_manual_confirmation_can_be_revoked_with_audit_and_previous_value_restor
             FROM manual_reviews ORDER BY reviewed_at, rowid"""
         ).fetchall()
 
-    assert [tuple(row) for row in selected] == [
-        (original_candidate_id, "2026-07-25")
-    ]
+    assert [tuple(row) for row in selected] == [(original_candidate_id, "2026-07-25")]
     assert tuple(lock) == ("released", "复核员", "确认时录入错误")
     assert [tuple(row) for row in reviews] == [
         ("correct", "2026-07-25", "2027-07-25", "管理员", "核对纸质原件"),

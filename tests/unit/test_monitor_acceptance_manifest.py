@@ -27,12 +27,8 @@ def _write_manifest(path: Path, *, group: str = "problem_analysis") -> None:
                             "business_license",
                             "inspection_report",
                         ],
-                        "expected_fields": {
-                            "inspection_report.expiry_date": "2027-07-01"
-                        },
-                        "expected_statuses": {
-                            "inspection_report.review_status": "auto_approved"
-                        },
+                        "expected_fields": {"inspection_report.expiry_date": "2027-07-01"},
+                        "expected_statuses": {"inspection_report.review_status": "auto_approved"},
                         "notes": "仅保存验收结论，不保存证件正文。",
                     }
                 ],

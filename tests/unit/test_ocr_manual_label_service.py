@@ -104,9 +104,9 @@ def test_validate_manual_labels_counts_page_ranges_reviewed_without_calling_them
         ],
     )
     payload = json.loads(labels.read_text(encoding="utf-8"))
-    payload["groups"]["problem_analysis"]["samples"][0][
-        "ground_truth_status"
-    ] = "page_ranges_reviewed"
+    payload["groups"]["problem_analysis"]["samples"][0]["ground_truth_status"] = (
+        "page_ranges_reviewed"
+    )
     labels.write_text(json.dumps(payload), encoding="utf-8")
 
     summary = validate_manual_labels(labels)

@@ -219,9 +219,7 @@ def _linked_target_mappings(
         seen_destinations.add(destination_key)
         _reject_symlinks(destination.parent, expired_root)
         if _path_exists_or_symlink(destination):
-            raise ExpiredArchiveIsolationError(
-                f"隔离区中已存在同名目标，拒绝覆盖：{destination}"
-            )
+            raise ExpiredArchiveIsolationError(f"隔离区中已存在同名目标，拒绝覆盖：{destination}")
         mappings.append((source, destination))
 
     if not mappings:
@@ -254,9 +252,7 @@ def _update_monitor_path_references(
                 target_paths,
             ).fetchone()
             if existing is not None:
-                raise ExpiredArchiveIsolationError(
-                    f"台账中已存在目标路径，拒绝覆盖：{existing[0]}"
-                )
+                raise ExpiredArchiveIsolationError(f"台账中已存在目标路径，拒绝覆盖：{existing[0]}")
         for source, destination in mappings:
             source_text = str(source)
             destination_text = str(destination)
@@ -278,7 +274,8 @@ def isolate_expired_archive_record(
     if detail is None:
         raise ExpiredArchiveIsolationError("没有找到对应的过期资质记录。")
     record = detail.record
-    if record.status != "expired" or record.isolation_state != "isolated":
+    # 手动隔离语义：任何过期的记录都可以隔离（不再要求已自动标记 isolated）。
+    if record.status != "expired" or record.isolation_state == "cleared":
         raise ExpiredArchiveIsolationError("该资质当前不属于需要实体隔离的过期记录。")
 
     completed_root = paths.completed_archives.resolve()
@@ -336,14 +333,17 @@ def isolate_expired_archive_record(
     updated = repository.get_record_detail(record_id)
     if updated is None:
         raise ExpiredArchiveIsolationError("过期归档实体已移动，但台账更新结果不可读取。")
+    # 手动隔离：实体移动后同步标记记录为 isolated（原自动标记已关闭）
+    repository.mark_isolated(
+        record_id,
+        isolated_at=datetime.now().isoformat(timespec="seconds"),
+        clear_after=record.clear_after or repository._clear_after_date(),
+    )
     repository.record_event(
         file_path=updated.record.file_path,
         action="过期归档实体隔离",
         outcome="success",
-        detail=(
-            f"已移入={expired_root}; 实体数量={len(moved)}; "
-            f"清单={manifest_path.name}"
-        ),
+        detail=(f"已移入={expired_root}; 实体数量={len(moved)}; 清单={manifest_path.name}"),
     )
     payload["state"] = "completed"
     payload["completed_at"] = datetime.now().isoformat(timespec="seconds")
@@ -366,7 +366,7 @@ def isolate_expired_archives(
         record
         for record in repository.list_merged_documents()
         if record.status == "expired"
-        and record.isolation_state == "isolated"
+        and record.isolation_state != "cleared"
         and _is_within(Path(record.file_path).resolve(), paths.completed_archives.resolve())
     ]
     return [
@@ -381,11 +381,13 @@ def sync_expired_archives(
     move_path: MovePath = _move_path_rename,
 ) -> ExpiredArchiveIsolationBatchResult:
     repository = MonitorRepository(monitor_database_path(paths))
+    # 手动"执行过期隔离"：把所有过期的文件移入隔离区并标记隔离。
+    # 不再依赖自动标记的 isolated 状态（自动隔离已关闭，过期记录保持 active）。
     candidates = [
         record
         for record in repository.list_merged_documents()
         if record.status == "expired"
-        and record.isolation_state == "isolated"
+        and record.isolation_state != "cleared"
         and _is_within(Path(record.file_path).resolve(), paths.completed_archives.resolve())
     ]
     isolated: list[ExpiredArchiveIsolationResult] = []
@@ -434,9 +436,7 @@ def restore_corrected_archive_record(
         for source in _linked_targets(repository, record):
             source = source.resolve()
             if not _is_within(source, expired_root):
-                raise ExpiredArchiveIsolationError(
-                    f"隔离恢复目标不在隔离区，已停止：{source}"
-                )
+                raise ExpiredArchiveIsolationError(f"隔离恢复目标不在隔离区，已停止：{source}")
             _reject_symlinks(source, expired_root)
             if not source.exists():
                 raise ExpiredArchiveIsolationError(f"隔离恢复目标不存在，已停止：{source}")
@@ -624,5 +624,3 @@ def clear_isolations_due(
         clear_isolated_record(paths, record.record_id, recycle_path=recycle_path)
         for record in due_records
     ]
-
-

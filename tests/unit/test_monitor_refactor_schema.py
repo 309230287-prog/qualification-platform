@@ -94,9 +94,7 @@ def test_latest_schema_preserves_ocr_runtime_errors(tmp_path: Path) -> None:
     ledger.ensure_schema()
 
     with ledger.connect() as connection:
-        columns = {
-            row[1] for row in connection.execute("PRAGMA table_info(page_extractions)")
-        }
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(page_extractions)")}
 
     assert "error_message" in columns
 
@@ -109,9 +107,7 @@ def test_latest_schema_preserves_company_roles_for_field_candidates(tmp_path: Pa
     ledger.ensure_schema()
 
     with ledger.connect() as connection:
-        columns = {
-            row[1] for row in connection.execute("PRAGMA table_info(field_candidates)")
-        }
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(field_candidates)")}
         versions = [
             row[0]
             for row in connection.execute(
@@ -130,14 +126,10 @@ def test_latest_schema_enables_wal_busy_timeout_and_runtime_meta(tmp_path: Path)
     with ledger.connect() as connection:
         journal_mode = str(connection.execute("PRAGMA journal_mode").fetchone()[0]).lower()
         busy_timeout = int(connection.execute("PRAGMA busy_timeout").fetchone()[0])
-        task_columns = {
-            row[1] for row in connection.execute("PRAGMA table_info(monitor_tasks)")
-        }
+        task_columns = {row[1] for row in connection.execute("PRAGMA table_info(monitor_tasks)")}
         binding_columns = {
             row[1]
-            for row in connection.execute(
-                "PRAGMA table_info(product_current_result_bindings)"
-            )
+            for row in connection.execute("PRAGMA table_info(product_current_result_bindings)")
         }
         meta = dict(
             connection.execute(
@@ -392,9 +384,9 @@ def test_official_formal_fields_view_hides_unverified_candidate_results(
             ) VALUES (?, 'RUN-1', 'RUNPROD-1', 'RULE-1', '2026-07-26')""",
             (bag.product_id,),
         )
-        hidden_count = connection.execute(
-            "SELECT COUNT(*) FROM official_formal_fields"
-        ).fetchone()[0]
+        hidden_count = connection.execute("SELECT COUNT(*) FROM official_formal_fields").fetchone()[
+            0
+        ]
         connection.execute(
             "UPDATE processing_runs SET run_status='verified' WHERE processing_run_id='RUN-1'"
         )
@@ -411,9 +403,7 @@ def test_official_formal_fields_view_hides_unverified_candidate_results(
         ).fetchall()
 
     assert hidden_count == 0
-    assert [tuple(row) for row in visible] == [
-        (bag.product_id, "report_number", "BG-001")
-    ]
+    assert [tuple(row) for row in visible] == [(bag.product_id, "report_number", "BG-001")]
 
 
 def test_register_product_bag_creates_fixed_certificate_slots(tmp_path: Path) -> None:
@@ -572,9 +562,7 @@ def test_document_versions_are_idempotent_by_document_and_sha256(tmp_path: Path)
     ledger.ensure_schema()
     _insert_document(ledger)
 
-    first = ledger.register_document_version(
-        "DOC-1", sha256="a" * 64, file_size=100, page_count=3
-    )
+    first = ledger.register_document_version("DOC-1", sha256="a" * 64, file_size=100, page_count=3)
     repeated = ledger.register_document_version(
         "DOC-1", sha256="a" * 64, file_size=100, page_count=3
     )
@@ -619,8 +607,7 @@ def test_document_version_holds_multiple_certificates_and_page_segments(tmp_path
             "FROM certificate_instances ORDER BY certificate_type"
         ).fetchall()
         segments = connection.execute(
-            "SELECT certificate_id, page_number FROM certificate_page_segments "
-            "ORDER BY page_number"
+            "SELECT certificate_id, page_number FROM certificate_page_segments ORDER BY page_number"
         ).fetchall()
 
     assert [tuple(row) for row in certificates] == [
@@ -799,6 +786,67 @@ def test_monitor_task_snapshot_records_product_bag_scope(tmp_path: Path) -> None
     )
     assert tuple(item) == (version_id, "queued")
     assert bag.product_id.startswith("PROD-")
+
+
+def test_monitor_task_snapshot_shared_document_two_products_do_not_collide(
+    tmp_path: Path,
+) -> None:
+    """同一文档版本被两个产品共享时（9红酒/9港洋冻虾仁），
+    扫描项 ID 必须按产品区分，不能主键冲突（用户报"更新档案袋"500 的回归场景）。"""
+    ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
+    _, version_id = _new_document_version(ledger)
+    # 两个真实存在的产品共享同一文档版本（同码 9 的 9红酒/9港洋冻虾仁场景）
+    with ledger.connect() as connection:
+        for product_id, display_name in (
+            ("PROD-RED-WINE", "9红酒（长城干红葡萄酒）"),
+            ("PROD-FROZEN-SHRIMP", "9港洋冻虾仁"),
+        ):
+            connection.execute(
+                """INSERT INTO products (
+                    product_id, display_name, normalized_name, product_code,
+                    created_at, updated_at
+                ) VALUES (?, ?, ?, '9', '2026-08-03T10:00:00+08:00',
+                '2026-08-03T10:00:00+08:00')""",
+                (product_id, display_name, display_name),
+            )
+    task_id = ledger.create_monitor_task(
+        task_type="full_rescan",
+        scope_json='{"archive_kind":"merged"}',
+        repository_id="local",
+        terminal_id="TERM-1",
+        operator_name="tester",
+        total_items=2,
+        rule_version="rules-v1",
+        ocr_version="ocr-v1",
+        app_version="0.1.22",
+    )
+    for product_id in ("PROD-RED-WINE", "PROD-FROZEN-SHRIMP"):
+        ledger.add_monitor_task_snapshot(
+            task_id,
+            product_id=product_id,
+            document_version_id=version_id,
+            repository_id="local",
+            relative_path="合并完成/测试批次/9红酒（长城干红葡萄酒）.pdf",
+            sha256="a" * 64,
+            file_size=100,
+            page_count=4,
+        )
+
+    with ledger.connect() as connection:
+        items = connection.execute(
+            "SELECT task_item_id, document_version_id, item_status "
+            "FROM monitor_task_items WHERE task_id=?",
+            (task_id,),
+        ).fetchall()
+        snapshots = connection.execute(
+            "SELECT COUNT(*) FROM monitor_task_snapshots WHERE task_id=?",
+            (task_id,),
+        ).fetchone()[0]
+
+    assert len(items) == 2
+    assert snapshots == 2
+    assert {str(row["document_version_id"]) for row in items} == {version_id}
+    assert len({str(row["task_item_id"]) for row in items}) == 2
 
 
 def test_monitor_task_snapshot_keeps_total_fixed_when_archive_changes(

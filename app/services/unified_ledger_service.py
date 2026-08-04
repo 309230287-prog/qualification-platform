@@ -610,9 +610,12 @@ class UnifiedLedger:
         self.ensure_schema()
         digest = _validate_sha256(sha256)
         with self.connect() as connection:
-            if connection.execute(
-                "SELECT 1 FROM documents WHERE document_id=?", (document_id,)
-            ).fetchone() is None:
+            if (
+                connection.execute(
+                    "SELECT 1 FROM documents WHERE document_id=?", (document_id,)
+                ).fetchone()
+                is None
+            ):
                 raise ValueError(f"文档不存在：{document_id}")
             existing = connection.execute(
                 """SELECT document_version_id FROM document_versions
@@ -1148,11 +1151,7 @@ class UnifiedLedger:
                 )
 
             exact = None
-            if (
-                certificate_type != "inspection_report"
-                and clean_number
-                and clean_company
-            ):
+            if certificate_type != "inspection_report" and clean_number and clean_company:
                 exact = connection.execute(
                     """SELECT v.certificate_entity_id,
                               v.certificate_entity_version_id
@@ -1196,11 +1195,7 @@ class UnifiedLedger:
                 )
 
             partial = None
-            if (
-                certificate_type != "inspection_report"
-                and clean_number
-                and clean_company
-            ):
+            if certificate_type != "inspection_report" and clean_number and clean_company:
                 partial = connection.execute(
                     """SELECT v.certificate_entity_id,
                               v.certificate_entity_version_id,
@@ -1467,8 +1462,7 @@ class UnifiedLedger:
                 (processing_run_id,),
             ).fetchall()
             results_by_product = {
-                str(result["product_id"]): str(result["run_product_id"])
-                for result in results
+                str(result["product_id"]): str(result["run_product_id"]) for result in results
             }
             missing = [
                 product_id
@@ -1499,9 +1493,7 @@ class UnifiedLedger:
                 ).fetchone()
                 result_id = results_by_product[product_id]
                 expected_row_version = (
-                    None
-                    if expected_row_versions is None
-                    else expected_row_versions.get(product_id)
+                    None if expected_row_versions is None else expected_row_versions.get(product_id)
                 )
                 if previous is None:
                     if expected_row_version not in (None, 0):
@@ -1607,9 +1599,7 @@ class UnifiedLedger:
                     raise ValueError("批量启用只能使用已验证或已发布规则。")
                 rule_id = str(row["rule_version_id"])
                 rule_ids.add(rule_id)
-                validated.append(
-                    (run_id, product_id, str(row["run_product_id"]), rule_id)
-                )
+                validated.append((run_id, product_id, str(row["run_product_id"]), rule_id))
             if len(rule_ids) != 1:
                 raise ValueError("同一批次只能启用同一个规则版本的结果。")
 
@@ -1639,9 +1629,7 @@ class UnifiedLedger:
                     (product_id,),
                 ).fetchone()
                 expected_row_version = (
-                    None
-                    if expected_row_versions is None
-                    else expected_row_versions.get(product_id)
+                    None if expected_row_versions is None else expected_row_versions.get(product_id)
                 )
                 connection.execute(
                     """UPDATE formal_fields SET field_status='formal'
@@ -1843,9 +1831,7 @@ class UnifiedLedger:
             for document in documents:
                 if not isinstance(document, Mapping):
                     raise ValueError("回放候选文档格式无效。")
-                document_version_id = str(
-                    document.get("document_version_id") or ""
-                )
+                document_version_id = str(document.get("document_version_id") or "")
                 matches = connection.execute(
                     """SELECT product_id FROM product_document_relations
                     WHERE document_version_id=? AND relation_type='merged_archive'
@@ -1853,9 +1839,7 @@ class UnifiedLedger:
                     (document_version_id,),
                 ).fetchall()
                 if len(matches) != 1:
-                    raise ValueError(
-                        f"回放文档版本没有唯一产品：{document_version_id}"
-                    )
+                    raise ValueError(f"回放文档版本没有唯一产品：{document_version_id}")
                 resolved_documents.append(
                     (document, document_version_id, str(matches[0]["product_id"]))
                 )
@@ -1875,9 +1859,7 @@ class UnifiedLedger:
                     sort_keys=True,
                     separators=(",", ":"),
                 )
-                document_digest = hashlib.sha256(
-                    document_json.encode("utf-8")
-                ).hexdigest()
+                document_digest = hashlib.sha256(document_json.encode("utf-8")).hexdigest()
                 run_product_id = _stable_id("RUNPRODUCT", run_id, product_id)
                 connection.execute(
                     """INSERT INTO processing_run_products (
@@ -2014,9 +1996,7 @@ class UnifiedLedger:
                             now,
                         ),
                     )
-                    for field_order, field in enumerate(
-                        certificate.get("fields", []), start=1
-                    ):
+                    for field_order, field in enumerate(certificate.get("fields", []), start=1):
                         if not isinstance(field, Mapping):
                             continue
                         connection.execute(
@@ -2096,7 +2076,8 @@ class UnifiedLedger:
         self.ensure_schema()
         with self.connect() as connection:
             row = connection.execute(
-                """SELECT d.document_id, d.batch_id, d.display_name, d.normalized_name, d.product_code
+                """SELECT d.document_id, d.batch_id, d.display_name, d.normalized_name,
+                          d.product_code
                 FROM document_versions dv
                 JOIN documents d ON d.document_id = dv.document_id
                 WHERE dv.document_version_id=?""",
@@ -2111,9 +2092,40 @@ class UnifiedLedger:
             if product is None:
                 raise ValueError(f"产品档案袋不存在：{target_product_id}")
             now = _now_iso()
-            resolved_display_name = display_name or str(row["display_name"])
-            resolved_normalized_name = normalized_name or str(row["normalized_name"])
-            resolved_product_code = product_code if product_code is not None else row["product_code"]
+            # 未显式提供名字时保留产品已有名（数字前缀只是文件名的一部分，
+            # 重新绑定不应把产品名改成新文档的文件名）。
+            current_product = connection.execute(
+                "SELECT display_name, normalized_name, product_code "
+                "FROM products WHERE product_id=?",
+                (target_product_id,),
+            ).fetchone()
+            resolved_display_name = (
+                display_name
+                if display_name is not None
+                else (
+                    str(current_product["display_name"])
+                    if current_product is not None
+                    else str(row["display_name"])
+                )
+            )
+            resolved_normalized_name = (
+                normalized_name
+                if normalized_name is not None
+                else (
+                    str(current_product["normalized_name"])
+                    if current_product is not None
+                    else str(row["normalized_name"])
+                )
+            )
+            resolved_product_code = (
+                product_code
+                if product_code is not None
+                else (
+                    current_product["product_code"]
+                    if current_product is not None
+                    else row["product_code"]
+                )
+            )
             connection.execute(
                 """UPDATE product_document_relations
                 SET is_active=0
@@ -2200,7 +2212,8 @@ class UnifiedLedger:
         self.ensure_schema()
         with self.connect() as connection:
             row = connection.execute(
-                """SELECT d.document_id, d.batch_id, d.display_name, d.normalized_name, d.product_code,
+                """SELECT d.document_id, d.batch_id, d.display_name, d.normalized_name,
+                          d.product_code,
                           ab.repository_id
                 FROM document_versions dv
                 JOIN documents d ON d.document_id = dv.document_id
@@ -2215,7 +2228,9 @@ class UnifiedLedger:
             now = _now_iso()
             resolved_display_name = display_name or str(row["display_name"])
             resolved_normalized_name = normalized_name or str(row["normalized_name"])
-            resolved_product_code = product_code if product_code is not None else row["product_code"]
+            resolved_product_code = (
+                product_code if product_code is not None else row["product_code"]
+            )
             connection.execute(
                 """UPDATE product_document_relations
                 SET is_active=0
@@ -2376,8 +2391,7 @@ class UnifiedLedger:
                     raise ValueError(f"产品档案袋缺少证件槽位：{slot_type}")
                 slot_id = str(slot["slot_id"])
                 is_missing = (
-                    str(slot["slot_status"]) == "missing"
-                    or slot["current_occurrence_id"] is None
+                    str(slot["slot_status"]) == "missing" or slot["current_occurrence_id"] is None
                 )
                 if is_missing:
                     message = f"产品档案袋缺少{label}。"
@@ -2470,9 +2484,7 @@ class UnifiedLedger:
                         if target_certificate_id
                         else None
                     )
-                comparison_label = (
-                    f"检测报告{target_role}" if target_role else label
-                )
+                comparison_label = f"检测报告{target_role}" if target_role else label
                 if not business_company or not target_company:
                     status = "pending"
                     reason = f"缺少营业执照公司名称或{comparison_label}，需人工确认。"
@@ -2903,7 +2915,15 @@ class UnifiedLedger:
                     item_status=excluded.item_status,
                     updated_at=excluded.updated_at""",
                 (
-                    _stable_id("TASKITEM", task_id, document_version_id, "document"),
+                    # 同一文档版本可能被多个产品共享（同码不同名如 9红酒/9港洋冻虾仁），
+                    # 扫描项必须按产品区分，否则稳定 ID 冲突导致 500。
+                    _stable_id(
+                        "TASKITEM",
+                        task_id,
+                        document_version_id,
+                        product_id,
+                        "document",
+                    ),
                     task_id,
                     document_version_id,
                     now,
@@ -3429,25 +3449,19 @@ def _ensure_monitor_schema_v3(connection: sqlite3.Connection) -> None:
 
 
 def _ensure_monitor_schema_v4(connection: sqlite3.Connection) -> None:
-    columns = {
-        str(row[1]) for row in connection.execute("PRAGMA table_info(page_extractions)")
-    }
+    columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(page_extractions)")}
     if "error_message" not in columns:
         connection.execute("ALTER TABLE page_extractions ADD COLUMN error_message TEXT")
 
 
 def _ensure_monitor_schema_v5(connection: sqlite3.Connection) -> None:
-    columns = {
-        str(row[1]) for row in connection.execute("PRAGMA table_info(field_candidates)")
-    }
+    columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(field_candidates)")}
     if "company_role" not in columns:
         connection.execute("ALTER TABLE field_candidates ADD COLUMN company_role TEXT")
 
 
 def _ensure_monitor_schema_v6(connection: sqlite3.Connection) -> None:
-    if connection.execute(
-        "SELECT 1 FROM schema_migrations WHERE version=6"
-    ).fetchone() is not None:
+    if connection.execute("SELECT 1 FROM schema_migrations WHERE version=6").fetchone() is not None:
         return
     connection.commit()
     connection.execute("PRAGMA foreign_keys=OFF")
@@ -3869,13 +3883,10 @@ def _ensure_monitor_schema_v8(connection: sqlite3.Connection) -> None:
 
 
 def _ensure_monitor_schema_v9(connection: sqlite3.Connection) -> None:
-    if connection.execute(
-        "SELECT 1 FROM schema_migrations WHERE version=9"
-    ).fetchone() is not None:
+    if connection.execute("SELECT 1 FROM schema_migrations WHERE version=9").fetchone() is not None:
         return
     columns = {
-        str(row[1])
-        for row in connection.execute("PRAGMA table_info(processing_run_certificates)")
+        str(row[1]) for row in connection.execute("PRAGMA table_info(processing_run_certificates)")
     }
     additions = {
         "source_certificate_id": "TEXT",
@@ -3963,8 +3974,7 @@ def _ensure_monitor_schema_v10(connection: sqlite3.Connection) -> None:
 
 def _ensure_monitor_schema_v11(connection: sqlite3.Connection) -> None:
     columns = {
-        str(row[1])
-        for row in connection.execute("PRAGMA table_info(monitor_ingestion_events)")
+        str(row[1]) for row in connection.execute("PRAGMA table_info(monitor_ingestion_events)")
     }
     additions = {
         "identity_conflict_reason": "TEXT",
@@ -3980,10 +3990,7 @@ def _ensure_monitor_schema_v11(connection: sqlite3.Connection) -> None:
 
 
 def _ensure_monitor_schema_v12(connection: sqlite3.Connection) -> None:
-    columns = {
-        str(row[1])
-        for row in connection.execute("PRAGMA table_info(monitor_tasks)")
-    }
+    columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(monitor_tasks)")}
     additions = {
         "lease_owner": "TEXT",
         "lease_expires_at": "TEXT",
@@ -4001,16 +4008,14 @@ def _ensure_monitor_schema_v13(connection: sqlite3.Connection) -> None:
     }
     if "row_version" not in columns:
         connection.execute(
-            "ALTER TABLE product_current_result_bindings ADD COLUMN row_version INTEGER NOT NULL DEFAULT 1"
+            "ALTER TABLE product_current_result_bindings ADD COLUMN row_version "
+            "INTEGER NOT NULL DEFAULT 1"
         )
 
 
 def _ensure_monitor_schema_v14(connection: sqlite3.Connection) -> None:
     """v14: document_versions 记录处理时的三分类规则版本，供规则变更后增量重扫。"""
-    columns = {
-        str(row[1])
-        for row in connection.execute("PRAGMA table_info(document_versions)")
-    }
+    columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(document_versions)")}
     if "certificate_ruleset_version" not in columns:
         connection.execute(
             "ALTER TABLE document_versions ADD COLUMN certificate_ruleset_version TEXT"
@@ -5166,9 +5171,7 @@ def _ensure_migration_disk_capacity(target_directory: Path, paths: Iterable[Path
         return
     usage = shutil.disk_usage(target_directory)
     if usage.free < required_bytes:
-        raise OSError(
-            f"磁盘空间不足：至少需要 {required_bytes} 字节，当前仅剩 {usage.free} 字节。"
-        )
+        raise OSError(f"磁盘空间不足：至少需要 {required_bytes} 字节，当前仅剩 {usage.free} 字节。")
 
 
 def _collect_database_facts(
@@ -5295,9 +5298,7 @@ def _stable_id(prefix: str, *parts: str) -> str:
 def _normalize_company_for_match(value: str) -> str:
     normalized = value.casefold().replace("（", "(").replace("）", ")")
     return "".join(
-        character
-        for character in normalized
-        if character not in " \t\r\n-—_·•,，.。()（）"
+        character for character in normalized if character not in " \t\r\n-—_·•,，.。()（）"
     )
 
 

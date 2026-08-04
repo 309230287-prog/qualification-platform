@@ -279,9 +279,7 @@ class PaddleStructureV3Reviewer:
                 data = PaddleOcrV5Engine._result_mapping(raw)
                 overall = data.get("overall_ocr_res")
                 lines.extend(
-                    PaddleOcrV5Engine._parse_lines(
-                        [overall if overall is not None else data]
-                    )
+                    PaddleOcrV5Engine._parse_lines([overall if overall is not None else data])
                 )
             return OcrRecognition(
                 text="\n".join(line.text for line in lines),
@@ -303,15 +301,9 @@ class PaddleStructureV3Reviewer:
     def _load_pipeline(self) -> object:
         if self._pipeline is not None:
             return self._pipeline
-        layout = PaddleOcrV5Engine._require_local(
-            self._paths.layout_detection, "版面检测"
-        )
-        detection = PaddleOcrV5Engine._require_local(
-            self._paths.text_detection, "文字检测"
-        )
-        recognition = PaddleOcrV5Engine._require_local(
-            self._paths.text_recognition, "文字识别"
-        )
+        layout = PaddleOcrV5Engine._require_local(self._paths.layout_detection, "版面检测")
+        detection = PaddleOcrV5Engine._require_local(self._paths.text_detection, "文字检测")
+        recognition = PaddleOcrV5Engine._require_local(self._paths.text_recognition, "文字识别")
         factory = self._pipeline_factory or self._default_pipeline_factory()
         self._pipeline = factory(
             layout_detection_model_name="PP-DocLayout_plus-L",
@@ -412,9 +404,7 @@ def _model_directory_signature(path: Path | None) -> str:
     entries: list[str] = []
     for item in sorted(candidate for candidate in path.rglob("*") if candidate.is_file()):
         stat = item.stat()
-        entries.append(
-            f"{item.relative_to(path).as_posix()}:{stat.st_size}:{stat.st_mtime_ns}"
-        )
+        entries.append(f"{item.relative_to(path).as_posix()}:{stat.st_size}:{stat.st_mtime_ns}")
     return hashlib.sha256("\n".join(entries).encode("utf-8")).hexdigest()
 
 
@@ -532,12 +522,8 @@ def build_difficult_ocr_variants(
     last_red_mask = (last >= 120) & (last - green >= 35) & (last - first >= 35)
     red_mask = first_red_mask | last_red_mask
     if float(np.count_nonzero(red_mask)) / max(1, red_mask.size) >= 0.0005:
-        red_channel = np.where(last_red_mask, resized[:, :, 2], resized[:, :, 0]).astype(
-            np.uint8
-        )
-        red_contrast = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(
-            red_channel
-        )
+        red_channel = np.where(last_red_mask, resized[:, :, 2], resized[:, :, 0]).astype(np.uint8)
+        red_contrast = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(red_channel)
         _, red_binary = cv2.threshold(
             red_contrast,
             0,

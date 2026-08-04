@@ -262,9 +262,10 @@ def export_monitor_query_snapshot_excel(
     export_path = monitor_query_snapshot_export_path(paths, snapshot.snapshot_id)
     export_path.parent.mkdir(parents=True, exist_ok=True)
     generated_at = _now().isoformat(timespec="seconds")
+    compact_generated = generated_at[:19].replace("-", "").replace(":", "").replace("T", "_")
     download_name = (
         f"监控台账_{snapshot.status_as_of_date.replace('-', '')}_"
-        f"{snapshot.snapshot_id[-8:]}_{generated_at[:19].replace('-', '').replace(':', '').replace('T', '_')}.xlsx"
+        f"{snapshot.snapshot_id[-8:]}_{compact_generated}.xlsx"
     )
     export = create_official_ledger_excel_from_products(
         paths,
@@ -306,7 +307,7 @@ def export_monitor_query_snapshot_excel(
             certificate_count=snapshot.certificate_count,
             products=snapshot.products,
             exports=(*snapshot.exports, artifact),
-        )
+        ),
     )
     return persisted
 
@@ -345,12 +346,12 @@ def _snapshot_from_payload(payload: dict[str, object]) -> MonitorQuerySnapshot:
         result_version_set=tuple(str(item) for item in payload.get("result_version_set", [])),
         filters=MonitorQuerySnapshotFilters(
             keyword=(
-                None if filters_payload.get("keyword") in (None, "") else str(filters_payload["keyword"])
+                None
+                if filters_payload.get("keyword") in (None, "")
+                else str(filters_payload["keyword"])
             ),
             status=tuple(str(item) for item in filters_payload.get("status", [])),
-            review_status=tuple(
-                str(item) for item in filters_payload.get("review_status", [])
-            ),
+            review_status=tuple(str(item) for item in filters_payload.get("review_status", [])),
             pending_reason=(
                 None
                 if filters_payload.get("pending_reason") in (None, "")
@@ -400,12 +401,9 @@ def _product_from_payload(payload: dict[str, object]) -> OfficialProductRecord:
                 usage_status=str(item["usage_status"]),
                 review_status=str(item.get("review_status", "not_required")),
                 page_numbers=tuple(int(value) for value in item.get("page_numbers", [])),
-                pending_reasons=tuple(
-                    str(value) for value in item.get("pending_reasons", [])
-                ),
+                pending_reasons=tuple(str(value) for value in item.get("pending_reasons", [])),
                 fields={
-                    str(key): str(value)
-                    for key, value in dict(item.get("fields") or {}).items()
+                    str(key): str(value) for key, value in dict(item.get("fields") or {}).items()
                 },
             )
             for item in payload.get("certificates", [])
@@ -449,16 +447,12 @@ def _filter_products(
     if status:
         allowed = set(status)
         selected = tuple(
-            item
-            for item in selected
-            if official_product_summary(item).overall_status in allowed
+            item for item in selected if official_product_summary(item).overall_status in allowed
         )
     if review_status:
         allowed_review = set(review_status)
         selected = tuple(
-            item
-            for item in selected
-            if official_product_review_status(item) in allowed_review
+            item for item in selected if official_product_review_status(item) in allowed_review
         )
     if pending_reason:
         normalized_reason = pending_reason.strip().casefold()
@@ -503,6 +497,7 @@ def _sort_products(
     if direction not in {"asc", "desc"}:
         raise SnapshotQueryConflictError("当前排序方向不受支持，请刷新监控结果。")
     reverse = direction == "desc"
+
     def sort_key(item: OfficialProductRecord) -> tuple[object, ...]:
         summary = official_product_summary(item)
         primary: object
@@ -517,6 +512,7 @@ def _sort_products(
         else:
             primary = summary.food_license_expiry_date or "9999-12-31"
         return (primary, item.product_name, item.product_id)
+
     return tuple(
         sorted(
             products,

@@ -203,9 +203,7 @@ def preview_library_stamp(seal_id: str, seal_version_id: str | None = None) -> R
     paths = ProjectPaths(_current_workspace_root())
     paths.initialize()
     try:
-        stamp_png = resolve_stamp_png(
-            paths, seal_id=seal_id, seal_version_id=seal_version_id
-        )
+        stamp_png = resolve_stamp_png(paths, seal_id=seal_id, seal_version_id=seal_version_id)
         visible_stamp = load_visible_stamp_image(stamp_png)
     except (OSError, ValueError, StampLibraryError) as exc:
         raise AppError(

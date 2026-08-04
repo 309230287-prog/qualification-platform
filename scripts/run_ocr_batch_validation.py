@@ -169,8 +169,7 @@ def _summarize(results: list[dict[str, Any]], source_dir: Path) -> dict[str, Any
             for item in results
         ),
         "red_seal_suppressed_count": sum(
-            "red_seal_suppressed_v1" in item.get("preprocessing_profiles", [])
-            for item in results
+            "red_seal_suppressed_v1" in item.get("preprocessing_profiles", []) for item in results
         ),
         "pending_classification_count": sum(
             item.get("certificate_type") == "待确认" for item in results
@@ -200,9 +199,7 @@ def _run_controller(
     samples = plan.get("results", [])
     if only_certificate_type:
         samples = [
-            sample
-            for sample in samples
-            if sample.get("certificate_type") == only_certificate_type
+            sample for sample in samples if sample.get("certificate_type") == only_certificate_type
         ]
     if not isinstance(samples, list) or not samples:
         raise ValueError("样本计划中没有可运行页面")

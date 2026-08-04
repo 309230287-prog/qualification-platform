@@ -67,9 +67,7 @@ def test_cached_page_text_provider_reads_legacy_cache_payload(tmp_path: Path) ->
 
     pages = provider(pdf_path)
 
-    assert pages[0].evidences == (
-        MonitorTextEvidence(source_type="ocr", raw_text="检测报告"),
-    )
+    assert pages[0].evidences == (MonitorTextEvidence(source_type="ocr", raw_text="检测报告"),)
 
 
 def test_cached_page_text_provider_skips_unchanged_pdf(tmp_path: Path) -> None:
@@ -343,7 +341,8 @@ def test_repository_refreshes_expiry_status_without_reindexing(tmp_path: Path) -
     assert len(refreshed) == 1
     assert refreshed[0].days_until_expiry == 0
     assert refreshed[0].status == "expired"
-    assert refreshed[0].isolation_state == "isolated"
+    # 过期不自动隔离（用户要求）：刷新后记录保持 active，只有手动隔离才标记
+    assert refreshed[0].isolation_state == "active"
     assert refreshed[0].business_company_name == "广州示例食品有限公司"
     assert refreshed[0].report_party_names == ("广州示例食品有限公司",)
     assert refreshed[0].report_party_fields == ("委托单位=广州示例食品有限公司",)
@@ -755,9 +754,6 @@ def test_extract_product_bag_pages_uses_monitor_ocr_runtime_when_forced_pages_ne
     assert isinstance(calls["cache_profile_id"], str)
     assert pages[0].source == "rapidocr"
     assert any(item.source_type == "rapidocr" for item in pages[0].evidences)
-    ocr_evidence = next(
-        item for item in pages[0].evidences if item.source_type == "rapidocr"
-    )
+    ocr_evidence = next(item for item in pages[0].evidences if item.source_type == "rapidocr")
     assert ocr_evidence.source_version == "rapidocr-profile"
     assert "签发日期 2026年07月01日" in pages[0].text
-

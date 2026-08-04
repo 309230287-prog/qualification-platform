@@ -29,9 +29,7 @@ from app.services.ocr_evidence_replay_service import ReadOnlyOcrEvidenceReposito
 
 
 class OcrExtractor(Protocol):
-    def __call__(
-        self, path: Path, *, ocr_engine: object
-    ) -> list[MonitorPageText]: ...
+    def __call__(self, path: Path, *, ocr_engine: object) -> list[MonitorPageText]: ...
 
 
 @dataclass(frozen=True)
@@ -87,9 +85,7 @@ def default_ocr_worker_count(*, cpu_count: int, available_memory_gb: float) -> i
     return min(8, cpu_limit, memory_limit)
 
 
-def load_ocr_rescan_plan(
-    plan_path: Path, *, source_root: Path
-) -> tuple[OcrRescanTask, ...]:
+def load_ocr_rescan_plan(plan_path: Path, *, source_root: Path) -> tuple[OcrRescanTask, ...]:
     payload = json.loads(plan_path.read_text(encoding="utf-8"))
     if payload.get("schema_version") != 1 or not isinstance(payload.get("tasks"), list):
         raise ValueError("补扫计划格式无效。")
@@ -232,13 +228,9 @@ def plan_key_page_followups(
             page_by_number[task.page_number] = _page_text_from_rescan_result(result)
 
         last_required_page = max(task_by_page)
-        missing_context = sorted(
-            set(range(1, last_required_page + 1)) - page_by_number.keys()
-        )
+        missing_context = sorted(set(range(1, last_required_page + 1)) - page_by_number.keys())
         if missing_context:
-            raise ValueError(
-                f"关键页分流缺少前序页面文字：第{missing_context[0]}页。"
-            )
+            raise ValueError(f"关键页分流缺少前序页面文字：第{missing_context[0]}页。")
 
         page_plan = plan_key_ocr_pages(
             [page_by_number[number] for number in sorted(page_by_number)]
@@ -246,9 +238,7 @@ def plan_key_page_followups(
         decision_by_page = {decision.page_number: decision for decision in page_plan}
         for page_number, task in task_by_page.items():
             result = result_by_id[task.task_id]
-            first_pass_usable = (
-                result.status == "passed" and result.source_hash_unchanged
-            )
+            first_pass_usable = result.status == "passed" and result.source_hash_unchanged
             if first_pass_usable:
                 planned = decision_by_page[page_number]
                 action = planned.action
@@ -277,11 +267,7 @@ def plan_key_page_followups(
 
     return (
         tuple(routing_by_task[task.task_id] for task in tasks),
-        tuple(
-            followup_by_task[task.task_id]
-            for task in tasks
-            if task.task_id in followup_by_task
-        ),
+        tuple(followup_by_task[task.task_id] for task in tasks if task.task_id in followup_by_task),
     )
 
 
@@ -323,9 +309,7 @@ def write_key_page_followup_outputs(
         {
             "schema_version": 1,
             "page_count": len(routing),
-            "action_counts": dict(
-                sorted(Counter(item.action for item in routing).items())
-            ),
+            "action_counts": dict(sorted(Counter(item.action for item in routing).items())),
             "pages": [
                 {
                     "task_id": item.task_id,
@@ -517,9 +501,7 @@ def _coordinate_line_count(page: MonitorPageText) -> int:
             continue
         if not isinstance(lines, list):
             continue
-        count += sum(
-            bool(line.get("box")) for line in lines if isinstance(line, dict)
-        )
+        count += sum(bool(line.get("box")) for line in lines if isinstance(line, dict))
     return count
 
 
@@ -658,11 +640,7 @@ def run_ocr_rescan_tasks(
 
         def submit_available() -> None:
             nonlocal next_position
-            while (
-                next_position < len(tasks)
-                and len(futures) < max_workers
-                and not cancel_check()
-            ):
+            while next_position < len(tasks) and len(futures) < max_workers and not cancel_check():
                 task = tasks[next_position]
                 futures[executor.submit(processor, task)] = (next_position, task)
                 next_position += 1

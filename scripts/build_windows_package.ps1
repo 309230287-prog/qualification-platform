@@ -27,7 +27,7 @@ $Version = (uv run python -c "from app.core.version import APP_VERSION; print(AP
 if (-not $Version) {
     throw "Application version could not be determined."
 }
-$PreviewVersion = "$Version-candidate.1"
+$PreviewVersion = "$Version-candidate.6"
 $ExpectedInstaller = Join-Path $ProjectRoot "release\资质整理平台-$Version-Setup-$PreviewVersion.exe"
 if (Test-Path -LiteralPath $ExpectedInstaller) {
     throw "Release already exists and will not be overwritten: $ExpectedInstaller"

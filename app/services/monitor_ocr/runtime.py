@@ -131,9 +131,7 @@ def _new_session_token() -> str:
 
 
 def _build_runtime_session_id(profile_id: str, initialized_at: str) -> str:
-    compact_timestamp = (
-        initialized_at.replace("-", "").replace(":", "").replace(".", "")
-    )
+    compact_timestamp = initialized_at.replace("-", "").replace(":", "").replace(".", "")
     return f"{profile_id}:{compact_timestamp}:{_new_session_token()}"
 
 
@@ -294,9 +292,7 @@ def inspect_monitor_ocr_runtime(
         _validate_manifest(manifest)
         _validate_trusted_manifest(manifest, trusted_path)
         runtime = (
-            runtime_factory(root)
-            if runtime_factory is not None
-            else get_monitor_ocr_runtime(root)
+            runtime_factory(root) if runtime_factory is not None else get_monitor_ocr_runtime(root)
         )
         execution_providers = _collect_execution_providers(runtime)
         if "CPUExecutionProvider" not in execution_providers:

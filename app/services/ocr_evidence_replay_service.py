@@ -146,16 +146,12 @@ class ReadOnlyOcrEvidenceRepository:
 
     @staticmethod
     def _verify_schema(connection: sqlite3.Connection) -> None:
-        columns = {
-            str(row[1]) for row in connection.execute("PRAGMA table_info(page_extractions)")
-        }
+        columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(page_extractions)")}
         if not columns:
             raise RuntimeError("OCR 证据库缺少 page_extractions 表。")
         missing = sorted(_REQUIRED_EXTRACTION_COLUMNS - columns)
         if missing:
-            raise RuntimeError(
-                "page_extractions 缺少必需字段：" + "、".join(missing)
-            )
+            raise RuntimeError("page_extractions 缺少必需字段：" + "、".join(missing))
 
 
 def resolve_field_observations(
@@ -165,8 +161,7 @@ def resolve_field_observations(
     nonempty = tuple(
         observation
         for observation in observations
-        if observation.normalized_value is not None
-        and observation.normalized_value.strip()
+        if observation.normalized_value is not None and observation.normalized_value.strip()
     )
     values = {str(item.normalized_value).strip() for item in nonempty}
     if len(values) > 1:
@@ -185,9 +180,7 @@ def resolve_field_observations(
             status="missing",
             selected_value=None,
             reason="所有来源都没有给出可用值。",
-            observations=tuple(
-                replace(item, decision="empty_or_invalid") for item in observations
-            ),
+            observations=tuple(replace(item, decision="empty_or_invalid") for item in observations),
         )
 
     source_types = {item.source_type for item in nonempty}
@@ -207,9 +200,7 @@ def resolve_field_observations(
         status="single_source",
         selected_value=None,
         reason="只有一种来源给出非空值，保留为候选但不自动采用。",
-        observations=tuple(
-            replace(item, decision="needs_confirmation") for item in observations
-        ),
+        observations=tuple(replace(item, decision="needs_confirmation") for item in observations),
     )
 
 

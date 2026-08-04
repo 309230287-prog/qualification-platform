@@ -110,9 +110,10 @@ def test_unified_ledger_path_uses_project_local_active_pointer(tmp_path: Path) -
         encoding="utf-8",
     )
 
-    assert unified_ledger_path(paths) == (
-        paths.system_data / "0.1.19换核" / "影子库.sqlite3"
-    ).resolve()
+    assert (
+        unified_ledger_path(paths)
+        == (paths.system_data / "0.1.19换核" / "影子库.sqlite3").resolve()
+    )
 
 
 def test_unified_ledger_path_rejects_pointer_outside_project(tmp_path: Path) -> None:

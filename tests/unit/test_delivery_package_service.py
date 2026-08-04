@@ -79,8 +79,7 @@ def _prepare_direct_delivery(
     )
     with ledger.connect() as connection:
         connection.execute(
-            "UPDATE field_candidates SET decision_status='selected' "
-            "WHERE decision_status='pending'"
+            "UPDATE field_candidates SET decision_status='selected' WHERE decision_status='pending'"
         )
     monitor = MonitorRepository(monitor_database_path(paths))
     monitor.ensure_schema()
@@ -109,9 +108,7 @@ def _prepare_direct_delivery(
     service = DeliveryBatchService(paths)
     batch = service.create_batch("招商银行订单")
     for customer_name in customer_names:
-        item = service.add_request_items(
-            batch.batch_id, [{"original_name": customer_name}]
-        )[0]
+        item = service.add_request_items(batch.batch_id, [{"original_name": customer_name}])[0]
         service.select_catalog_document(
             batch.batch_id,
             request_item_id=item.request_item_id,
@@ -127,9 +124,7 @@ def test_generate_delivery_package_creates_eight_field_excel_txt_zip_and_snapsho
 ) -> None:
     paths = ProjectPaths(tmp_path / "工作区")
     paths.initialize()
-    service, batch_id = _prepare_direct_delivery(
-        paths, customer_names=["客户名称A", "客户名称B"]
-    )
+    service, batch_id = _prepare_direct_delivery(paths, customer_names=["客户名称A", "客户名称B"])
 
     result = generate_delivery_package(paths, batch_id=batch_id)
 
@@ -213,16 +208,13 @@ def test_delivery_package_does_not_export_pending_field_candidates(
     service, batch_id = _prepare_direct_delivery(paths, customer_names=["客户名称A"])
     with service.ledger.connect() as connection:
         connection.execute(
-            "UPDATE field_candidates SET decision_status='pending' "
-            "WHERE field_type='company_name'"
+            "UPDATE field_candidates SET decision_status='pending' WHERE field_type='company_name'"
         )
 
     with pytest.raises(DeliveryPackageError, match="字段为空"):
         generate_delivery_package(paths, batch_id=batch_id)
 
-    result = generate_delivery_package(
-        paths, batch_id=batch_id, confirm_incomplete_fields=True
-    )
+    result = generate_delivery_package(paths, batch_id=batch_id, confirm_incomplete_fields=True)
     sheet = load_workbook(result.excel_path, data_only=True)["资质清单"]
     assert sheet.cell(row=2, column=3).value is None
     assert sheet.cell(row=2, column=4).value is None
@@ -241,9 +233,7 @@ def test_missing_business_license_is_blank_instead_of_assumed_long_term(
             "WHERE certificate_type='business_license'"
         )
 
-    result = generate_delivery_package(
-        paths, batch_id=batch_id, confirm_incomplete_fields=True
-    )
+    result = generate_delivery_package(paths, batch_id=batch_id, confirm_incomplete_fields=True)
     sheet = load_workbook(result.excel_path, data_only=True)["资质清单"]
     assert sheet.cell(row=2, column=6).value is None
 
@@ -256,13 +246,10 @@ def test_delivery_preview_marks_missing_fields_without_creating_package(
     service, batch_id = _prepare_direct_delivery(paths, customer_names=["客户名称A"])
     with service.ledger.connect() as connection:
         connection.execute(
-            "UPDATE field_candidates SET decision_status='pending' "
-            "WHERE field_type='company_name'"
+            "UPDATE field_candidates SET decision_status='pending' WHERE field_type='company_name'"
         )
 
-    preview = delivery_package_module.get_delivery_package_preview(
-        paths, batch_id=batch_id
-    )
+    preview = delivery_package_module.get_delivery_package_preview(paths, batch_id=batch_id)
 
     assert preview["row_count"] == 1
     assert preview["missing_field_count"] == 3
@@ -279,9 +266,7 @@ def test_delivery_preview_counts_request_items_that_have_not_been_selected(
     service, batch_id = _prepare_direct_delivery(paths, customer_names=["已选择商品"])
     service.add_request_items(batch_id, [{"original_name": "尚未选择商品"}])
 
-    preview = delivery_package_module.get_delivery_package_preview(
-        paths, batch_id=batch_id
-    )
+    preview = delivery_package_module.get_delivery_package_preview(paths, batch_id=batch_id)
 
     assert preview["not_delivered_count"] == 1
     assert preview["failed_selection_count"] == 0
@@ -297,9 +282,7 @@ def test_delivery_temporary_override_changes_snapshot_only_not_formal_candidates
     paths = ProjectPaths(tmp_path / "工作区")
     paths.initialize()
     service, batch_id = _prepare_direct_delivery(paths, customer_names=["客户名称A"])
-    preview = delivery_package_module.get_delivery_package_preview(
-        paths, batch_id=batch_id
-    )
+    preview = delivery_package_module.get_delivery_package_preview(paths, batch_id=batch_id)
     selection_id = preview["rows"][0]["selection_id"]
     with service.ledger.connect() as connection:
         formal_value = connection.execute(
@@ -319,9 +302,7 @@ def test_delivery_temporary_override_changes_snapshot_only_not_formal_candidates
         ],
         operator="本机测试用户",
     )
-    updated = delivery_package_module.get_delivery_package_preview(
-        paths, batch_id=batch_id
-    )
+    updated = delivery_package_module.get_delivery_package_preview(paths, batch_id=batch_id)
     result = generate_delivery_package(paths, batch_id=batch_id)
     sheet = load_workbook(result.excel_path, data_only=True)["资质清单"]
 
@@ -455,9 +436,7 @@ def test_formal_delivery_field_correction_uses_manual_review_and_lock(
     paths = ProjectPaths(tmp_path / "工作区")
     paths.initialize()
     service, batch_id = _prepare_direct_delivery(paths, customer_names=["客户名称A"])
-    preview = delivery_package_module.get_delivery_package_preview(
-        paths, batch_id=batch_id
-    )
+    preview = delivery_package_module.get_delivery_package_preview(paths, batch_id=batch_id)
     selection_id = preview["rows"][0]["selection_id"]
 
     corrected = delivery_package_module.save_formal_delivery_field_correction(
@@ -534,9 +513,7 @@ def test_delivery_package_requires_confirmation_for_partial_delivery(
     with pytest.raises(DeliveryPackageError, match="确认部分交付"):
         generate_delivery_package(paths, batch_id=batch_id)
 
-    result = generate_delivery_package(
-        paths, batch_id=batch_id, confirm_partial=True
-    )
+    result = generate_delivery_package(paths, batch_id=batch_id, confirm_partial=True)
 
     assert result.status == "partial_completed"
     assert result.not_delivered_count == 1
@@ -553,9 +530,7 @@ def test_completed_delivery_batch_rejects_new_package_and_field_changes(
     paths.initialize()
     service, batch_id = _prepare_direct_delivery(paths, customer_names=["客户名称A"])
     generated = generate_delivery_package(paths, batch_id=batch_id)
-    preview = delivery_package_module.get_delivery_package_preview(
-        paths, batch_id=batch_id
-    )
+    preview = delivery_package_module.get_delivery_package_preview(paths, batch_id=batch_id)
     selection_id = str(preview["rows"][0]["selection_id"])
     artifact_hashes = {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest()
@@ -609,17 +584,21 @@ def test_completed_delivery_batch_rejects_new_package_and_field_changes(
             operation()
 
     with service.ledger.connect() as connection:
-        assert connection.execute(
-            "SELECT COUNT(*) FROM delivery_snapshots WHERE batch_id=?",
-            (batch_id,),
-        ).fetchone()[0] == snapshot_count
-        assert connection.execute(
-            "SELECT COUNT(*) FROM delivery_field_overrides WHERE batch_id=?",
-            (batch_id,),
-        ).fetchone()[0] == override_count
-        assert connection.execute(
-            "SELECT COUNT(*) FROM manual_reviews"
-        ).fetchone()[0] == 0
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM delivery_snapshots WHERE batch_id=?",
+                (batch_id,),
+            ).fetchone()[0]
+            == snapshot_count
+        )
+        assert (
+            connection.execute(
+                "SELECT COUNT(*) FROM delivery_field_overrides WHERE batch_id=?",
+                (batch_id,),
+            ).fetchone()[0]
+            == override_count
+        )
+        assert connection.execute("SELECT COUNT(*) FROM manual_reviews").fetchone()[0] == 0
     assert {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest()
         for path in (generated.excel_path, generated.txt_path, generated.zip_path)
@@ -657,14 +636,9 @@ def test_completed_delivery_preview_reads_snapshot_without_mutating_batch(
         "_record_unselected_request_items",
         unexpected_write,
     )
-    preview = delivery_package_module.get_delivery_package_preview(
-        paths, batch_id=batch_id
-    )
+    preview = delivery_package_module.get_delivery_package_preview(paths, batch_id=batch_id)
 
-    assert (
-        preview["rows"][0]["fields"]["营业执照公司名称"]["value"]
-        == "广州市测试食品有限公司"
-    )
+    assert preview["rows"][0]["fields"]["营业执照公司名称"]["value"] == "广州市测试食品有限公司"
     with service.ledger.connect() as connection:
         after_counts = tuple(
             connection.execute(

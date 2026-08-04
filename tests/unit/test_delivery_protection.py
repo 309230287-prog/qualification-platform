@@ -46,15 +46,16 @@ def _create_complete_delivery_bundle(bundle: Path) -> None:
     poppler = bundle / "_internal" / "native" / "poppler" / "Library" / "bin"
     webview_js = bundle / "_internal" / "webview" / "js"
     pythonnet_runtime = bundle / "_internal" / "pythonnet" / "runtime"
-    paddle_base = bundle / "_internal" / "paddle" / "base"
-    paddle_metadata = bundle / "_internal" / "paddlepaddle-3.3.1.dist-info"
+    rapidocr_root = bundle / "_internal" / "native" / "ocr" / "rapidocr-ppocrv5"
     for directory in (
         web,
         poppler,
         webview_js,
         pythonnet_runtime,
-        paddle_base,
-        paddle_metadata,
+        rapidocr_root / "detection",
+        rapidocr_root / "recognition",
+        rapidocr_root / "classification",
+        rapidocr_root / "dictionary",
     ):
         directory.mkdir(parents=True)
 
@@ -68,30 +69,10 @@ def _create_complete_delivery_bundle(bundle: Path) -> None:
     (poppler / "pdftoppm.exe").write_bytes(b"poppler")
     (webview_js / "api.js").write_text("window.pywebview = {};", encoding="utf-8")
     (pythonnet_runtime / "Python.Runtime.dll").write_bytes(b"pythonnet")
-    (paddle_base / "libpaddle.pyd").write_bytes(b"paddle")
-    (paddle_metadata / "METADATA").write_text("Name: paddlepaddle", encoding="utf-8")
-
-    model_relatives = (
-        Path("ppocrv5") / "detection",
-        Path("ppocrv5") / "recognition",
-        Path("ppstructurev3") / "layout_detection",
-    )
-    for relative in model_relatives:
-        model_dir = bundle / "_internal" / "native" / "ocr" / relative
-        model_dir.mkdir(parents=True)
-        (model_dir / "inference.json").write_text("{}", encoding="utf-8")
-        (model_dir / "inference.pdiparams").write_bytes(b"weights")
-
-    rapidocr_cls = (
-        bundle
-        / "_internal"
-        / "native"
-        / "ocr"
-        / "rapidocr-ppocrv5"
-        / "classification"
-    )
-    rapidocr_cls.mkdir(parents=True)
-    (rapidocr_cls / "model.onnx").write_bytes(b"rapidocr-cls")
+    (rapidocr_root / "detection" / "model.onnx").write_bytes(b"rapidocr-det")
+    (rapidocr_root / "recognition" / "model.onnx").write_bytes(b"rapidocr-rec")
+    (rapidocr_root / "classification" / "model.onnx").write_bytes(b"rapidocr-cls")
+    (rapidocr_root / "dictionary" / "ppocrv5_dict.txt").write_text("dict", encoding="utf-8")
 
 
 def test_verify_delivery_rejects_project_source_and_accepts_required_runtime(
@@ -119,13 +100,13 @@ def test_verify_delivery_rejects_incomplete_paddle_runtime(tmp_path: Path) -> No
         / "_internal"
         / "native"
         / "ocr"
-        / "ppstructurev3"
-        / "layout_detection"
-        / "inference.pdiparams"
+        / "rapidocr-ppocrv5"
+        / "recognition"
+        / "model.onnx"
     )
     missing_model.unlink()
 
-    with pytest.raises(DeliveryVerificationError, match="inference.pdiparams"):
+    with pytest.raises(DeliveryVerificationError, match="model.onnx"):
         verify_delivery_bundle(bundle)
 
 

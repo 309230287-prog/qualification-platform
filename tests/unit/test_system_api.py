@@ -186,9 +186,7 @@ async def test_stamp_library_upload_lists_real_workspace_png(
             "/api/system/stamps/import", json={"source_path": str(stamp_png)}
         )
         listing = await client.get("/api/system/stamps")
-        preview = await client.get(
-            f"/api/system/stamps/{upload.json()['seal_id']}/preview"
-        )
+        preview = await client.get(f"/api/system/stamps/{upload.json()['seal_id']}/preview")
 
     assert upload.status_code == 200
     assert listing.status_code == 200

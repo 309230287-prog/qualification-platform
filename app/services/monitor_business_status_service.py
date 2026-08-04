@@ -84,9 +84,7 @@ def recalculate_product_business_status(
     warning_reasons: list[str] = []
     issue_details: list[tuple[str | None, str | None, str, dict[str, str | None]]] = []
     current_by_slot = {
-        str(row["slot_type"]): row
-        for row in slot_rows
-        if row["certificate_id"] is not None
+        str(row["slot_type"]): row for row in slot_rows if row["certificate_id"] is not None
     }
     for slot_type in required_slot_types:
         if slot_type not in current_by_slot:
@@ -136,11 +134,7 @@ def recalculate_product_business_status(
             warning_reasons.append(status.reason)
 
     usage_status = (
-        "blocked"
-        if blocking_reasons
-        else "usable_with_warning"
-        if warning_reasons
-        else "usable"
+        "blocked" if blocking_reasons else "usable_with_warning" if warning_reasons else "usable"
     )
     _persist_statuses(
         ledger,
@@ -181,9 +175,7 @@ def _certificate_status(
             None,
         )
     if slot_type == "inspection_report":
-        field_type, raw_date = _first_field(
-            fields, "inspection_date", "report_date", "key_date"
-        )
+        field_type, raw_date = _first_field(fields, "inspection_date", "report_date", "key_date")
         parsed = _parse_iso_date(raw_date)
         if parsed is None:
             return _warning(certificate_id, slot_type, "检测日期需要确认。")

@@ -135,7 +135,9 @@ def test_cleared_expired_record_is_not_reisolated(tmp_path: Path) -> None:
 def test_due_cleanup_only_clears_records_whose_date_has_arrived(tmp_path: Path) -> None:
     first_paths = ProjectPaths(tmp_path / "first")
     first_paths.initialize()
-    due_id = _create_isolated_record(first_paths, clear_after="2026-07-18")
+    due_id = _create_isolated_record(first_paths)
+    isolate_expired_archives(first_paths)
+    _set_clear_after(first_paths, due_id, "2026-07-18")
     recycled: list[Path] = []
     isolate_expired_archives(first_paths)
 
@@ -149,7 +151,9 @@ def test_due_cleanup_only_clears_records_whose_date_has_arrived(tmp_path: Path) 
 
     future_paths = ProjectPaths(tmp_path / "future")
     future_paths.initialize()
-    _create_isolated_record(future_paths, clear_after="2026-07-19")
+    future_id = _create_isolated_record(future_paths)
+    isolate_expired_archives(future_paths)
+    _set_clear_after(future_paths, future_id, "2026-07-19")
     assert (
         clear_isolations_due(
             future_paths,
@@ -159,6 +163,18 @@ def test_due_cleanup_only_clears_records_whose_date_has_arrived(tmp_path: Path) 
         == []
     )
 
+
+def _set_clear_after(paths: ProjectPaths, record_id: int, clear_after: str) -> None:
+    import sqlite3
+
+    repository = MonitorRepository(monitor_database_path(paths))
+    record = repository.get_record_detail(record_id)
+    assert record is not None
+    with sqlite3.connect(repository.database_path) as connection:
+        connection.execute(
+            "UPDATE monitor_record_overrides SET clear_after=? WHERE file_path=?",
+            (clear_after, record.record.file_path),
+        )
 
 
 def test_expired_isolation_moves_all_linked_archive_entities_and_updates_paths(
@@ -189,9 +205,7 @@ def test_expired_isolation_moves_all_linked_archive_entities_and_updates_paths(
     refreshed = MonitorRepository(monitor_database_path(paths)).get_record_detail(record_id)
     assert refreshed is not None
     assert refreshed.record.isolation_state == "isolated"
-    assert refreshed.record.file_path == str(
-        expired_root / "合并完成" / "批次A" / merged.name
-    )
+    assert refreshed.record.file_path == str(expired_root / "合并完成" / "批次A" / merged.name)
     assert refreshed.record.primary_stamped_file_path == str(
         expired_root / "已盖章的" / "广供检测章" / "批次A" / merged.name
     )
@@ -217,13 +231,7 @@ def test_corrected_quarantined_record_is_restored_to_completed_archive(
     result = restore_corrected_archive_record(paths, record_id)
 
     merged = paths.completed_archives / "合并完成" / "批次A" / "842白芷.pdf"
-    stamped = (
-        paths.completed_archives
-        / "已盖章的"
-        / "广供检测章"
-        / "批次A"
-        / merged.name
-    )
+    stamped = paths.completed_archives / "已盖章的" / "广供检测章" / "批次A" / merged.name
     assert merged.read_bytes() == b"merged"
     assert stamped.read_bytes() == b"stamped"
     assert result.record.status == "normal"
@@ -262,9 +270,7 @@ def test_corrected_restore_rolls_back_files_and_database_paths_on_failure(
     assert refreshed is not None
     assert refreshed.record.file_path == str(quarantine_path)
     assert quarantine_path.is_file()
-    assert not (
-        paths.completed_archives / "合并完成" / "批次A" / "842白芷.pdf"
-    ).exists()
+    assert not (paths.completed_archives / "合并完成" / "批次A" / "842白芷.pdf").exists()
 
 
 def test_legacy_usable_cleared_record_in_archive_is_reactivated(tmp_path: Path) -> None:
@@ -278,12 +284,13 @@ def test_legacy_usable_cleared_record_in_archive_is_reactivated(tmp_path: Path) 
     repository = MonitorRepository(monitor_database_path(paths))
     record = repository.get_record_detail(record_id)
     assert record is not None
+    # 直接创建 override 行模拟历史遗留状态（文件保留在归档目录）
     with sqlite3.connect(repository.database_path) as connection:
         connection.execute(
-            """UPDATE monitor_record_overrides
-               SET status='normal', expiry_date='2030-01-01', isolation_state='cleared',
-                   cleared_at='2026-07-23T12:00:00'
-               WHERE file_path=?""",
+            """INSERT OR REPLACE INTO monitor_record_overrides (
+                   file_path, status, expiry_date, isolation_state, cleared_at, updated_at
+               ) VALUES (?, 'normal', '2030-01-01', 'cleared', '2026-07-23T12:00:00',
+                         '2026-07-23T12:00:00')""",
             (record.record.file_path,),
         )
 
@@ -346,4 +353,3 @@ def test_safe_isolation_batch_continues_after_one_record_fails(tmp_path: Path) -
     assert len(result.failures) == 1
     assert result.failures[0].record_id == first_id
     assert "同名目标" in result.failures[0].message
-

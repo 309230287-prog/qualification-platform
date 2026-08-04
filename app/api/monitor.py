@@ -36,14 +36,6 @@ from app.services.monitor_current_version_service import (
     confirm_current_certificate_version,
     revoke_current_certificate_version,
 )
-from app.services.monitor_ingestion_service import (
-    cancel_monitor_ingestion_event,
-    list_monitor_ingestion_events,
-    reconcile_monitor_archive_registrations,
-    register_monitor_source,
-    resolve_monitor_ingestion_event_identity,
-    retry_monitor_ingestion_event,
-)
 from app.services.monitor_incremental_processing_service import (
     ensure_published_monitor_rule_version,
     process_incremental_archive_changes,
@@ -55,6 +47,14 @@ from app.services.monitor_index_service import (
     monitor_database_path,
     refresh_monitor_index_incremental,
     rescan_monitor_records,
+)
+from app.services.monitor_ingestion_service import (
+    cancel_monitor_ingestion_event,
+    list_monitor_ingestion_events,
+    reconcile_monitor_archive_registrations,
+    register_monitor_source,
+    resolve_monitor_ingestion_event_identity,
+    retry_monitor_ingestion_event,
 )
 from app.services.monitor_manual_review_service import (
     ManualFieldConfirmationResult,
@@ -70,6 +70,10 @@ from app.services.monitor_pending_page_review_service import (
     assign_pending_page_to_certificate,
     revoke_pending_page_assignment,
 )
+from app.services.monitor_product_bag_summary_service import (
+    ProductBagSummary,
+    fetch_product_bag_summary,
+)
 from app.services.monitor_query_snapshot_service import (
     SnapshotExpiredError,
     SnapshotLimitExceededError,
@@ -78,10 +82,6 @@ from app.services.monitor_query_snapshot_service import (
     create_monitor_query_snapshot,
     export_monitor_query_snapshot_excel,
     load_monitor_query_snapshot,
-)
-from app.services.monitor_product_bag_summary_service import (
-    ProductBagSummary,
-    fetch_product_bag_summary,
 )
 from app.services.monitor_repository import (
     MonitorCertificateRecord,
@@ -103,13 +103,12 @@ from app.services.official_ledger_query_service import (
     OfficialCertificateRecord,
     OfficialLedgerResolver,
     OfficialProductRecord,
-    create_official_ledger_excel,
+    official_monitor_record_detail,
     official_monitor_record_detail_from_product_id,
     official_monitor_record_detail_from_products,
     official_monitor_record_detail_from_products_by_product_id,
-    official_monitor_record_detail,
-    official_monitor_records_from_products,
     official_monitor_records,
+    official_monitor_records_from_products,
     official_product_certificate_name,
     official_product_pending_reasons,
     official_product_processing_status,
@@ -590,9 +589,7 @@ def _current_project_paths() -> ProjectPaths:
     return ProjectPaths(project_root)
 
 
-def _resolve_scope(
-    paths: ProjectPaths, requested_scope: str | None = None
-) -> ResolvedDataScope:
+def _resolve_scope(paths: ProjectPaths, requested_scope: str | None = None) -> ResolvedDataScope:
     machine_scope = local_settings_store().load().active_repository
     selected_scope = requested_scope
     if selected_scope is None:
@@ -622,9 +619,7 @@ def _monitor_ocr_runtime_root(paths: ProjectPaths) -> Path:
     项目 runtime/ocr/）。优先用工作区内的运行时，缺失时回退项目内置，
     保证切换工作区不影响 OCR 可用性。
     """
-    workspace_runtime = paths.resolve_relative(
-        Path("runtime") / "ocr" / "rapidocr-ppocrv5"
-    )
+    workspace_runtime = paths.resolve_relative(Path("runtime") / "ocr" / "rapidocr-ppocrv5")
     if (workspace_runtime / "manifest.json").is_file():
         return workspace_runtime
     packaged_runtime = resource_path(Path("runtime") / "ocr" / "rapidocr-ppocrv5")
@@ -668,19 +663,14 @@ def _legacy_records_for_official_selection(
         if len(matches) > 1:
             raise AppError(
                 code="MONITOR_RESCAN_SOURCE_NOT_UNIQUE",
-                message=(
-                    f"{official.file_name} 对应多条 OCR 扫描记录，"
-                    "请先刷新资料库后再试。"
-                ),
+                message=(f"{official.file_name} 对应多条 OCR 扫描记录，请先刷新资料库后再试。"),
                 status_code=status.HTTP_409_CONFLICT,
             )
         # 新流程（shadow_official）不维护旧监控快照：官方记录在快照中
         # 找不到时，把官方记录补齐到快照（返回的 record_id 供新旧两条
         # 重扫链路定位），不再报"无法唯一对应"（真实样本验证过的重扫链路）。
         repository = _repository(paths)
-        snapshot_id = repository.insert_merged_document(
-            _merged_document_from_record(official)
-        )
+        snapshot_id = repository.insert_merged_document(_merged_document_from_record(official))
         detail = repository.get_record_detail(snapshot_id)
         selected.append(detail.record if detail is not None else official)
     return selected
@@ -721,8 +711,7 @@ def _sync_expired_isolation(paths: ProjectPaths, task_id: str, *, stage: str):
             action="过期实体隔离",
             outcome="failed",
             detail=(
-                f"record_id={failure.record_id}; file={failure.file_name}; "
-                f"error={failure.message}"
+                f"record_id={failure.record_id}; file={failure.file_name}; error={failure.message}"
             ),
         )
     return list(result.isolated)
@@ -743,6 +732,7 @@ def _rescan_finish_message(prefix: str, result, *, isolated_count: int) -> str:
         f"跳过 {result.skipped} 份，剩余 {result.remaining} 份，"
         f"已隔离 {isolated_count} 份过期文件。"
     )
+
 
 def _task_response(task: MonitorTaskStatus | None) -> MonitorTaskResponse | None:
     if task is None:
@@ -961,10 +951,7 @@ def _ingestion_event_response(event) -> MonitorIngestionEventResponse:
 def _summary_response(paths: ProjectPaths) -> MonitorStatusResponse:
     scope = _resolve_scope(paths)
     task = monitor_status_service.latest(str(paths.root.resolve()))
-    if (
-        scope.mode == "standalone"
-        and resolve_formal_data_source_mode(paths) == "shadow_official"
-    ):
+    if scope.mode == "standalone" and resolve_formal_data_source_mode(paths) == "shadow_official":
         records = official_monitor_records(paths)
         counts = {
             state: sum(record.status == state for record in records)
@@ -981,9 +968,7 @@ def _summary_response(paths: ProjectPaths) -> MonitorStatusResponse:
             "warning_count": counts["warning"],
             "expired_count": counts["expired"],
             "pending_count": counts["pending"],
-            "isolated_count": sum(
-                record.isolation_state == "isolated" for record in records
-            ),
+            "isolated_count": sum(record.isolation_state == "isolated" for record in records),
             "last_indexed_at": None,
         }
     else:
@@ -1577,8 +1562,7 @@ def monitor_records(
     paths = _current_project_paths()
     scope = _resolve_scope(paths)
     shadow_official = (
-        scope.mode == "standalone"
-        and resolve_formal_data_source_mode(paths) == "shadow_official"
+        scope.mode == "standalone" and resolve_formal_data_source_mode(paths) == "shadow_official"
     )
     records: list[MonitorRecord]
     product_ids: dict[str, str]
@@ -1637,9 +1621,7 @@ def monitor_records(
             ) from None
         records = official_monitor_records_from_products(snapshot.products)
         official_products = snapshot.products
-        product_ids = {
-            product.product_id: product.product_id for product in snapshot.products
-        }
+        product_ids = {product.product_id: product.product_id for product in snapshot.products}
         query_snapshot_value = snapshot.snapshot_id
         result_version_set = list(snapshot.result_version_set)
         total_products = snapshot.product_count
@@ -1774,11 +1756,7 @@ def _apply_legacy_filters(
     if certificate_type:
         wanted_types.add(certificate_type)
     if wanted_types:
-        filtered = [
-            record
-            for record in filtered
-            if record.certificate_type in wanted_types
-        ]
+        filtered = [record for record in filtered if record.certificate_type in wanted_types]
     if sort_field:
         reverse = sort_direction == "desc"
         if sort_field == "earliest_expiry_date":
@@ -1787,7 +1765,9 @@ def _apply_legacy_filters(
                 reverse=reverse,
             )
         elif sort_field == "product_name":
-            filtered.sort(key=lambda record: (record.display_name, record.record_id), reverse=reverse)
+            filtered.sort(
+                key=lambda record: (record.display_name, record.record_id), reverse=reverse
+            )
         elif sort_field == "review_status":
             filtered.sort(
                 key=lambda record: (_legacy_review_status(record), record.display_name),
@@ -1920,12 +1900,8 @@ def monitor_record_detail(
             status_code=status.HTTP_404_NOT_FOUND,
         )
     product_ids = _product_ids_by_archive_path(paths)
-    product_id = product_ids.get(
-        str(Path(detail.record.file_path).resolve()).casefold()
-    )
-    return _detail_response(detail, product_id=product_id).model_copy(
-        update={"latest": True}
-    )
+    product_id = product_ids.get(str(Path(detail.record.file_path).resolve()).casefold())
+    return _detail_response(detail, product_id=product_id).model_copy(update={"latest": True})
 
 
 @router.post("/records/{record_id}/confirm-date", response_model=MonitorRecordResponse)
@@ -2031,10 +2007,7 @@ def monitor_sync_expired_isolation() -> MonitorIsolationSyncResponse:
 def monitor_export_ledger(request: MonitorLedgerExportRequest) -> FileResponse:
     paths = _current_project_paths()
     scope = _resolve_scope(paths, request.repository_scope)
-    if (
-        scope.mode == "standalone"
-        and resolve_formal_data_source_mode(paths) == "shadow_official"
-    ):
+    if scope.mode == "standalone" and resolve_formal_data_source_mode(paths) == "shadow_official":
         if not request.query_snapshot_id:
             raise AppError(
                 code="snapshot_query_conflict",
@@ -2093,10 +2066,7 @@ def monitor_export_ledger(request: MonitorLedgerExportRequest) -> FileResponse:
         )
         return FileResponse(
             export.path,
-            media_type=(
-                "application/vnd.openxmlformats-officedocument."
-                "spreadsheetml.sheet"
-            ),
+            media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             filename=export.download_name,
             headers={
                 "X-Query-Snapshot-Id": request.query_snapshot_id,
@@ -2141,10 +2111,7 @@ def monitor_export_ledger(request: MonitorLedgerExportRequest) -> FileResponse:
     )
     return FileResponse(
         export.path,
-        media_type=(
-            "application/vnd.openxmlformats-officedocument."
-            "spreadsheetml.sheet"
-        ),
+        media_type=("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         filename=export.download_name,
         background=BackgroundTask(remove_ledger_excel_export, export.path),
     )
@@ -2277,9 +2244,7 @@ def _monitor_refresh_legacy() -> MonitorRebuildAcceptedResponse:
                     message=f"正在检查 {len(shadow_pdfs)} 份合并完成归档。",
                 )
 
-                def report_shadow_progress(
-                    index: int, item_total: int, pdf_path: Path
-                ) -> None:
+                def report_shadow_progress(index: int, item_total: int, pdf_path: Path) -> None:
                     monitor_status_service.report(
                         task_id,
                         stage="刷新资料库",
@@ -2321,7 +2286,6 @@ def _monitor_refresh_legacy() -> MonitorRebuildAcceptedResponse:
                     ),
                 )
                 return
-            _isolate_expired_before_scan(paths, task_id)
             result = refresh_monitor_index_incremental(
                 paths,
                 task_id,
@@ -2368,10 +2332,8 @@ def _monitor_refresh_legacy() -> MonitorRebuildAcceptedResponse:
                     changed_records,
                     operator="刷新监控结果",
                 )
-            isolated = _isolate_expired_before_finish(paths, task_id)
-            formal_processed = (
-                0 if formal_result is None else formal_result.processed_count
-            )
+            isolated: list[str] = []
+            formal_processed = 0 if formal_result is None else formal_result.processed_count
             operation_log_service.append(
                 paths.root,
                 action="增量刷新有效期监控台账",
@@ -2428,9 +2390,7 @@ def monitor_rescan_selected(request: MonitorRetryRequest) -> MonitorRebuildAccep
     repository = _repository(paths)
     official_mode = resolve_formal_data_source_mode(paths) == "shadow_official"
     if official_mode:
-        official_by_id = {
-            record.record_id: record for record in official_monitor_records(paths)
-        }
+        official_by_id = {record.record_id: record for record in official_monitor_records(paths)}
         selected_official = [
             official_by_id[record_id]
             for record_id in request.record_ids
@@ -2475,7 +2435,6 @@ def monitor_rescan_selected(request: MonitorRetryRequest) -> MonitorRebuildAccep
                 outcome="started",
                 detail=f"task_id={task_id}; count={len(records)}",
             )
-            _isolate_expired_before_scan(paths, task_id)
             result = rescan_monitor_records(
                 paths,
                 task_id,
@@ -2498,7 +2457,7 @@ def monitor_rescan_selected(request: MonitorRetryRequest) -> MonitorRebuildAccep
                     _rescan_finish_message("扫描已停止", result, isolated_count=0),
                 )
             else:
-                isolated = _isolate_expired_before_finish(paths, task_id)
+                isolated: list[str] = []
                 monitor_status_service.finish(
                     task_id,
                     _rescan_finish_message(
@@ -2516,12 +2475,8 @@ def monitor_rescan_selected(request: MonitorRetryRequest) -> MonitorRebuildAccep
                         )
                     ),
                 )
-            formal_processed = (
-                0 if formal_result is None else formal_result.processed_count
-            )
-            formal_activated = (
-                0 if formal_result is None else formal_result.activated_count
-            )
+            formal_processed = 0 if formal_result is None else formal_result.processed_count
+            formal_activated = 0 if formal_result is None else formal_result.activated_count
             formal_failed = 0 if formal_result is None else formal_result.failure_count
             operation_log_service.append(
                 paths.root,
@@ -2613,7 +2568,6 @@ def monitor_rescan_pending(request: MonitorRetryRequest) -> MonitorRebuildAccept
                 outcome="started",
                 detail=f"task_id={task_id}; count={len(records)}",
             )
-            _isolate_expired_before_scan(paths, task_id)
             result = rescan_monitor_records(
                 paths,
                 task_id,
@@ -2622,9 +2576,7 @@ def monitor_rescan_pending(request: MonitorRetryRequest) -> MonitorRebuildAccept
             )
             formal_result = None
             if not result.cancelled:
-                current_records = repository.list_records(
-                    [record.record_id for record in records]
-                )
+                current_records = repository.list_records([record.record_id for record in records])
                 formal_result = _write_rescan_to_product_bags(
                     paths,
                     repository,
@@ -2638,7 +2590,7 @@ def monitor_rescan_pending(request: MonitorRetryRequest) -> MonitorRebuildAccept
                     _rescan_finish_message("扫描已停止", result, isolated_count=0),
                 )
             else:
-                isolated = _isolate_expired_before_finish(paths, task_id)
+                isolated: list[str] = []
                 monitor_status_service.finish(
                     task_id,
                     _rescan_finish_message("重新扫描完成", result, isolated_count=len(isolated))
@@ -2652,12 +2604,8 @@ def monitor_rescan_pending(request: MonitorRetryRequest) -> MonitorRebuildAccept
                         )
                     ),
                 )
-            formal_processed = (
-                0 if formal_result is None else formal_result.processed_count
-            )
-            formal_activated = (
-                0 if formal_result is None else formal_result.activated_count
-            )
+            formal_processed = 0 if formal_result is None else formal_result.processed_count
+            formal_activated = 0 if formal_result is None else formal_result.activated_count
             formal_failed = 0 if formal_result is None else formal_result.failure_count
             operation_log_service.append(
                 paths.root,

@@ -23,14 +23,10 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture(autouse=True)
-def _resolve_test_seal_ids(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _resolve_test_seal_ids(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     original = process_api.resolve_stamp_png
 
-    def resolve(
-        paths: ProjectPaths, *, seal_id: str, seal_version_id: str | None = None
-    ) -> Path:
+    def resolve(paths: ProjectPaths, *, seal_id: str, seal_version_id: str | None = None) -> Path:
         if seal_id in {"SEAL-TEST", "SEAL-NEW"}:
             name = "新检测章.png" if seal_id == "SEAL-NEW" else "测试章.png"
             target = tmp_path / name
@@ -130,10 +126,10 @@ async def test_process_api_requires_initialized_workspace(
         response = await client.post(
             "/api/process/run",
             json={
-                    "mode": "merged",
-                    "input_dir": str(tmp_path),
-                    "seal_id": "SEAL-TEST",
-                },
+                "mode": "merged",
+                "input_dir": str(tmp_path),
+                "seal_id": "SEAL-TEST",
+            },
         )
 
     assert response.status_code == 409
@@ -449,9 +445,7 @@ async def test_process_api_passes_adjustable_stamp_width_to_processing_service(
     monkeypatch.setattr(process_api, "process_qualifications", fake_process)
     monkeypatch.setattr(process_api, "_update_monitor_with_warning", lambda *a, **k: [])
     monkeypatch.setattr(process_api, "_sync_archives_with_warning", lambda *a, **k: [])
-    monkeypatch.setattr(
-        process_api, "_create_delivery_excel_with_warning", lambda *a, **k: []
-    )
+    monkeypatch.setattr(process_api, "_create_delivery_excel_with_warning", lambda *a, **k: [])
     transport = httpx.ASGITransport(app=create_app())
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
         response = await client.post(
@@ -508,9 +502,7 @@ async def test_process_run_updates_ledger_then_syncs_before_creating_delivery_ex
 
     monkeypatch.setattr(process_api, "process_qualifications", fake_process)
     monkeypatch.setattr(process_api, "_update_monitor_with_warning", fake_update_monitor)
-    monkeypatch.setattr(
-        process_api, "_create_delivery_excel_with_warning", fake_create_excel
-    )
+    monkeypatch.setattr(process_api, "_create_delivery_excel_with_warning", fake_create_excel)
     monkeypatch.setattr(process_api, "_sync_archives_with_warning", fake_sync)
     transport = httpx.ASGITransport(app=create_app())
 
@@ -633,9 +625,7 @@ async def test_process_run_still_creates_local_delivery_excel_when_remote_sync_f
         return []
 
     monkeypatch.setattr(process_api, "_sync_archives_with_warning", fake_sync)
-    monkeypatch.setattr(
-        process_api, "_create_delivery_excel_with_warning", fake_create_excel
-    )
+    monkeypatch.setattr(process_api, "_create_delivery_excel_with_warning", fake_create_excel)
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
@@ -730,9 +720,7 @@ async def test_retry_failed_api_runs_only_pending_retry(
     monkeypatch.setattr(process_api, "retry_failed_qualifications", fake_retry)
     monkeypatch.setattr(process_api, "_update_monitor_with_warning", lambda *a, **k: [])
     monkeypatch.setattr(process_api, "_sync_archives_with_warning", lambda *a, **k: [])
-    monkeypatch.setattr(
-        process_api, "_create_delivery_excel_with_warning", lambda *a, **k: []
-    )
+    monkeypatch.setattr(process_api, "_create_delivery_excel_with_warning", lambda *a, **k: [])
     transport = httpx.ASGITransport(app=create_app())
 
     async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:

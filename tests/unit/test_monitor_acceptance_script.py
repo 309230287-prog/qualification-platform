@@ -73,9 +73,7 @@ def test_monitor_acceptance_script_writes_report_and_preserves_ledger(tmp_path: 
                         "relative_path": "合并完成/批次A/白菜.pdf",
                         "sha256": "a" * 64,
                         "expected_certificate_types": ["inspection_report"],
-                        "expected_fields": {
-                            "inspection_report.expiry_date": "2027-07-01"
-                        },
+                        "expected_fields": {"inspection_report.expiry_date": "2027-07-01"},
                         "expected_statuses": {
                             "inspection_report.review_status": "auto_approved",
                             "inspection_report.usage_status": "usable",

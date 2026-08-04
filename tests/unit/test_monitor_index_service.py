@@ -22,7 +22,6 @@ from app.services.monitor_index_service import (
     monitor_database_path,
     plan_monitor_key_page_rescan,
     plan_monitor_report_date_probe,
-    refresh_monitor_index_incremental,
     update_monitor_after_archive,
 )
 from app.services.monitor_repository import MonitorRepository
@@ -55,9 +54,7 @@ def test_monitor_rescan_plan_only_schedules_missing_certificate_covers_first() -
 def test_monitor_cache_provider_default_never_starts_legacy_full_pdf_ocr(
     tmp_path: Path,
 ) -> None:
-    provider = CachedMonitorPageTextProvider(
-        MonitorRepository(tmp_path / "monitor.sqlite3")
-    )
+    provider = CachedMonitorPageTextProvider(MonitorRepository(tmp_path / "monitor.sqlite3"))
 
     assert provider.extractor is extract_pdf_text_layer
 
@@ -204,11 +201,14 @@ def test_monitor_report_probe_schedules_all_missing_pages_in_one_batch() -> None
     ) == (3, 4)
 
     pages[2] = MonitorPageText(3, "签发日期 2026年07月20日", "ocr")
-    assert plan_monitor_report_date_probe(
-        pages,
-        certificate_hints=hint,
-        already_scanned={1, 2, 3},
-    ) == ()
+    assert (
+        plan_monitor_report_date_probe(
+            pages,
+            certificate_hints=hint,
+            already_scanned={1, 2, 3},
+        )
+        == ()
+    )
 
 
 def test_monitor_report_probe_does_not_expand_non_report_document() -> None:
@@ -317,11 +317,14 @@ def test_monitor_rescan_plan_advances_after_failed_key_page() -> None:
         certificate_hints=hints,
         already_scanned={1},
     ) == (2,)
-    assert plan_monitor_key_page_rescan(
-        pages,
-        certificate_hints=hints,
-        already_scanned={1, 2},
-    ) == ()
+    assert (
+        plan_monitor_key_page_rescan(
+            pages,
+            certificate_hints=hints,
+            already_scanned={1, 2},
+        )
+        == ()
+    )
 
 
 def test_page_text_cache_round_trip_preserves_ocr_runtime_error() -> None:
@@ -556,10 +559,7 @@ def _simple_merged_document(path: Path, *, display_name: str) -> MonitorMergedDo
     )
 
 
-def test_apply_archive_update_rolls_back_all_tables_on_failure(
-    tmp_path: Path, monkeypatch
-) -> None:
-    from app.services import monitor_index_service
+def test_apply_archive_update_rolls_back_all_tables_on_failure(tmp_path: Path, monkeypatch) -> None:
 
     paths = ProjectPaths(tmp_path / "project")
     paths.initialize()
@@ -570,9 +570,7 @@ def test_apply_archive_update_rolls_back_all_tables_on_failure(
     first_merged.write_bytes(b"old")
     repository.apply_archive_update(
         MonitorSnapshot(
-            merged_documents=[
-                _simple_merged_document(first_merged, display_name="旧产品")
-            ]
+            merged_documents=[_simple_merged_document(first_merged, display_name="旧产品")]
         )
     )
     assert [record.display_name for record in repository.list_merged_documents()] == ["旧产品"]
@@ -591,9 +589,7 @@ def test_apply_archive_update_rolls_back_all_tables_on_failure(
     with pytest.raises(RuntimeError):
         repository.apply_archive_update(
             MonitorSnapshot(
-                merged_documents=[
-                    _simple_merged_document(second_merged, display_name="新产品")
-                ]
+                merged_documents=[_simple_merged_document(second_merged, display_name="新产品")]
             )
         )
 
@@ -632,9 +628,7 @@ def test_ledger_update_failure_records_pending_and_recovers_on_rerun(
     def _fail(*_args, **_kwargs):
         raise RuntimeError("ledger down")
 
-    monkeypatch.setattr(
-        monitor_index_service, "_update_unified_ledger_after_archive", _fail
-    )
+    monkeypatch.setattr(monitor_index_service, "_update_unified_ledger_after_archive", _fail)
     with pytest.raises(RuntimeError):
         update_monitor_after_archive(paths, merged_archive_dir=batch_dir)
 
@@ -648,9 +642,7 @@ def test_ledger_update_failure_records_pending_and_recovers_on_rerun(
 
     # 第二次：台账恢复，重跑时由 _sync_pending_ledger_registrations 补注册，
     # 保证台账不因上次失败而永久缺记录
-    monkeypatch.setattr(
-        monitor_index_service, "_update_unified_ledger_after_archive", real_update
-    )
+    monkeypatch.setattr(monitor_index_service, "_update_unified_ledger_after_archive", real_update)
     update_monitor_after_archive(paths, merged_archive_dir=batch_dir)
 
     assert repository.get_meta("ledger_pending_sync") in (None, "[]")

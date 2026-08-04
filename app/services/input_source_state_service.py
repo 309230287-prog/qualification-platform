@@ -80,10 +80,7 @@ def load_current_input_source(paths: ProjectPaths) -> InputSourceState | None:
         workspace_directory=Path(payload["workspace_directory"]),
         delivery_batch_id=payload.get("delivery_batch_id"),
         source_files=(
-            {
-                str(name): str(path)
-                for name, path in dict(payload.get("source_files") or {}).items()
-            }
+            {str(name): str(path) for name, path in dict(payload.get("source_files") or {}).items()}
             or None
         ),
     )

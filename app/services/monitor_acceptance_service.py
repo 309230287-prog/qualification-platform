@@ -107,9 +107,7 @@ def _evaluate_sample(connection, sample: AcceptanceSample, *, source_root: Path 
     product_id = str(document["product_id"])
     ledger_sha = str(document["sha256"])
     if ledger_sha != sample.sha256:
-        mismatches.append(
-            f"文件SHA-256不一致：期望 {sample.sha256}，实际 {ledger_sha}。"
-        )
+        mismatches.append(f"文件SHA-256不一致：期望 {sample.sha256}，实际 {ledger_sha}。")
     if source_root is not None:
         source_path = (source_root / sample.relative_path).resolve()
         if not source_path.is_file():
@@ -134,8 +132,7 @@ def _evaluate_sample(connection, sample: AcceptanceSample, *, source_root: Path 
     expected_types = set(sample.expected_certificate_types)
     if actual_types != expected_types:
         mismatches.append(
-            "证件类型不一致：期望 "
-            f"{_joined(expected_types)}，实际 {_joined(actual_types)}。"
+            f"证件类型不一致：期望 {_joined(expected_types)}，实际 {_joined(actual_types)}。"
         )
 
     for key, expected in sample.expected_fields.items():

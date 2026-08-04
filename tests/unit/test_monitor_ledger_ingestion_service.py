@@ -256,8 +256,7 @@ def test_persists_all_pages_for_merged_production_category_evidence(
             MonitorPageText(
                 page_number=1,
                 text=(
-                    "食品生产许可证\n生产者名称 广州示例食品有限公司\n"
-                    "许可证编号 SC12345678901234"
+                    "食品生产许可证\n生产者名称 广州示例食品有限公司\n许可证编号 SC12345678901234"
                 ),
             ),
             MonitorPageText(
@@ -1231,7 +1230,6 @@ def test_company_match_uses_report_party_role_instead_of_row_order(
     )
 
 
-
 def test_persists_food_and_report_special_field_candidates(tmp_path: Path) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
     document_version_id = _new_document_version(ledger)
@@ -1249,12 +1247,7 @@ def test_persists_food_and_report_special_field_candidates(tmp_path: Path) -> No
         ),
         MonitorPageText(
             page_number=2,
-            text=(
-                "检测报告\n"
-                "报告编号：GZJC-2026-0018\n"
-                "样品名称：大白菜\n"
-                "签发日期：2026-07-20"
-            ),
+            text=("检测报告\n报告编号：GZJC-2026-0018\n样品名称：大白菜\n签发日期：2026-07-20"),
         ),
     ]
 
@@ -1319,19 +1312,13 @@ def test_license_number_case_variants_merge_into_one_selected_candidate(
             WHERE field_type='license_number'"""
         ).fetchall()
 
-    assert [tuple(row) for row in rows] == [
-        ("SC11144080300057", "selected")
-    ]
+    assert [tuple(row) for row in rows] == [("SC11144080300057", "selected")]
 
 
 def test_persists_company_roles_and_matching_ocr_boxes(tmp_path: Path) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
     document_version_id = _new_document_version(ledger)
-    text = (
-        "检测报告\n"
-        "委托单位：广州采购有限公司\n"
-        "生产单位：佛山生产有限公司"
-    )
+    text = "检测报告\n委托单位：广州采购有限公司\n生产单位：佛山生产有限公司"
     layout = [
         {
             "text": "检测报告",
@@ -1402,18 +1389,12 @@ def test_field_candidates_never_cross_certificate_sections(tmp_path: Path) -> No
             MonitorPageText(
                 page_number=1,
                 text=(
-                    "食品生产许可证\n"
-                    "许可证编号：SC12345678901234\n"
-                    "发证机关：广州市市场监督管理局"
+                    "食品生产许可证\n许可证编号：SC12345678901234\n发证机关：广州市市场监督管理局"
                 ),
             ),
             MonitorPageText(
                 page_number=2,
-                text=(
-                    "检测报告\n"
-                    "报告编号：GZJC-2026-0018\n"
-                    "委托单位：广州采购有限公司"
-                ),
+                text=("检测报告\n报告编号：GZJC-2026-0018\n委托单位：广州采购有限公司"),
             ),
         ],
         rule_version="monitor-rules-v18",

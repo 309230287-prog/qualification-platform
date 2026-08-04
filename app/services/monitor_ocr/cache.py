@@ -94,9 +94,7 @@ class MonitorOcrCacheService:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         self._acquire_lock(lock_path, writer_token)
 
-        temp_path = cache_path.parent / (
-            f"{cache_profile_id}.{writer_token}.{uuid4()}.tmp"
-        )
+        temp_path = cache_path.parent / (f"{cache_profile_id}.{writer_token}.{uuid4()}.tmp")
         try:
             serialized = json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2)
             temp_path.write_text(serialized, encoding="utf-8")

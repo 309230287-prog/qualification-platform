@@ -15,7 +15,6 @@ from app.services.monitor_incremental_processing_service import (
     ensure_published_monitor_rule_version,
     prepare_incremental_document,
 )
-from app.services.monitor_ledger_ingestion_service import persist_monitor_document_evidence
 from app.services.monitor_product_bag_ingestion_service import (
     ProductBagIngestionResult,
     ingest_completed_archives_as_product_bags,
@@ -196,9 +195,7 @@ def start_scan_task_item(
     return MonitorScanTaskItem(
         task_item_id=str(item["task_item_id"]),
         document_version_id=(
-            None
-            if item["document_version_id"] is None
-            else str(item["document_version_id"])
+            None if item["document_version_id"] is None else str(item["document_version_id"])
         ),
         attempt_count=attempt_count,
     )
@@ -276,9 +273,13 @@ def request_scan_task_stop(
             WHERE task_id=? AND task_status NOT IN ('completed', 'completed_with_failures')""",
             (task_id,),
         ).rowcount
-        if changed == 0 and connection.execute(
-            "SELECT 1 FROM monitor_tasks WHERE task_id=?", (task_id,)
-        ).fetchone() is None:
+        if (
+            changed == 0
+            and connection.execute(
+                "SELECT 1 FROM monitor_tasks WHERE task_id=?", (task_id,)
+            ).fetchone()
+            is None
+        ):
             raise ValueError(f"扫描任务不存在：{task_id}")
         _refresh_task_aggregates(connection, task_id, preserve_stopped=True)
     return fetch_scan_task_progress(ledger, task_id=task_id)
@@ -509,11 +510,7 @@ def run_product_bag_scan_task(
         finally:
             # 每处理完一份（成功/失败/跳过/异常）都更新界面进度
             progress = fetch_scan_task_progress(ledger, task_id=task_id)
-            done = (
-                progress.completed_items
-                + progress.failed_items
-                + progress.skipped_items
-            )
+            done = progress.completed_items + progress.failed_items + progress.skipped_items
             monitor_status_service.report(
                 task_id,
                 stage="扫描产品档案袋",
@@ -644,9 +641,7 @@ def _refresh_task_aggregates(
         completed_at = None
         idle_stage = "stopped"
     elif remaining == 0:
-        task_status = (
-            "completed_with_failures" if counts.get("failed", 0) else "completed"
-        )
+        task_status = "completed_with_failures" if counts.get("failed", 0) else "completed"
         completed_at = "CURRENT_TIMESTAMP"
         idle_stage = "completed"
     else:
@@ -661,7 +656,7 @@ def _refresh_task_aggregates(
             lease_owner=CASE WHEN ?=1 THEN NULL ELSE lease_owner END,
             lease_expires_at=CASE WHEN ?=1 THEN NULL ELSE lease_expires_at END,
             heartbeat_at=CURRENT_TIMESTAMP,
-            completed_at={completed_at or 'NULL'}, updated_at=CURRENT_TIMESTAMP
+            completed_at={completed_at or "NULL"}, updated_at=CURRENT_TIMESTAMP
         WHERE task_id=?""",
         (
             counts.get("completed", 0),
@@ -843,6 +838,4 @@ def _now_iso() -> str:
 
 
 def _shift_seconds(base: str, seconds: int) -> str:
-    return (datetime.fromisoformat(base) + timedelta(seconds=seconds)).isoformat(
-        timespec="seconds"
-    )
+    return (datetime.fromisoformat(base) + timedelta(seconds=seconds)).isoformat(timespec="seconds")

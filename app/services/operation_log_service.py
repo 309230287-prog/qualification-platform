@@ -49,9 +49,7 @@ class OperationLogService:
 
     @staticmethod
     def _clean(value: str) -> str:
-        normalized = " ".join(
-            str(value).replace("\r", "  ").replace("\n", "  ").split()
-        )
+        normalized = " ".join(str(value).replace("\r", "  ").replace("\n", "  ").split())
         return _SENSITIVE_LOG_VALUE.sub(
             lambda match: f"{match.group(1)}=[敏感字段]",
             normalized,

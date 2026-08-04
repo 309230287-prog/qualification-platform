@@ -66,9 +66,7 @@ def _log_operation(
     detail: str = "",
 ) -> None:
     try:
-        operation_log_service.append(
-            paths.root, action=action, outcome=outcome, detail=detail
-        )
+        operation_log_service.append(paths.root, action=action, outcome=outcome, detail=detail)
     except OSError:
         pass
 
@@ -124,9 +122,7 @@ def retry_task(sync_id: str) -> SyncTaskResponse:
             detail=f"sync_id={sync_id}; reason=同步任务不存在",
         )
         raise AppError(code="SYNC_TASK_NOT_FOUND", message="同步任务不存在。", status_code=404)
-    detail = (
-        f"sync_id={sync_id}; target={task.target.value}; batch={task.batch_name}"
-    )
+    detail = f"sync_id={sync_id}; target={task.target.value}; batch={task.batch_name}"
     _log_operation(paths, action="重试资料库同步", outcome="started", detail=detail)
     try:
         result = retry_sync_task(paths, sync_id, _adapter(paths, task.target))

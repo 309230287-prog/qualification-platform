@@ -58,4 +58,9 @@ def test_snapshot_formal_data_records_sha_size_and_schema_counts(tmp_path: Path)
     assert entry["sha256"]
     assert entry["size"] > 0
     assert entry["sqlite"]["table_counts"]["demo"] == 1
-    assert json.loads((tmp_path / "formal-snapshot.json").read_text(encoding="utf-8"))["database_count"] == 1
+    assert (
+        json.loads((tmp_path / "formal-snapshot.json").read_text(encoding="utf-8"))[
+            "database_count"
+        ]
+        == 1
+    )

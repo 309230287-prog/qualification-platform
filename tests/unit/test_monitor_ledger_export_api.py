@@ -251,9 +251,9 @@ async def test_monitor_ledger_export_returns_xlsx_and_records_operation_log(
     workbook = load_workbook(BytesIO(response.content), read_only=True)
     assert workbook.active["A2"].value == "大白菜"
     # 导出跟随页面筛选：请求携带的状态筛选应传给过滤器
-    assert captured_filters == [
-        monitor_api.LedgerExportFilters(status=("expired",))
-    ], "导出应继承页面状态筛选"
+    assert captured_filters == [monitor_api.LedgerExportFilters(status=("expired",))], (
+        "导出应继承页面状态筛选"
+    )
     operation_log = (project_root / "系统数据" / "logs" / "operation.log").read_text(
         encoding="utf-8"
     )
@@ -582,7 +582,9 @@ async def test_shadow_official_export_returns_snapshot_headers_and_anomaly_sheet
     workbook = load_workbook(BytesIO(response.content), read_only=True)
     assert "异常与待确认" in workbook.sheetnames
     anomaly_rows = list(workbook["异常与待确认"].iter_rows(values_only=True))
-    joined = "\n".join(" | ".join("" if value is None else str(value) for value in row) for row in anomaly_rows)
+    joined = "\n".join(
+        " | ".join("" if value is None else str(value) for value in row) for row in anomaly_rows
+    )
     assert "未形成可用证件" in joined
     assert "OCR运行失败" in joined
 

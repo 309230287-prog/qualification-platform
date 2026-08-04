@@ -19,8 +19,7 @@ from app.services.monitor_scan_snapshot_service import (
     run_product_bag_scan_task,
     start_scan_task_item,
 )
-from app.services.unified_ledger_service import UnifiedLedger
-from app.services.unified_ledger_service import unified_ledger_path
+from app.services.unified_ledger_service import UnifiedLedger, unified_ledger_path
 
 
 def _write_pdf(path: Path, payload: bytes) -> None:
@@ -431,9 +430,7 @@ def test_scan_executor_marks_item_failed_when_required_ocr_crashes(tmp_path: Pat
         failure = connection.execute(
             "SELECT failure_code, failure_message FROM monitor_task_items"
         ).fetchone()
-        extraction = connection.execute(
-            "SELECT error_message FROM page_extractions"
-        ).fetchone()
+        extraction = connection.execute("SELECT error_message FROM page_extractions").fetchone()
     assert failure[0] == "OCR_RUNTIME_FAILED"
     assert "第1页" in failure[1]
     assert extraction[0] == "OCR运行依赖加载失败"
@@ -498,7 +495,5 @@ def test_scan_executor_rejects_blank_page_without_ocr_attempt(tmp_path: Path) ->
     assert result.task_status == "completed_with_failures"
     assert result.failed_items == 1
     with ledger.connect() as connection:
-        failure = connection.execute(
-            "SELECT failure_code FROM monitor_task_items"
-        ).fetchone()
+        failure = connection.execute("SELECT failure_code FROM monitor_task_items").fetchone()
     assert failure[0] == "PAGE_TEXT_INCOMPLETE"

@@ -268,10 +268,7 @@ def test_run_rescan_tasks_keeps_input_order_and_writes_checkpoints(
 ) -> None:
     source = tmp_path / "source.pdf"
     expected_hash = _write_pdf(source)
-    tasks = [
-        OcrRescanTask(f"TASK-{index}", source, 1, expected_hash)
-        for index in range(3)
-    ]
+    tasks = [OcrRescanTask(f"TASK-{index}", source, 1, expected_hash) for index in range(3)]
 
     def fake_processor(task: OcrRescanTask):
         return process_ocr_rescan_task(
@@ -307,12 +304,8 @@ def test_run_rescan_tasks_keeps_input_order_and_writes_checkpoints(
         "000002.json",
         "000003.json",
     ]
-    assert json.loads(page_files[1].read_text(encoding="utf-8"))["text"] == (
-        "文字-TASK-1"
-    )
-    summary = json.loads(
-        (tmp_path / "output" / "batch-summary.json").read_text(encoding="utf-8")
-    )
+    assert json.loads(page_files[1].read_text(encoding="utf-8"))["text"] == ("文字-TASK-1")
+    summary = json.loads((tmp_path / "output" / "batch-summary.json").read_text(encoding="utf-8"))
     assert summary["total_count"] == 3
     assert summary["passed_count"] == 3
     assert summary["failed_count"] == 0
@@ -339,10 +332,7 @@ def test_run_rescan_tasks_reports_progress_and_stops_before_remaining_pages(
 ) -> None:
     source = tmp_path / "source.pdf"
     expected_hash = _write_pdf(source)
-    tasks = [
-        OcrRescanTask(f"TASK-{index}", source, 1, expected_hash)
-        for index in range(3)
-    ]
+    tasks = [OcrRescanTask(f"TASK-{index}", source, 1, expected_hash) for index in range(3)]
     completed: list[str] = []
 
     def fake_processor(task: OcrRescanTask) -> OcrRescanResult:
@@ -362,9 +352,7 @@ def test_run_rescan_tasks_reports_progress_and_stops_before_remaining_pages(
         output_dir=tmp_path / "output",
         max_workers=1,
         task_processor=fake_processor,
-        progress_callback=lambda result, _completed, _total: completed.append(
-            result.task_id
-        ),
+        progress_callback=lambda result, _completed, _total: completed.append(result.task_id),
         should_cancel=lambda: bool(completed),
     )
 
@@ -428,10 +416,7 @@ def test_plan_key_page_followups_only_rescans_direction_anomalies(
         for page_number in range(2, 5)
     )
     vertical_layout = json.dumps(
-        [
-            {"text": f"竖排{index}", "box": [[1, 1], [2, 1], [2, 9], [1, 9]]}
-            for index in range(8)
-        ],
+        [{"text": f"竖排{index}", "box": [[1, 1], [2, 1], [2, 9], [1, 9]]} for index in range(8)],
         ensure_ascii=False,
     )
     results = (

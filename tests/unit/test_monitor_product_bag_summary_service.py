@@ -298,9 +298,7 @@ def test_summary_distinguishes_current_and_historical_certificate_versions(
 def test_summary_keeps_multiple_same_type_slots_separate(tmp_path: Path) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
     product_id, version_id, _document_id = _new_bag(ledger)
-    first_id = ledger.add_certificate_instance(
-        version_id, certificate_type="inspection_report"
-    )
+    first_id = ledger.add_certificate_instance(version_id, certificate_type="inspection_report")
     ledger.link_certificate_to_product_slot(
         product_id,
         slot_type="inspection_report",
@@ -312,9 +310,7 @@ def test_summary_keeps_multiple_same_type_slots_separate(tmp_path: Path) -> None
         slot_type="inspection_report",
         logical_key="report-2",
     )
-    second_id = ledger.add_certificate_instance(
-        version_id, certificate_type="inspection_report"
-    )
+    second_id = ledger.add_certificate_instance(version_id, certificate_type="inspection_report")
     with pytest.raises(ValueError, match="不唯一"):
         ledger.link_certificate_to_product_slot(
             product_id,
@@ -332,9 +328,7 @@ def test_summary_keeps_multiple_same_type_slots_separate(tmp_path: Path) -> None
     summary = fetch_product_bag_summary(ledger, product_id=product_id)
 
     assert summary is not None
-    report_slots = [
-        slot for slot in summary.slots if slot.slot_type == "inspection_report"
-    ]
+    report_slots = [slot for slot in summary.slots if slot.slot_type == "inspection_report"]
     assert len(report_slots) == 2
     assert [slot.certificate_id for slot in report_slots] == [first_id, second_id]
     assert [slot.current_version.certificate_id for slot in report_slots] == [
@@ -378,7 +372,7 @@ def test_summary_lists_pending_page_region_without_hiding_other_regions(
         version_id,
         page_number=3,
         region_order=1,
-        bounding_box_json='[[0,0],[50,0],[50,50],[0,50]]',
+        bounding_box_json="[[0,0],[50,0],[50,50],[0,50]]",
         classification_status="pending",
     )
     ledger.add_unclassified_page(
@@ -394,7 +388,7 @@ def test_summary_lists_pending_page_region_without_hiding_other_regions(
         version_id,
         page_number=2,
         region_order=1,
-        bounding_box_json='[[0,0],[100,0],[100,100],[0,100]]',
+        bounding_box_json="[[0,0],[100,0],[100,100],[0,100]]",
         certificate_type="business_license",
         classification_status="automatic",
     )
@@ -403,7 +397,7 @@ def test_summary_lists_pending_page_region_without_hiding_other_regions(
         version_id,
         page_number=2,
         region_order=2,
-        bounding_box_json='[[100,0],[200,0],[200,100],[100,100]]',
+        bounding_box_json="[[100,0],[200,0],[200,100],[100,100]]",
         classification_status="pending",
     )
     ledger.add_unclassified_page(
@@ -425,12 +419,15 @@ def test_summary_lists_pending_page_region_without_hiding_other_regions(
     assert pending.page_number == 2
     assert pending.page_region_id == pending_region_id
     assert pending.pending_reason == "同页第二份资料类型不明确"
-    assert pending.bounding_box_json == '[[100,0],[200,0],[200,100],[100,100]]'
+    assert pending.bounding_box_json == "[[100,0],[200,0],[200,100],[100,100]]"
     with ledger.connect() as connection:
-        assert connection.execute(
-            """SELECT COUNT(*) FROM page_regions
+        assert (
+            connection.execute(
+                """SELECT COUNT(*) FROM page_regions
             WHERE processing_run_id='RUN-1' AND page_number=2"""
-        ).fetchone()[0] == 2
+            ).fetchone()[0]
+            == 2
+        )
 
 
 def test_assign_pending_region_to_current_product_certificate_with_audit(
@@ -469,7 +466,7 @@ def test_assign_pending_region_to_current_product_certificate_with_audit(
         version_id,
         page_number=2,
         region_order=1,
-        bounding_box_json='[[10,20],[110,20],[110,120],[10,120]]',
+        bounding_box_json="[[10,20],[110,20],[110,120],[10,120]]",
         classification_status="pending",
     )
     ledger.add_unclassified_page(
@@ -522,7 +519,7 @@ def test_assign_pending_region_to_current_product_certificate_with_audit(
     assert tuple(segment) == (
         certificate_id,
         2,
-        '[[10,20],[110,20],[110,120],[10,120]]',
+        "[[10,20],[110,20],[110,120],[10,120]]",
         "manual_assigned",
     )
     assert tuple(region) == (None, "pending")

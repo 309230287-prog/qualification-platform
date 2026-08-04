@@ -34,14 +34,12 @@ def main() -> int:
     )
     passed = sum(result.status == "passed" for result in results)
     if args.evidence_db is not None:
-        routing, followups, routing_path, followup_path = (
-            finalize_key_page_first_pass(
-                database_path=args.evidence_db.resolve(),
-                tasks=tasks,
-                results=results,
-                output_dir=args.output_dir.resolve(),
-                source_root=args.source_root.resolve(),
-            )
+        routing, followups, routing_path, followup_path = finalize_key_page_first_pass(
+            database_path=args.evidence_db.resolve(),
+            tasks=tasks,
+            results=results,
+            output_dir=args.output_dir.resolve(),
+            source_root=args.source_root.resolve(),
         )
         print(
             f"routed_pages={len(routing)} followup_pages={len(followups)} "

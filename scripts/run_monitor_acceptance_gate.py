@@ -4,7 +4,6 @@ import argparse
 import json
 from pathlib import Path
 
-
 DEFAULT_THRESHOLDS = {
     "sample_pass_rate_min": 1.0,
     "classification_accuracy_min": 0.95,
@@ -32,29 +31,38 @@ def run_monitor_acceptance_gate(
     false_auto_release_count = int(quality.get("false_auto_release_count") or 0)
     truth_page_count = int(quality.get("truth_page_count") or 0)
     sample_pass_rate = round(passed_samples / total_samples, 6) if total_samples else 0.0
-    system_error_pending_rate = round(
-        false_auto_release_count / truth_page_count,
-        6,
-    ) if truth_page_count else 0.0
+    system_error_pending_rate = (
+        round(
+            false_auto_release_count / truth_page_count,
+            6,
+        )
+        if truth_page_count
+        else 0.0
+    )
     measured = {
         "sample_pass_rate": sample_pass_rate,
         "classification_accuracy": _float_or_none(quality.get("classification_accuracy")),
         "subtype_exact_accuracy": _float_or_none(quality.get("subtype_exact_accuracy")),
         "automatic_coverage_rate": _float_or_none(quality.get("automatic_coverage_rate")),
         "pending_rate": _float_or_none(quality.get("pending_rate")),
-        "page_excel_consistency_rate": _float_or_none(
-            quality.get("page_excel_consistency_rate")
-        ),
+        "page_excel_consistency_rate": _float_or_none(quality.get("page_excel_consistency_rate")),
         "date_rule_accuracy": _float_or_none(quality.get("date_rule_accuracy")),
         "system_error_pending_rate": system_error_pending_rate,
     }
 
     failed_checks: list[str] = []
-    if not bool(acceptance_payload.get("all_passed")) or sample_pass_rate < locked_thresholds["sample_pass_rate_min"]:
+    if (
+        not bool(acceptance_payload.get("all_passed"))
+        or sample_pass_rate < locked_thresholds["sample_pass_rate_min"]
+    ):
         failed_checks.append("sample_pass_rate")
-    if (measured["classification_accuracy"] or 0.0) < locked_thresholds["classification_accuracy_min"]:
+    if (measured["classification_accuracy"] or 0.0) < locked_thresholds[
+        "classification_accuracy_min"
+    ]:
         failed_checks.append("classification_accuracy")
-    if (measured["subtype_exact_accuracy"] or 0.0) < locked_thresholds["subtype_exact_accuracy_min"]:
+    if (measured["subtype_exact_accuracy"] or 0.0) < locked_thresholds[
+        "subtype_exact_accuracy_min"
+    ]:
         failed_checks.append("subtype_exact_accuracy")
     if (measured["page_excel_consistency_rate"] or 0.0) < locked_thresholds[
         "page_excel_consistency_rate_min"

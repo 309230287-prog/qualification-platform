@@ -569,8 +569,15 @@ class DeliveryBatchService:
                 reason,archive_name,file_path,created_at
                 ) VALUES(?,?,?,?,?,?,?,?,?)""",
                 (
-                    record_id, batch_id, request_item_id, original_name, category,
-                    reason, archive_name, file_path, now,
+                    record_id,
+                    batch_id,
+                    request_item_id,
+                    original_name,
+                    category,
+                    reason,
+                    archive_name,
+                    file_path,
+                    now,
                 ),
             )
             if request_item_id:
@@ -619,12 +626,8 @@ class DeliveryBatchService:
             try:
                 decision = evaluate_qualification_paths(self.paths, [source])[0]
                 if not decision.selectable:
-                    raise DeliveryBatchError(
-                        decision.restriction_message or "该资质当前禁止交付。"
-                    )
-                expected_hash = self._document_version_hash(
-                    selection.document_version_id
-                )
+                    raise DeliveryBatchError(decision.restriction_message or "该资质当前禁止交付。")
+                expected_hash = self._document_version_hash(selection.document_version_id)
                 actual_hash = _sha256(source)
                 if actual_hash != expected_hash:
                     raise DeliveryBatchError(
@@ -678,9 +681,7 @@ class DeliveryBatchService:
                     raise DeliveryBatchError(
                         decision.restriction_message or "该资质当前禁止盖章交付。"
                     )
-                expected_hash = self._document_version_hash(
-                    selection.merged_document_version_id
-                )
+                expected_hash = self._document_version_hash(selection.merged_document_version_id)
                 actual_hash = _sha256(source)
                 if actual_hash != expected_hash:
                     raise DeliveryBatchError(
@@ -721,8 +722,7 @@ class DeliveryBatchService:
                 [(now, selection.selection_id) for selection in valid],
             )
             connection.execute(
-                "UPDATE delivery_batches SET status='awaiting_stamp',updated_at=? "
-                "WHERE batch_id=?",
+                "UPDATE delivery_batches SET status='awaiting_stamp',updated_at=? WHERE batch_id=?",
                 (now, batch_id),
             )
         return RestampHandoffResult(
@@ -752,8 +752,7 @@ class DeliveryBatchService:
         stamp_name = stamped_archive.parent.name
         archive_batch_name = stamped_archive.name
         failures = {
-            str(name).casefold(): str(reason)
-            for name, reason in (failed_files or {}).items()
+            str(name).casefold(): str(reason) for name, reason in (failed_files or {}).items()
         }
         candidates = [
             selection
@@ -786,8 +785,7 @@ class DeliveryBatchService:
                 )[0]
                 if not source_decision.selectable:
                     raise DeliveryBatchError(
-                        source_decision.restriction_message
-                        or "来源合并资质当前禁止交付。"
+                        source_decision.restriction_message or "来源合并资质当前禁止交付。"
                     )
                 if not stamped_path.is_file():
                     raise DeliveryBatchError(f"盖章归档缺少文件：{file_name}")
@@ -857,8 +855,7 @@ class DeliveryBatchService:
     def _clear_missing_result(self, request_item_id: str, category: str) -> None:
         with self.ledger.connect() as connection:
             connection.execute(
-                "DELETE FROM delivery_not_delivered_items "
-                "WHERE request_item_id=? AND category=?",
+                "DELETE FROM delivery_not_delivered_items WHERE request_item_id=? AND category=?",
                 (request_item_id, category),
             )
 
@@ -872,9 +869,9 @@ class DeliveryBatchService:
                 "SELECT batch_id FROM delivery_batches WHERE output_directory=?",
                 (str(candidate),),
             ).fetchone()
-        if (
-            owner is not None and str(owner[0]) != batch.batch_id
-        ) or (owner is None and candidate.exists()):
+        if (owner is not None and str(owner[0]) != batch.batch_id) or (
+            owner is None and candidate.exists()
+        ):
             candidate = self.paths.delivery_files / f"{base_name}_{batch.batch_id[-8:]}"
         return candidate
 
@@ -912,9 +909,7 @@ class DeliveryBatchService:
                 (reason, now, selection_id),
             )
 
-    def _replace_direct_failure(
-        self, selection: DeliverySelection, reason: str
-    ) -> None:
+    def _replace_direct_failure(self, selection: DeliverySelection, reason: str) -> None:
         category = _direct_failure_category(reason)
         self._clear_direct_failures(selection.request_item_id)
         item = self._require_request_item(selection.batch_id, selection.request_item_id)
@@ -1031,9 +1026,12 @@ class DeliveryBatchService:
         if row is None:
             return None
         return DeliveryBatch(
-            batch_id=str(row["batch_id"]), display_name=str(row["display_name"]),
-            status=str(row["status"]), output_directory=row["output_directory"],
-            created_at=str(row["created_at"]), updated_at=str(row["updated_at"]),
+            batch_id=str(row["batch_id"]),
+            display_name=str(row["display_name"]),
+            status=str(row["status"]),
+            output_directory=row["output_directory"],
+            created_at=str(row["created_at"]),
+            updated_at=str(row["updated_at"]),
             completed_at=row["completed_at"],
             request_items=tuple(self._request_items(batch_id)),
             selections=tuple(self._selections(batch_id)),
@@ -1126,9 +1124,7 @@ class DeliveryBatchService:
         path = path.resolve()
         digest = _sha256(path)
         relative = path.relative_to(self.paths.completed_archives.resolve()).as_posix()
-        batch_id = _stable_id(
-            "BATCH", "local", "stamped", stamp_name, archive_batch_name
-        )
+        batch_id = _stable_id("BATCH", "local", "stamped", stamp_name, archive_batch_name)
         document_id = _stable_id("DOC", "local", "stamped", relative)
         now = _now()
         with self.ledger.connect() as connection:
@@ -1153,9 +1149,19 @@ class DeliveryBatchService:
                 ON CONFLICT(document_id) DO UPDATE SET file_path=excluded.file_path,
                 file_size=excluded.file_size,sha256=excluded.sha256,updated_at=excluded.updated_at""",
                 (
-                    document_id, batch_id, "stamped", stamp_name,
-                    path.name, display_name, normalized_name,
-                    product_code, str(path), path.stat().st_size, digest, now, now,
+                    document_id,
+                    batch_id,
+                    "stamped",
+                    stamp_name,
+                    path.name,
+                    display_name,
+                    normalized_name,
+                    product_code,
+                    str(path),
+                    path.stat().st_size,
+                    digest,
+                    now,
+                    now,
                 ),
             )
         version_id = self.ledger.register_document_version(
@@ -1166,15 +1172,26 @@ class DeliveryBatchService:
                 """INSERT OR IGNORE INTO document_locations (
                 location_id,document_version_id,repository_id,batch_id,relative_path,
                 document_role,observed_at,is_available) VALUES(?,?,?,?,?,'stamped_archive',?,1)""",
-                (_stable_id("LOC", version_id, "local", relative, "stamped_archive"),
-                 version_id, "local", batch_id, relative, now),
+                (
+                    _stable_id("LOC", version_id, "local", relative, "stamped_archive"),
+                    version_id,
+                    "local",
+                    batch_id,
+                    relative,
+                    now,
+                ),
             )
             connection.execute(
                 """INSERT OR IGNORE INTO product_document_relations (
                 relation_id,product_id,document_version_id,batch_id,relation_type,is_active,created_at
                 ) VALUES(?,?,?,?, 'stamped_archive',1,?)""",
-                (_stable_id("PRODREL", product_id, version_id, batch_id, "stamped_archive"),
-                 product_id, version_id, batch_id, now),
+                (
+                    _stable_id("PRODREL", product_id, version_id, batch_id, "stamped_archive"),
+                    product_id,
+                    version_id,
+                    batch_id,
+                    now,
+                ),
             )
         return document_id, version_id
 
@@ -1374,9 +1391,7 @@ def _safe_file_name(value: str) -> str:
 
 def _validate_delivery_output_directory(paths: ProjectPaths, candidate: Path) -> None:
     application_directory = _application_directory()
-    if candidate == application_directory or candidate.is_relative_to(
-        application_directory
-    ):
+    if candidate == application_directory or candidate.is_relative_to(application_directory):
         raise DeliveryBatchError("交付输出目录不能设置在程序安装目录中。")
     protected_roots = (
         paths.original_documents,
@@ -1413,9 +1428,7 @@ def _copy_verified_file(source: Path, target: Path, *, expected_hash: str) -> bo
         if _sha256(temporary) != expected_hash:
             raise OSError(f"复制后校验失败：{source.name}")
         if _sha256(source) != expected_hash:
-            raise DeliveryBatchError(
-                f"复制过程中归档文件内容发生变化：{source.name}，请重新选择。"
-            )
+            raise DeliveryBatchError(f"复制过程中归档文件内容发生变化：{source.name}，请重新选择。")
         if target.exists():
             if target.is_file() and _sha256(target) == expected_hash:
                 return False

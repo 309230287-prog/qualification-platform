@@ -164,11 +164,7 @@ def fetch_product_bag_summary(
                 _field_candidates(connection, str(certificate_id)) if certificate_id else ()
             )
             locked_fields = tuple(
-                sorted(
-                    candidate.field_type
-                    for candidate in candidates
-                    if candidate.manual_locked
-                )
+                sorted(candidate.field_type for candidate in candidates if candidate.manual_locked)
             )
             slots.append(
                 ProductCertificateSlotSummary(
@@ -291,7 +287,9 @@ def fetch_product_bag_summary(
         product_name=str(product["display_name"]),
         document_version_id=str(product["document_version_id"]),
         current_result_version=(
-            None if binding is None or binding["run_product_id"] is None else str(binding["run_product_id"])
+            None
+            if binding is None or binding["run_product_id"] is None
+            else str(binding["run_product_id"])
         ),
         current_result_row_version=0 if binding is None else int(binding["row_version"]),
         slots=tuple(slots),
@@ -320,9 +318,7 @@ def fetch_product_bag_summary(
                     None if row["page_region_id"] is None else str(row["page_region_id"])
                 ),
                 bounding_box_json=(
-                    None
-                    if row["bounding_box_json"] is None
-                    else str(row["bounding_box_json"])
+                    None if row["bounding_box_json"] is None else str(row["bounding_box_json"])
                 ),
                 pending_reason=str(row["pending_reason"]),
                 review_status=str(row["review_status"]),
@@ -340,9 +336,7 @@ def fetch_product_bag_summary(
                     None if row["page_region_id"] is None else str(row["page_region_id"])
                 ),
                 bounding_box_json=(
-                    None
-                    if row["bounding_box_json"] is None
-                    else str(row["bounding_box_json"])
+                    None if row["bounding_box_json"] is None else str(row["bounding_box_json"])
                 ),
                 pending_reason=str(row["pending_reason"]),
                 certificate_id=str(row["certificate_id"]),
@@ -446,15 +440,11 @@ def _field_candidates(
                 field_type=str(row["field_type"]),
                 raw_value=None if row["raw_value"] is None else str(row["raw_value"]),
                 normalized_value=(
-                    None
-                    if row["normalized_value"] is None
-                    else str(row["normalized_value"])
+                    None if row["normalized_value"] is None else str(row["normalized_value"])
                 ),
                 decision_status=str(row["decision_status"]),
                 rejection_reason=(
-                    None
-                    if row["rejection_reason"] is None
-                    else str(row["rejection_reason"])
+                    None if row["rejection_reason"] is None else str(row["rejection_reason"])
                 ),
                 score=None if row["score"] is None else float(row["score"]),
                 manual_locked=bool(row["manual_locked"]),

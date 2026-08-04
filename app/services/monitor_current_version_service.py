@@ -79,11 +79,7 @@ def refresh_current_certificate_version(
         ).fetchone()
         if lock is not None:
             locked = next(
-                (
-                    item
-                    for item in candidates
-                    if item.certificate_id == str(lock["certificate_id"])
-                ),
+                (item for item in candidates if item.certificate_id == str(lock["certificate_id"])),
                 None,
             )
             if locked is not None:
@@ -496,9 +492,7 @@ def _candidates(connection, *, slot_id: str) -> list[_Candidate]:
             key_date=_valid_iso_date(row["key_date"]),
             is_current=bool(row["is_current"]),
             prior_selection_reason=(
-                None
-                if row["selection_reason"] is None
-                else str(row["selection_reason"])
+                None if row["selection_reason"] is None else str(row["selection_reason"])
             ),
         )
         for row in rows

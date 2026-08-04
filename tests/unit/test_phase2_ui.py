@@ -82,7 +82,6 @@ async def test_phase2_page_wires_merged_results_into_main_stamp_workflow() -> No
     assert "request_item_id" in script.text
     assert "selection_id" in script.text
     assert (
-        "catalog_document_id: candidate.catalog_document_id || candidate.document_id"
-        in script.text
+        "catalog_document_id: candidate.catalog_document_id || candidate.document_id" in script.text
     )
     assert "file_path: candidate.file_path" in script.text

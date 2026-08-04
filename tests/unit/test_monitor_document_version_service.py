@@ -70,9 +70,7 @@ def test_changed_document_version_requires_fresh_confirmation_and_keeps_history(
     tmp_path: Path,
 ) -> None:
     ledger = UnifiedLedger(tmp_path / "ledger.sqlite3")
-    product_id, old_version, certificate_id, occurrence_id = _seed_existing_product(
-        ledger
-    )
+    product_id, old_version, certificate_id, occurrence_id = _seed_existing_product(ledger)
 
     result = register_changed_document_version(
         ledger,
@@ -175,11 +173,17 @@ def test_registering_same_changed_hash_is_idempotent(tmp_path: Path) -> None:
     assert second.document_version_id == first.document_version_id
     assert second.requires_reconfirmation is False
     with ledger.connect() as connection:
-        assert connection.execute(
-            """SELECT COUNT(*) FROM product_issue_records
+        assert (
+            connection.execute(
+                """SELECT COUNT(*) FROM product_issue_records
             WHERE issue_type='new_document_version_requires_reconfirmation'"""
-        ).fetchone()[0] == 1
-        assert connection.execute(
-            """SELECT COUNT(*) FROM manual_reviews
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            connection.execute(
+                """SELECT COUNT(*) FROM manual_reviews
             WHERE action='new_document_version_requires_reconfirmation'"""
-        ).fetchone()[0] == 1
+            ).fetchone()[0]
+            == 1
+        )

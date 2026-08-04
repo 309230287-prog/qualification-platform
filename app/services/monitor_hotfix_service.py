@@ -136,13 +136,23 @@ def _restore_records(
                 WHERE file_path=?
                 """,
                 (
-                    previous["certificate_type"], previous["key_date"], previous["expiry_date"],
-                    previous["status"], previous["days_until_expiry"], previous["rule_code"],
-                    previous["evidence_page"], previous["evidence_label"],
-                    previous["evidence_text"], previous["evidence_source"],
-                    previous["business_company_name"], previous["report_party_names"],
-                    previous["report_party_fields"], previous["company_match_status"],
-                    previous["company_match_detail"], now_iso, file_path,
+                    previous["certificate_type"],
+                    previous["key_date"],
+                    previous["expiry_date"],
+                    previous["status"],
+                    previous["days_until_expiry"],
+                    previous["rule_code"],
+                    previous["evidence_page"],
+                    previous["evidence_label"],
+                    previous["evidence_text"],
+                    previous["evidence_source"],
+                    previous["business_company_name"],
+                    previous["report_party_names"],
+                    previous["report_party_fields"],
+                    previous["company_match_status"],
+                    previous["company_match_detail"],
+                    now_iso,
+                    file_path,
                 ),
             )
             current.execute(
@@ -163,10 +173,19 @@ def _restore_records(
                 """,
                 [
                     (
-                        file_path, item["sequence"], item["certificate_type"], item["key_date"],
-                        item["expiry_date"], item["status"], item["days_until_expiry"],
-                        item["rule_code"], item["evidence_page"], item["evidence_label"],
-                        item["evidence_text"], item["evidence_source"], now_iso,
+                        file_path,
+                        item["sequence"],
+                        item["certificate_type"],
+                        item["key_date"],
+                        item["expiry_date"],
+                        item["status"],
+                        item["days_until_expiry"],
+                        item["rule_code"],
+                        item["evidence_page"],
+                        item["evidence_label"],
+                        item["evidence_text"],
+                        item["evidence_source"],
+                        now_iso,
                     )
                     for item in details
                 ],
@@ -183,8 +202,12 @@ def _restore_records(
                     WHERE file_path=?
                     """,
                     (
-                        old_cache["file_size"], old_cache["modified_ns"], old_cache["sha256"],
-                        old_cache["extractor_version"], old_cache["page_text_json"], now_iso,
+                        old_cache["file_size"],
+                        old_cache["modified_ns"],
+                        old_cache["sha256"],
+                        old_cache["extractor_version"],
+                        old_cache["page_text_json"],
+                        now_iso,
                         file_path,
                     ),
                 )
@@ -213,7 +236,5 @@ def _meaningful_character_count(payload: str) -> int:
     if not isinstance(pages, list):
         return 0
     return sum(
-        len("".join(str(page.get("text", "")).split()))
-        for page in pages
-        if isinstance(page, dict)
+        len("".join(str(page.get("text", "")).split())) for page in pages if isinstance(page, dict)
     )

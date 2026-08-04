@@ -50,9 +50,7 @@ def _new_product_certificate(
         certificate_type=certificate_type,
     )
     slot_type = (
-        "inspection_report"
-        if certificate_type == "inspection_report"
-        else "business_license"
+        "inspection_report" if certificate_type == "inspection_report" else "business_license"
     )
     occurrence_id = ledger.link_certificate_to_product_slot(
         bag.product_id,
@@ -70,9 +68,7 @@ def test_certificate_reuse_requires_exact_identity_and_preserves_versions(
     first = _new_product_certificate(ledger, "A", certificate_type="business_license")
     second = _new_product_certificate(ledger, "B", certificate_type="business_license")
     changed = _new_product_certificate(ledger, "C", certificate_type="business_license")
-    other_company = _new_product_certificate(
-        ledger, "D", certificate_type="business_license"
-    )
+    other_company = _new_product_certificate(ledger, "D", certificate_type="business_license")
 
     created = ledger.register_certificate_fingerprint(
         first[3],
@@ -108,9 +104,7 @@ def test_certificate_reuse_requires_exact_identity_and_preserves_versions(
     assert not_reused.decision == "created_entity"
     assert not_reused.certificate_entity_id != created.certificate_entity_id
 
-    replacement_id = ledger.add_certificate_instance(
-        first[1], certificate_type="business_license"
-    )
+    replacement_id = ledger.add_certificate_instance(first[1], certificate_type="business_license")
     replacement_occurrence = ledger.link_certificate_to_product_slot(
         first[0],
         slot_type="business_license",
@@ -146,17 +140,22 @@ def test_certificate_reuse_requires_exact_identity_and_preserves_versions(
     assert different_identity.decision == "created_entity"
     assert different_identity.certificate_entity_id != created.certificate_entity_id
     with ledger.connect() as connection:
-        assert connection.execute(
-            """SELECT COUNT(*) FROM certificate_entity_versions
+        assert (
+            connection.execute(
+                """SELECT COUNT(*) FROM certificate_entity_versions
             WHERE certificate_entity_id=?""",
-            (created.certificate_entity_id,),
-        ).fetchone()[0] == 2
-        assert connection.execute(
-            "SELECT COUNT(*) FROM certificate_reuse_candidates"
-        ).fetchone()[0] == 1
-        assert connection.execute(
-            "SELECT COUNT(*) FROM certificate_reuse_relations"
-        ).fetchone()[0] == 1
+                (created.certificate_entity_id,),
+            ).fetchone()[0]
+            == 2
+        )
+        assert (
+            connection.execute("SELECT COUNT(*) FROM certificate_reuse_candidates").fetchone()[0]
+            == 1
+        )
+        assert (
+            connection.execute("SELECT COUNT(*) FROM certificate_reuse_relations").fetchone()[0]
+            == 1
+        )
 
 
 def test_inspection_reports_do_not_reuse_across_products_by_default(

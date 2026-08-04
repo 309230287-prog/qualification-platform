@@ -375,16 +375,12 @@ def bootstrap_admin(request: AdminBootstrapRequest) -> AdminStateResponse:
     try:
         result = _admin_service(paths).bootstrap(request.password)
     except AdminDomainAlreadyInitializedError as exc:
-        _log_operation(
-            paths, action="初始化协同管理员", outcome="warning", detail=str(exc)
-        )
+        _log_operation(paths, action="初始化协同管理员", outcome="warning", detail=str(exc))
         raise AppError(
             code="ADMIN_ALREADY_INITIALIZED", message=str(exc), status_code=409
         ) from None
     except ValueError as exc:
-        _log_operation(
-            paths, action="初始化协同管理员", outcome="failed", detail=str(exc)
-        )
+        _log_operation(paths, action="初始化协同管理员", outcome="failed", detail=str(exc))
         raise AppError(code="ADMIN_PASSWORD_INVALID", message=str(exc), status_code=400) from None
     _admin_service(paths).unlock(request.password)
     _log_operation(
@@ -460,9 +456,7 @@ def update_config(request: RepositoryConfigRequest) -> dict[str, Any]:
             )
         )
     except (OSError, ValueError) as exc:
-        _log_operation(
-            paths, action="保存资料库配置", outcome="failed", detail=str(exc)
-        )
+        _log_operation(paths, action="保存资料库配置", outcome="failed", detail=str(exc))
         raise AppError(
             code="REPOSITORY_CONFIG_INVALID", message=str(exc), status_code=400
         ) from None
@@ -651,9 +645,7 @@ def publish_config() -> PublishResponse:
             failed[repository_id] = str(exc)
     if not published and failed:
         detail = "; ".join(f"{target}={reason}" for target, reason in failed.items())
-        _log_operation(
-            paths, action="发布资料库配置", outcome="failed", detail=detail
-        )
+        _log_operation(paths, action="发布资料库配置", outcome="failed", detail=detail)
         raise AppError(
             code="CONFIG_PUBLISH_FAILED",
             message="管理员配置发布失败：" + "；".join(failed.values()),
@@ -708,7 +700,6 @@ def heartbeat(request: HeartbeatRequest) -> HeartbeatResponse:
         else:
             failures[repository_id] = result.message or result.status.value
     return HeartbeatResponse(written=bool(written), targets=written, failures=failures)
-
 
 
 def _terminal_is_online(timestamp: str, *, now: datetime) -> bool:
@@ -824,15 +815,11 @@ def import_mounted_remote_merged(
         selected = request.selected_directory.resolve(strict=True)
         relative_batch = selected.relative_to(root)
         if len(relative_batch.parts) != 2 or relative_batch.parts[0] != "合并完成":
-            raise WorkspaceImportError(
-                "请选择资料库“合并完成”目录下的日期批次文件夹。"
-            )
+            raise WorkspaceImportError("请选择资料库“合并完成”目录下的日期批次文件夹。")
         selected_pdfs = sorted(
             path.relative_to(root).as_posix()
             for path in selected.iterdir()
-            if path.is_file()
-            and not path.is_symlink()
-            and path.suffix.casefold() == ".pdf"
+            if path.is_file() and not path.is_symlink() and path.suffix.casefold() == ".pdf"
         )
         adapter = _adapter(request.repository_id, root)
         if request.repository_id == "lan":

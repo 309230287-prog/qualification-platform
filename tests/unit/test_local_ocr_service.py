@@ -332,9 +332,7 @@ def test_structure_v3_parses_overall_ocr_evidence(tmp_path: Path) -> None:
     assert result.lines[1].bounds == (1.0, 30.0, 201.0, 50.0)
 
 
-def test_paddle_model_discovery_prefers_configured_root(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_paddle_model_discovery_prefers_configured_root(tmp_path: Path, monkeypatch) -> None:
     configured = tmp_path / "configured"
     bundled = tmp_path / "bundle" / "native" / "ocr"
     configured_paths = _write_fake_paddle_models(configured)
@@ -390,8 +388,7 @@ def test_packaged_models_are_staged_to_ascii_cache_from_non_ascii_install_path(
     assert repaired == discovered
     assert repaired.text_detection.joinpath("inference.json").read_text() == "{}"
     assert any(
-        path.name.endswith(".invalid")
-        for path in repaired.text_detection.parents[2].iterdir()
+        path.name.endswith(".invalid") for path in repaired.text_detection.parents[2].iterdir()
     )
 
 
@@ -406,9 +403,7 @@ def test_ascii_ocr_cache_falls_back_to_program_data_for_non_ascii_user_paths(
     cache = local_ocr_service._ascii_ocr_cache_root()
 
     assert str(cache).isascii()
-    expected = (
-        tmp_path / "program-data" / "QualificationPlatformRuntime" / "ocr-models"
-    ).resolve()
+    expected = (tmp_path / "program-data" / "QualificationPlatformRuntime" / "ocr-models").resolve()
     assert cache == expected
 
 

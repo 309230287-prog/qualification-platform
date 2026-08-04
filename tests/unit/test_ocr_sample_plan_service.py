@@ -136,9 +136,7 @@ def test_create_sample_plan_is_deterministic_disjoint_and_privacy_safe(
     assert plan["groups"]["holdout"]["sealed"] is True
     assert plan["groups"]["problem_analysis"]["sealed"] is False
     assert "sc_signal_on_legacy_unknown" in {
-        flag
-        for sample in groups["problem_analysis"]
-        for flag in sample["selection_flags"]
+        flag for sample in groups["problem_analysis"] for flag in sample["selection_flags"]
     }
 
     labels = json.loads(result.labeling_template_path.read_text(encoding="utf-8"))

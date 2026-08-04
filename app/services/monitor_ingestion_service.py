@@ -207,9 +207,7 @@ def reconcile_monitor_archive_registrations(
     repository_id: str = "local",
 ) -> MonitorArchiveReconcileResult:
     archive_root = (paths.completed_archives / "合并完成").resolve()
-    pdf_paths = sorted(
-        path for path in archive_root.glob("*/*.pdf") if path.is_file()
-    )
+    pdf_paths = sorted(path for path in archive_root.glob("*/*.pdf") if path.is_file())
     outbox = _MonitorArchiveOutbox(monitor_archive_outbox_path(paths))
     outbox.ensure_schema()
     ledger = UnifiedLedger(unified_ledger_path(paths))
@@ -304,7 +302,9 @@ def register_monitor_source(
         if duplicate is not None:
             return MonitorSourceRegistrationResult(
                 registration_event_id=str(duplicate["registration_event_id"]),
-                product_id=None if duplicate["product_id"] is None else str(duplicate["product_id"]),
+                product_id=None
+                if duplicate["product_id"] is None
+                else str(duplicate["product_id"]),
                 document_version_id=(
                     None
                     if duplicate["document_version_id"] is None
@@ -330,7 +330,8 @@ def register_monitor_source(
                 last_error_at, product_id, document_version_id, existing_task_id,
                 payload_json, created_at, updated_at, completed_at, cancelled_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending',
-                      0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, ?, ?, ?, NULL, NULL)""",
+                      0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+                      ?, ?, ?, NULL, NULL)""",
             (
                 registration_event_id,
                 payload["request_content_sha256"],
@@ -459,7 +460,11 @@ def retry_monitor_ingestion_event(
                    resolution_payload_json=?,
                    updated_at=?
                WHERE registration_event_id=?""",
-            (json.dumps({"reason": "manual_retry"}, ensure_ascii=False, sort_keys=True), now, event_id),
+            (
+                json.dumps({"reason": "manual_retry"}, ensure_ascii=False, sort_keys=True),
+                now,
+                event_id,
+            ),
         )
     operation_log_service.append(
         paths.root,
@@ -575,14 +580,18 @@ def process_monitor_ingestion_events(
         try:
             resolution = _resolve_automatic_identity(ledger, claimed)
         except Exception as exc:
-            _mark_event_retry(ledger, event_id=str(claimed["registration_event_id"]), error=str(exc))
+            _mark_event_retry(
+                ledger, event_id=str(claimed["registration_event_id"]), error=str(exc)
+            )
             continue
         if resolution["status"] == "identity_conflict":
             _mark_event_identity_conflict(
                 ledger,
                 event_id=str(claimed["registration_event_id"]),
                 reason=str(resolution["reason"]),
-                candidate_product_ids=tuple(str(item) for item in resolution["candidate_product_ids"]),
+                candidate_product_ids=tuple(
+                    str(item) for item in resolution["candidate_product_ids"]
+                ),
             )
             continue
         _mark_event_completed(
@@ -736,10 +745,7 @@ def _get_monitor_ingestion_event(
     *,
     event_id: str,
 ) -> MonitorIngestionEvent:
-    events = {
-        event.registration_event_id: event
-        for event in list_monitor_ingestion_events(paths)
-    }
+    events = {event.registration_event_id: event for event in list_monitor_ingestion_events(paths)}
     event = events.get(event_id)
     if event is None:
         raise ValueError(f"监控登记事件不存在：{event_id}")
@@ -775,7 +781,8 @@ def _claim_next_event(ledger: UnifiedLedger, *, worker_id: str) -> sqlite3.Row |
                  AND (
                     status='pending'
                     OR (status='failed' AND next_retry_at IS NOT NULL AND next_retry_at<=?)
-                    OR (status='processing' AND lease_expires_at IS NOT NULL AND lease_expires_at<=?)
+                    OR (status='processing' AND lease_expires_at IS NOT NULL
+                       AND lease_expires_at<=?)
                  )""",
             (worker_id, lease_expires_at, now, now, event_id, now, now),
         )
@@ -984,48 +991,23 @@ def _resolve_automatic_identity(
     base_name = _business_name_without_code(display_name, product_code=product_code)
 
     with ledger.connect() as connection:
+        # 只匹配有有效 merged_archive 关系的产品：归并时注册产生的临时产品
+        # （幽灵）没有有效关系，不能参与名称匹配，否则同名的下一份文件会误判冲突。
         candidates = connection.execute(
             """SELECT p.product_id, p.display_name, p.normalized_name, p.product_code
             FROM products p
+            WHERE EXISTS (
+                SELECT 1 FROM product_document_relations r
+                WHERE r.product_id = p.product_id
+                  AND r.relation_type='merged_archive'
+                  AND r.is_active=1
+            )
             ORDER BY p.updated_at, p.product_id"""
         ).fetchall()
 
-    matched_by_code = [
-        row for row in candidates if product_code and str(row["product_code"] or "") == product_code
-    ]
-    if len(matched_by_code) == 1:
-        target = matched_by_code[0]
-        result = _register_document_to_product(
-            ledger,
-            event_row=event_row,
-            target_product_id=str(target["product_id"]),
-            display_name=_display_name_without_code(display_name, product_code=product_code),
-            normalized_name=_normalized_name_without_code(
-                normalized_name,
-                product_code=product_code,
-            ),
-            product_code=product_code,
-            change_reason="rename_by_product_code",
-        )
-        return {
-            "status": "completed",
-            "product_id": result.product_id,
-            "document_version_id": result.document_version_id,
-        }
-    if len(matched_by_code) > 1:
-        return {
-            "status": "identity_conflict",
-            "reason": "同一产品编号对应多个现有产品，无法自动判断。",
-            "candidate_product_ids": tuple(str(row["product_id"]) for row in matched_by_code),
-        }
-    if product_code:
-        result = _register_document_to_product(ledger, event_row=event_row)
-        return {
-            "status": "completed",
-            "product_id": result.product_id,
-            "document_version_id": result.document_version_id,
-        }
-
+    # 数字前缀只是文件名的一部分，不作为产品归属依据：
+    # 同码不同名（9红酒 / 9港洋冻虾仁）必须保持独立产品，
+    # 否则会把文件错误绑定到同名外的产品（rename_by_product_code 误绑定）。
     matched_by_name = [
         row
         for row in candidates
@@ -1079,23 +1061,17 @@ def _register_document_to_product(
     resolved_product_code = (
         product_code
         if product_code is not None
-        else None if event_row["product_code"] is None else str(event_row["product_code"])
+        else None
+        if event_row["product_code"] is None
+        else str(event_row["product_code"])
     )
+    # 数字前缀只是文件名的一部分：产品显示名保留原名（9红酒（长城干红葡萄酒）），
+    # 不去代码前缀；名称匹配仍通过 _business_name_without_code 比较。
     resolved_display_name = (
-        display_name
-        if display_name is not None
-        else _display_name_without_code(
-            str(event_row["display_name"]),
-            product_code=resolved_product_code,
-        )
+        display_name if display_name is not None else str(event_row["display_name"])
     )
     resolved_normalized_name = (
-        normalized_name
-        if normalized_name is not None
-        else _normalized_name_without_code(
-            str(event_row["normalized_name"]),
-            product_code=resolved_product_code,
-        )
+        normalized_name if normalized_name is not None else str(event_row["normalized_name"])
     )
     registration = ledger.register_archived_document(
         repository_id=str(event_row["repository_id"]),
@@ -1115,22 +1091,11 @@ def _register_document_to_product(
     )
     if target_product_id is None:
         return registration.product_bag
-    current_product_id = ledger.find_product_id_by_document_version(registration.document_version_id)
-    if current_product_id == target_product_id:
-        return ledger.rebind_document_version_to_product(
-            registration.document_version_id,
-            target_product_id,
-            display_name=resolved_display_name,
-            normalized_name=resolved_normalized_name,
-            product_code=resolved_product_code,
-            change_reason=change_reason,
-        )
+    # 绑定已有产品时保留产品原名（数字前缀只是文件名的一部分，
+    # 归并/绑定不应把产品名改成新文件名）。
     return ledger.rebind_document_version_to_product(
         registration.document_version_id,
         target_product_id,
-        display_name=resolved_display_name,
-        normalized_name=resolved_normalized_name,
-        product_code=resolved_product_code,
         change_reason=change_reason,
     )
 
@@ -1220,21 +1185,19 @@ def _resolve_identity_cancel_wrong_merge(
         ).fetchone()
         if event_row is None:
             raise ValueError(f"监控登记事件不存在：{event_id}")
-        document_version_id = None if event_row["document_version_id"] is None else str(event_row["document_version_id"])
+        document_version_id = (
+            None
+            if event_row["document_version_id"] is None
+            else str(event_row["document_version_id"])
+        )
         if not document_version_id:
             raise ValueError("当前事件还没有可拆分的文档版本。")
     product = ledger.register_product_bag_for_document_version(document_version_id)
     product = ledger.rebind_document_version_to_product(
         document_version_id,
         product.product_id,
-        display_name=_display_name_without_code(
-            str(event_row["display_name"]),
-            product_code=None if event_row["product_code"] is None else str(event_row["product_code"]),
-        ),
-        normalized_name=_normalized_name_without_code(
-            str(event_row["normalized_name"]),
-            product_code=None if event_row["product_code"] is None else str(event_row["product_code"]),
-        ),
+        display_name=str(event_row["display_name"]),
+        normalized_name=str(event_row["normalized_name"]),
         product_code=None if event_row["product_code"] is None else str(event_row["product_code"]),
         change_reason="cancel_wrong_merge",
     )
@@ -1261,7 +1224,7 @@ def _resolve_identity_cancel_wrong_merge(
 def _business_name_without_code(name: str, *, product_code: str | None) -> str:
     cleaned = " ".join(name.split())
     if product_code and cleaned.startswith(product_code):
-        return cleaned[len(product_code):].strip()
+        return cleaned[len(product_code) :].strip()
     return cleaned
 
 
