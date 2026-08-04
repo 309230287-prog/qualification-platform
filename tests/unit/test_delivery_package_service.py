@@ -348,7 +348,7 @@ def test_delivery_temporary_override_changes_snapshot_only_not_formal_candidates
         )
     assert current_formal_value == formal_value
     assert tuple(override) == (formal_value, "本批次临时公司名称", "本机测试用户")
-    assert snapshot_payload["app_version"] == "0.1.21"
+    assert snapshot_payload["app_version"] == "0.1.22"
     assert snapshot_payload["field_overrides"][0]["previous_value"] == formal_value
     assert snapshot_payload["field_overrides"][0]["override_value"] == "本批次临时公司名称"
     assert snapshot_payload["field_sources"][selection_id]["营业执照公司名称"] == "batch_override"

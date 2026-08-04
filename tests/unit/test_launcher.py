@@ -691,7 +691,7 @@ def test_packaged_runtime_defaults_to_preview_port_and_workspace_machine_setting
 
     settings = RuntimeSettings()
 
-    assert settings.bind_port == 8775
+    assert settings.bind_port == 8776
     assert settings.machine_config_path == (
         install_dir / "工作区" / "config" / "preview" / "machine-settings.json"
     )

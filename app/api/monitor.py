@@ -676,7 +676,7 @@ def _legacy_records_for_official_selection(
             )
         # 新流程（shadow_official）不维护旧监控快照：官方记录在快照中
         # 找不到时，把官方记录补齐到快照（返回的 record_id 供新旧两条
-        # 重扫链路定位），不再报"无法唯一对应"（真实样本：1003海天苹果醋）。
+        # 重扫链路定位），不再报"无法唯一对应"（真实样本验证过的重扫链路）。
         repository = _repository(paths)
         snapshot_id = repository.insert_merged_document(
             _merged_document_from_record(official)

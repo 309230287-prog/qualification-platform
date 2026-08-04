@@ -46,21 +46,21 @@ def test_pyinstaller_spec_uses_formal_launcher_and_collects_only_phase_one_asset
     assert "collect_all" in spec
     assert "collect_dynamic_libs" in spec
     assert "copy_metadata" in spec
-    assert 'collect_all("paddleocr")' in spec
-    assert 'collect_all("paddlex")' in spec
-    assert 'collect_dynamic_libs("paddle")' in spec
-    assert 'copy_metadata("paddlepaddle")' in spec
+    assert 'collect_all("paddleocr")' not in spec
+    assert 'collect_all("paddlex")' not in spec
+    assert 'collect_dynamic_libs("paddle")' not in spec
+    assert 'copy_metadata("paddlepaddle")' not in spec
     assert 'collect_all("rapidocr")' in spec
     assert 'collect_dynamic_libs("onnxruntime")' in spec
     assert 'copy_metadata("onnxruntime")' in spec
-    assert '"native/ocr/ppocrv5/detection"' in spec
-    assert '"native/ocr/ppocrv5/recognition"' in spec
+    assert '"native/ocr/ppocrv5/detection"' not in spec
+    assert '"native/ocr/ppocrv5/recognition"' not in spec
     assert '"native/ocr/rapidocr-ppocrv5/detection"' in spec
     assert '"native/ocr/rapidocr-ppocrv5/recognition"' in spec
     assert '"native/ocr/rapidocr-ppocrv5/dictionary"' in spec
     assert '(str(monitor_ocr_root / "manifest.json"), "native/ocr/rapidocr-ppocrv5")' in spec
     assert '(str(trusted_manifest_path), "app/services/monitor_ocr")' in spec
-    assert '"native/ocr/ppstructurev3/layout_detection"' in spec
+    assert '"native/ocr/ppstructurev3/layout_detection"' not in spec
     assert "rapidocr_onnxruntime" not in spec
     assert '"webview.platforms.winforms"' in spec
     assert "is_development_data" in spec
@@ -113,10 +113,10 @@ def test_pyinstaller_spec_collects_monitor_ocr_classification_model() -> None:
 def test_inno_setup_script_defaults_to_d_drive_and_creates_windows_shortcuts() -> None:
     script = (PROJECT_ROOT / "installer" / "qualification_platform.iss").read_text(encoding="utf-8")
 
-    assert "AppName=资质整理平台 0.1.21 OCR验证版" in script
-    assert "DefaultDirName=D:\\资质整理平台-0.1.21-OCR验证版" in script
-    assert 'Name: "{commondesktop}\\资质整理平台 0.1.21 OCR验证版"' in script
-    assert 'Name: "{group}\\资质整理平台 0.1.21 OCR验证版"' in script
+    assert "AppName=资质整理平台 0.1.22" in script
+    assert "DefaultDirName=D:\\资质整理平台-0.1.22" in script
+    assert 'Name: "{commondesktop}\\资质整理平台 0.1.22"' in script
+    assert 'Name: "{group}\\资质整理平台 0.1.22"' in script
     assert "QualificationPlatform.exe" in script
     assert "Check: IsNotCDrive" in script
     assert "PrivilegesRequired=lowest" not in script
@@ -168,10 +168,10 @@ def test_release_version_is_consistent_across_application_and_installer() -> Non
         encoding="utf-8"
     )
 
-    assert pyproject["project"]["version"] == "0.1.21"
-    assert 'APP_VERSION = "0.1.21"' in version_module
-    assert '#define MyAppVersion "0.1.21"' in installer
-    assert '#define MyPreviewVersion "0.1.21-ocr-preview.1"' in installer
+    assert pyproject["project"]["version"] == "0.1.22"
+    assert 'APP_VERSION = "0.1.22"' in version_module
+    assert '#define MyAppVersion "0.1.22"' in installer
+    assert '#define MyPreviewVersion "0.1.22-candidate.1"' in installer
 
 
 def test_monitor_ocr_runtime_bundle_is_checked_in_with_trusted_manifest() -> None:

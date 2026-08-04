@@ -21,7 +21,7 @@ async def test_health_endpoint_reports_service_ready() -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
     assert response.json()["application"] == "qualification-platform"
-    assert response.json()["version"] == "0.1.21"
+    assert response.json()["version"] == "0.1.22"
     assert response.json()["instance_id"]
 
 
@@ -32,7 +32,7 @@ async def test_version_endpoint_reports_application_version() -> None:
         response = await client.get("/api/system/version")
 
     assert response.status_code == 200
-    assert response.json() == {"version": "0.1.21"}
+    assert response.json() == {"version": "0.1.22"}
 
 
 @pytest.mark.anyio
