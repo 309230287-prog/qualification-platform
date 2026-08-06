@@ -1,6 +1,6 @@
 #define MyAppName "资质整理平台 0.1.22"
 #define MyAppVersion "0.1.22"
-#define MyPreviewVersion "0.1.22-candidate.6"
+#define MyPreviewVersion "0.1.22-candidate.7"
 #define MyAppExeName "QualificationPlatform.exe"
 
 [Setup]

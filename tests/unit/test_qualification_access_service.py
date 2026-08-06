@@ -1,3 +1,4 @@
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -61,7 +62,7 @@ def _write_archived_pair(paths: ProjectPaths) -> tuple[Path, Path]:
     return merged, stamped
 
 
-def test_expired_merged_and_stamped_paths_are_not_selectable(tmp_path: Path) -> None:
+def test_expired_but_not_isolated_paths_remain_selectable(tmp_path: Path) -> None:
     paths = ProjectPaths(tmp_path / "project")
     paths.initialize()
     merged, stamped = _write_archived_pair(paths)
@@ -71,14 +72,40 @@ def test_expired_merged_and_stamped_paths_are_not_selectable(tmp_path: Path) -> 
 
     decisions = evaluate_qualification_paths(paths, [merged, stamped])
 
-    assert [decision.selectable for decision in decisions] == [False, False]
+    # 过期不自动隔离：只要未手动隔离，选择/导出/盖章不被阻断
+    assert [decision.selectable for decision in decisions] == [True, True]
     assert {decision.status for decision in decisions} == {"expired"}
-    # 过期不自动隔离：isolation 保持 active（不可选由证书状态决定）
     assert {decision.isolation_state for decision in decisions} == {"active"}
-    assert all("已过期" in decision.restriction_message for decision in decisions)
+    assert all(decision.restriction_message == "" for decision in decisions)
 
 
-def test_assert_usable_reports_blocked_file_name(tmp_path: Path) -> None:
+def test_manually_isolated_expired_paths_are_not_selectable(tmp_path: Path) -> None:
+    paths = ProjectPaths(tmp_path / "project")
+    paths.initialize()
+    merged, stamped = _write_archived_pair(paths)
+    MonitorRepository(monitor_database_path(paths)).replace_snapshot(
+        _expired_snapshot(merged, stamped)
+    )
+    with sqlite3.connect(monitor_database_path(paths)) as connection:
+        connection.execute(
+            """INSERT OR REPLACE INTO monitor_record_overrides (
+                   file_path, status, expiry_date, isolation_state, isolated_at,
+                   clear_after, updated_at
+               ) VALUES (?, 'expired', '2026-01-01', 'isolated',
+                         '2026-08-01T12:00:00', '2027-08-01T12:00:00',
+                         '2026-08-01T12:00:00')""",
+            (str(merged.resolve()),),
+        )
+
+    decisions = evaluate_qualification_paths(paths, [merged, stamped])
+
+    # 手动隔离后才搜不到（用户约定）
+    assert [decision.selectable for decision in decisions] == [False, False]
+    assert {decision.isolation_state for decision in decisions} == {"isolated"}
+    assert all("手动隔离" in decision.restriction_message for decision in decisions)
+
+
+def test_assert_usable_allows_expired_but_not_isolated(tmp_path: Path) -> None:
     paths = ProjectPaths(tmp_path / "project")
     paths.initialize()
     merged, stamped = _write_archived_pair(paths)
@@ -86,6 +113,18 @@ def test_assert_usable_reports_blocked_file_name(tmp_path: Path) -> None:
         _expired_snapshot(merged, stamped)
     )
 
+    # 过期未隔离不阻断使用；手动隔离后才报错
+    assert_qualification_paths_usable(paths, [stamped])
+    with sqlite3.connect(monitor_database_path(paths)) as connection:
+        connection.execute(
+            """INSERT OR REPLACE INTO monitor_record_overrides (
+                   file_path, status, expiry_date, isolation_state, isolated_at,
+                   clear_after, updated_at
+               ) VALUES (?, 'expired', '2026-01-01', 'isolated',
+                         '2026-08-01T12:00:00', '2027-08-01T12:00:00',
+                         '2026-08-01T12:00:00')""",
+            (str(merged.resolve()),),
+        )
     with pytest.raises(QualificationAccessError, match="842白芷.pdf"):
         assert_qualification_paths_usable(paths, [stamped])
 
@@ -181,8 +220,8 @@ def test_assert_process_input_usable_uses_remote_archive_reference_for_workspace
         ),
     )
 
-    with pytest.raises(QualificationAccessError, match="842白芷.pdf"):
-        assert_process_input_usable(paths, paths.merged_documents)
+    # 过期未隔离不阻断处理输入（过期不自动隔离）
+    assert_process_input_usable(paths, paths.merged_documents)
 
 
 def test_unified_ledger_blocked_current_certificate_prevents_use(tmp_path: Path) -> None:
@@ -222,6 +261,46 @@ def test_unified_ledger_blocked_current_certificate_prevents_use(tmp_path: Path)
     assert decision.selectable is False
     assert decision.status == "expired"
     assert "统一台账" in decision.restriction_message
+
+
+def test_unified_ledger_expired_but_not_blocked_certificate_remains_usable(
+    tmp_path: Path,
+) -> None:
+    paths = ProjectPaths(tmp_path / "project")
+    paths.initialize()
+    merged, _stamped = _write_archived_pair(paths)
+    ledger = UnifiedLedger(unified_ledger_path(paths))
+    registration = ledger.register_archived_document(
+        repository_id="local",
+        batch_name="批次A",
+        archive_kind="merged",
+        file_name=merged.name,
+        display_name=merged.stem,
+        normalized_name=merged.stem,
+        product_code=None,
+        file_path=str(merged.resolve()),
+        relative_path=merged.relative_to(paths.completed_archives).as_posix(),
+        sha256="f" * 64,
+        file_size=merged.stat().st_size,
+        page_count=1,
+    )
+    certificate_id = ledger.add_certificate_instance(
+        registration.document_version_id,
+        certificate_type="inspection_report",
+        validity_status="expired",
+        usage_status="usable",
+    )
+    ledger.link_certificate_to_product_slot(
+        registration.product_bag.product_id,
+        slot_type="inspection_report",
+        certificate_id=certificate_id,
+        is_current=True,
+    )
+
+    decision = evaluate_qualification_paths(paths, [merged])[0]
+
+    # 证书过期但未业务禁用：不阻断使用（过期不自动隔离）
+    assert decision.selectable is True
 
 
 def test_unified_ledger_missing_required_certificate_issue_prevents_backend_use(

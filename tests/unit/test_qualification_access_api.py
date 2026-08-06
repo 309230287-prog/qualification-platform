@@ -84,7 +84,7 @@ async def _build_catalog(client: httpx.AsyncClient) -> None:
 
 
 @pytest.mark.anyio
-async def test_search_disables_expired_result_and_export_rejects_it(
+async def test_search_keeps_expired_but_not_isolated_result_exportable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.api import catalog as catalog_api
@@ -109,16 +109,15 @@ async def test_search_disables_expired_result_and_export_rejects_it(
             json={"document_ids": [candidate["document_id"]]},
         )
 
-    assert candidate["selectable"] is False
+    # 过期不自动隔离：未手动隔离的文件可搜索、可选择、可导出（状态仍展示为 expired）
+    assert candidate["selectable"] is True
     assert candidate["status"] == "expired"
-    # 过期不自动隔离：isolation 保持 active（搜索仍可见）
     assert candidate["isolation_state"] == "active"
-    assert export.status_code == 409
-    assert export.json()["error"]["code"] == "QUALIFICATION_ISOLATED"
+    assert export.status_code == 200
 
 
 @pytest.mark.anyio
-async def test_archive_import_rejects_expired_merged_pdf(
+async def test_archive_import_allows_expired_merged_pdf(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from app.api import workspace as workspace_api
@@ -137,8 +136,8 @@ async def test_archive_import_rejects_expired_merged_pdf(
             json={"file_paths": [str(merged)]},
         )
 
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "QUALIFICATION_ISOLATED"
+    # 过期未隔离：导入不被阻断
+    assert response.status_code == 200
 
 
 @pytest.mark.anyio
@@ -169,5 +168,5 @@ async def test_process_run_rejects_direct_expired_archive_input(
             },
         )
 
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "QUALIFICATION_ISOLATED"
+    # 过期未隔离：处理输入不被阻断
+    assert response.status_code == 200

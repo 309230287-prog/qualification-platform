@@ -63,11 +63,13 @@ def _monitor_path_map(paths: ProjectPaths) -> dict[str, MonitorRecord]:
 
 
 def _decision_for_record(file_path: Path, record: MonitorRecord) -> QualificationAccessDecision:
-    blocked = record.status == "expired" or record.isolation_state in {"isolated", "cleared"}
+    # 过期不自动隔离：只有手动隔离(或已清除)才禁止选择/导出/盖章；
+    # 过期但未隔离的资质仅保留状态展示（status=expired），不阻断使用。
+    blocked = record.isolation_state in {"isolated", "cleared"}
     if record.isolation_state == "cleared":
         message = "该资质已从隔离区清除，不能继续使用。"
-    elif record.status == "expired" or record.isolation_state == "isolated":
-        message = "该资质已过期并进入隔离区，不能选择、导出或盖章。"
+    elif record.isolation_state == "isolated":
+        message = "该资质已被手动隔离，不能选择、导出或盖章。"
     else:
         message = ""
     return QualificationAccessDecision(
@@ -102,7 +104,7 @@ def _unified_ledger_decisions(paths: ProjectPaths) -> dict[str, QualificationAcc
             LEFT JOIN document_locations dl
               ON dl.document_version_id=dv.document_version_id AND dl.is_available=1
             WHERE r.relation_type='merged_archive' AND r.is_active=1
-                  AND (c.usage_status='blocked' OR c.validity_status='expired')"""
+                  AND c.usage_status='blocked'"""
         ).fetchall()
         issue_rows = connection.execute(
             """SELECT d.file_path, dl.relative_path,

@@ -164,7 +164,7 @@ def test_release_version_is_consistent_across_application_and_installer() -> Non
     assert pyproject["project"]["version"] == "0.1.22"
     assert 'APP_VERSION = "0.1.22"' in version_module
     assert '#define MyAppVersion "0.1.22"' in installer
-    assert '#define MyPreviewVersion "0.1.22-candidate.6"' in installer
+    assert '#define MyPreviewVersion "0.1.22-candidate.7"' in installer
 
 
 def test_monitor_ocr_runtime_bundle_is_checked_in_with_trusted_manifest() -> None:
